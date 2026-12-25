@@ -1,0 +1,32 @@
+name: Temporary Arx source transfer
+
+on:
+  push:
+    branches:
+      - toolchain-transfer
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the user-provided GitHub attachment
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 \
+            "https://github.com/user-attachments/files/36834898/ArxLibertatisVR-0b7babcac0e24231b1473eb0f2868bd8881c6875.zip" \
+            --output ArxLibertatisVR-source.zip
+          test -s ArxLibertatisVR-source.zip
+          unzip -t ArxLibertatisVR-source.zip
+          sha256sum ArxLibertatisVR-source.zip
+          stat -c 'Downloaded bytes: %s' ArxLibertatisVR-source.zip
+      - name: Return archive to ChatGPT workspace
+        uses: actions/upload-artifact@v4
+        with:
+          name: arx-source-archive
+          path: ArxLibertatisVR-source.zip
+          if-no-files-found: error
+          retention-days: 1
