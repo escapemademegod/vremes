@@ -1,0 +1,66 @@
+name: Arx b6 dependency bundle
+
+on:
+  push:
+    branches:
+      - toolchain-transfer
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Prepare tools and fetch pinned dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends git curl ca-certificates unzip tar gzip xz-utils python3-pip
+          mkdir -p bundle/src bundle/packages bundle/wheels
+          cd bundle/src
+
+          git clone -q --depth 1 -b v5.5.0 https://github.com/jrouwe/JoltPhysics.git jolt
+          git clone -q --depth 1 -b VER-2-13-3 https://github.com/freetype/freetype.git freetype
+          git clone -q --depth 1 -b 1.5.10 https://github.com/anholt/libepoxy.git libepoxy
+          git clone -q --depth 1 -b 1.24.1 https://github.com/kcat/openal-soft.git openal-soft
+          git clone -q --depth 1 -b v1.615.0 https://github.com/microsoft/DirectX-Headers.git DirectX-Headers
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK.git ffx
+          git -C ffx sparse-checkout set Kits/FidelityFX/api/include Kits/FidelityFX/upscalers/include
+
+          curl --fail --location --retry 3 --retry-all-errors \
+            https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-devel-2.30.9-mingw.tar.gz \
+            --output ../packages/SDL2-devel-2.30.9-mingw.tar.gz
+
+          cd ../packages
+          apt-get download libz-mingw-w64-dev libglm-dev
+          cd ../wheels
+          python3 -m pip download --only-binary=:all: --no-deps meson==1.4.1
+
+          cd ..
+          {
+            echo "Jolt: v5.5.0"
+            echo "FreeType: VER-2-13-3"
+            echo "libepoxy: 1.5.10"
+            echo "OpenAL Soft headers: 1.24.1"
+            echo "SDL2 MinGW: 2.30.9"
+            echo "DirectX-Headers: v1.615.0"
+            echo "FidelityFX-SDK: sparse checkout of current upstream default branch"
+            echo "MinGW compiler and DXC are supplied by the already transferred toolchain bundle."
+            echo
+            sha256sum packages/* wheels/* 2>/dev/null || true
+          } > MANIFEST.txt
+      - name: Pack all dependencies into one archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf arx-b6-dependencies.tar.gz -C bundle .
+          sha256sum arx-b6-dependencies.tar.gz
+      - name: Return dependency bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: arx-b6-dependencies
+          path: arx-b6-dependencies.tar.gz
+          if-no-files-found: error
+          retention-days: 1
