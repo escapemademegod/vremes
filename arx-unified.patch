@@ -36527,3 +36527,37 @@ index 0000000..0000000
 +	v_uv2 = a_texcoord2;
 +	gl_Position = u_viewProj * vec4(a_position.xyz, 1.0);
 +}
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0000000..0000000 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@
+ 	src/graphics/texture/Texture.cpp
+ 	src/graphics/texture/TextureMaterial.cpp
++	src/graphics/texture/NormalMap.cpp
+ 	src/graphics/texture/TextureStage.cpp
++	src/graphics/effects/WaterRipples.cpp
+ )
+@@
+ 	src/graphics/opengl/GLTexture.cpp
+ 	src/graphics/opengl/GLTextureStage.cpp
++	src/graphics/opengl/GLShaderPipeline.cpp
++	src/graphics/opengl/GLShadowMaps.cpp
++	src/graphics/opengl/GLPostProcess.cpp
++	src/graphics/opengl/GLWater.cpp
++	src/graphics/opengl/GLRipples.cpp
++	src/graphics/opengl/GLLava.cpp
++	src/graphics/opengl/GLReflect.cpp
++	src/graphics/opengl/GLRayScene.cpp
+ 	src/graphics/opengl/GLVertexBuffer.cpp
+ 	src/graphics/opengl/OpenGLRenderer.cpp
+@@
+ 	src/physics/PhysicsWorld.cpp
+ 	src/physics/Ragdoll.cpp
++	src/physics/Cloth.cpp
+ )
+@@
+ 	src/scene/Rooms.cpp
+ 	src/scene/Scene.cpp
++	src/scene/RayScene.cpp
+ 	src/scene/Tiles.cpp
