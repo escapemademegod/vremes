@@ -606,7 +606,7 @@ index 0000000..0000000
 +
 +void GLShaderPipeline::setLights(const RendererLight * lights, size_t dynamicCount, size_t count) {
 +
-+	count = std::min(count, Renderer::MaxPixelLights);
++	count = std::min(count, size_t(128));
 +	m_dynamicLightCount = std::min(dynamicCount, count);
 +	m_lights.assign(lights, lights + count);
 +
@@ -742,7 +742,7 @@ index 0000000..0000000
 +	GLTexture * normalMap = (m_normalStrength > 0.f) ? m_normalMap : nullptr;
 +	if(normalMap != m_glNormalMap) {
 +		glActiveTexture(GL_TEXTURE3);
-+		glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->id() : 0);
++		glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->getGLTexture() : 0);
 +		if(normalMap) {
 +			normalMap->apply(m_renderer->GetTextureStage(0));
 +		}
