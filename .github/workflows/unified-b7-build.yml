@@ -1,0 +1,110 @@
+name: Unified b7 configure and build
+
+on:
+  push:
+    branches:
+      - build/unified-b7
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout patch repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: patch-repo
+
+      - name: Checkout pinned ArxLibertatisVR source
+        uses: actions/checkout@v4
+        with:
+          repository: cmpayc/ArxLibertatisVR
+          ref: 0b7babcac0e24231b1473eb0f2868bd8881c6875
+          persist-credentials: false
+          path: source
+
+      - name: Verify and apply Unified b7 patch
+        id: patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp patch-repo/arx-unified.patch source/arx-unified.patch
+          cd source
+          echo "Patch byte count:"
+          wc -c arx-unified.patch
+          echo "Patch SHA256:"
+          sha256sum arx-unified.patch
+          echo "04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5  arx-unified.patch" | sha256sum -c -
+          patch --batch --forward -p1 < arx-unified.patch
+          if find . -type f \( -name '*.rej' -o -name '*.orig' \) -print -quit | grep -q .; then
+            echo "Unexpected .rej/.orig files found"
+            find . -type f \( -name '*.rej' -o -name '*.orig' \) -print
+            exit 1
+          fi
+          echo "PATCH_EXIT_CODE=0"
+          git status --short || true
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config git patch \
+            libfreetype-dev libpng-dev zlib1g-dev libbz2-dev \
+            libboost-dev libglm-dev \
+            libsdl2-dev libopenal-dev libepoxy-dev libgl-dev libglu1-mesa-dev \
+            libvulkan-dev libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxinerama-dev libxkbcommon-dev libwayland-dev \
+            libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev
+
+      - name: CMake configure Unified b7
+        id: configure
+        shell: bash
+        run: |
+          set -uo pipefail
+          cmake -S source -B build -G Ninja -DCMAKE_BUILD_TYPE=Release 2>&1 | tee configure.log
+          rc=${PIPESTATUS[0]}
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "CONFIGURE_EXIT_CODE=$rc"
+          exit "$rc"
+
+      - name: Ninja build Unified b7
+        id: build
+        if: ${{ steps.configure.outputs.exit_code == '0' }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          ninja -C build -v 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "BUILD_EXIT_CODE=$rc"
+          if [ "$rc" -eq 0 ]; then
+            mkdir -p artifacts
+            find build -type f -executable \( -name 'main' -o -name 'arx' -o -name 'ArxLibertatis' \) -print
+            binary="$(find build -type f -executable \( -name 'main' -o -name 'arx' -o -name 'ArxLibertatis' \) -print -quit)"
+            if [ -z "$binary" ]; then
+              echo "Build succeeded but expected game executable was not found"
+              exit 1
+            fi
+            cp "$binary" artifacts/
+            stat artifacts/*
+            sha256sum artifacts/*
+          fi
+          exit "$rc"
+
+      - name: Upload configure/build logs and binary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-b7-build-${{ github.run_id }}
+          path: |
+            configure.log
+            build.log
+            artifacts/
+          if-no-files-found: warn
+          retention-days: 14
