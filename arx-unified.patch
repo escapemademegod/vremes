@@ -36636,8 +36636,11 @@ diff --git a/src/graphics/opengl/OpenGLRenderer.h b/src/graphics/opengl/OpenGLRe
 index 0000000..0000000 100644
 --- a/src/graphics/opengl/OpenGLRenderer.h
 +++ b/src/graphics/opengl/OpenGLRenderer.h
-@@ -96,0 +97,1 @@
+@@ -98,1 +98,3 @@
+-	template <class Vertex>
 +	void forgetTextureBindings();
++
++	template <class Vertex>
 diff --git a/src/graphics/opengl/OpenGLRenderer.cpp b/src/graphics/opengl/OpenGLRenderer.cpp
 index 0000000..0000000 100644
 --- a/src/graphics/opengl/OpenGLRenderer.cpp
@@ -36652,6 +36655,7 @@ diff --git a/src/core/Config.h b/src/core/Config.h
 index 0000000..0000000 100644
 --- a/src/core/Config.h
 +++ b/src/core/Config.h
-@@ -162,0 +166,2 @@
+@@ -162,1 +166,3 @@
+ 		bool pixelLighting;
 +		float water = 1.f;
 +		bool waterRipples = true;
