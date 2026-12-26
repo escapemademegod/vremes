@@ -535,6 +535,10 @@ checks = {
     "update-debris-hook": "updateDebris();" in (b7 / "src/physics/PhysicsWorld.cpp").read_text(),
     "rt-options-page": "class RTOptionsMenuPage final" in (b7 / "src/gui/MainMenu.cpp").read_text(),
     "rt-ground-fog-shader": "u_groundFog" in (b7 / "src/graphics/opengl/GLShaderSources.h").read_text(),
+    "rt-options-labels": all(x in (b7 / "src/gui/MainMenu.cpp").read_text() for x in ["Off", "Low", "Medium", "High", "Ultra", "Normal", "Dark", "Pitch dark", "Volumetric haze", "Dense", "Thick", "Light shafts", "Reflections + shadows", "Ray reflections", "Ray GI", "Ray ground fog"]),
+    "mood-independent-of-presets": "config.video.darkness" not in (b7 / "src/gui/MainMenu.cpp").read_text().split("static void applyPreset", 1)[1].split("public:", 1)[0],
+    "off-does-not-force-fixed-pipeline": 'config.video.pipeline = "fixed"' not in (b7 / "src/gui/MainMenu.cpp").read_text(),
+    "breakables-persist-until-level-unload": "RestBeforeRemoval = GameDuration::max()" in (b7 / "src/physics/Debris.cpp").read_text() and "MaxLifetime = GameDuration::max()" in (b7 / "src/physics/Debris.cpp").read_text(),
     "single-jolt-system": "JPH::PhysicsSystem" in (b7 / "src/physics/PhysicsWorld.cpp").read_text()
 }
 for k,v in checks.items():
