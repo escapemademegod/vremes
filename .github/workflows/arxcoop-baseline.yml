@@ -39,9 +39,22 @@ jobs:
           assert s.count(end) == 1, "COOP_SOURCES end marker mismatch"
           s = s.replace(start, 'option(BUILD_COOP "Build coop multiplayer sources" OFF)\nif(BUILD_COOP)\n' + start, 1)
           s = s.replace(end, end + '\nelse()\n\tset(COOP_SOURCES)\nendif()', 1)
+          needle = "# Add executables\\n\\nadd_executable_shared(arx"
+          assert s.count(needle) == 1, "arx executable insertion point mismatch"
+          target = """# Add executables
+
+          if(NOT BUILD_COOP)
+          	add_library(arx_no_coop_baseline STATIC ${ARX_SOURCES})
+          	target_include_directories(arx_no_coop_baseline PRIVATE src "${PROJECT_BINARY_DIR}" tools)
+          	set_target_properties(arx_no_coop_baseline PROPERTIES OUTPUT_NAME "arx-no-coop-baseline")
+          endif()
+
+          add_executable_shared(arx"""
+          s = s.replace(needle, target, 1)
           p.write_text(s)
           print("CMAKE_PATCH=PASS")
           print("BUILD_COOP_DEFAULT=OFF")
+          print("BASELINE_TARGET=arx_no_coop_baseline (static archive; compile-only, no coop link)")
           PY
           git diff -- CMakeLists.txt | tee ../cmake-baseline.patch
           git status --short
@@ -102,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          ninja -C build -v 2>&1 | tee build.log
+          ninja -C build arx_no_coop_baseline -v 2>&1 | tee build.log
           rc=${PIPESTATUS[0]}
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
           echo "BUILD_EXIT_CODE=$rc"
