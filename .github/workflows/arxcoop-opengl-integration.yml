@@ -222,10 +222,10 @@ jobs:
 
           # CMake: compile the fallback stubs always, and give the Jolt-enabled TU Jolt's compile settings.
           p = Path("CMakeLists.txt"); s = p.read_text()
-          s, n1 = re.subn(r"(src/physics/PhysicsWorld\\.cpp\\n\\s+src/physics/Ragdoll\\.cpp)",
-                          r"\\1\\n\\tsrc/physics/Cloth.cpp", s, count=1)
-          s, n2 = re.subn(r"(src/physics/Ragdoll\\.cpp)\\)",
-                          r"\\1 src/physics/Cloth.cpp)", s, count=1)
+          s, n1 = re.subn(r"(src/physics/PhysicsWorld\.cpp\n\s+src/physics/Ragdoll\.cpp)",
+                          r"\1\n\tsrc/physics/Cloth.cpp", s, count=1)
+          s, n2 = re.subn(r"(src/physics/Ragdoll\.cpp)\)",
+                          r"\1 src/physics/Cloth.cpp)", s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit(f"CMAKE_CLOTH_SOURCE_INSERT_FAILED PHYSICS={n1} JOLT={n2}")
           p.write_text(s)
@@ -233,11 +233,11 @@ jobs:
           # Adapt ArxCoop Cloth.cpp from PhysicsInternal.h/system() to b7 JoltWorld.h/detail::system().
           p = Path("src/physics/Cloth.cpp"); s = p.read_text()
           s = s.replace('#include "physics/Cloth.h"',
-                        '#include "physics/Cloth.h"\\n\\n#include "Configure.h"')
+                        '#include "physics/Cloth.h"\n\n#include "Configure.h"')
           s = s.replace('#include "physics/PhysicsInternal.h"',
-                        '#include "physics/JoltWorld.h"\\n#include "physics/PhysicsWorld.h"')
-          s = s.replace("namespace physics {\\n\\nnamespace {",
-                        "namespace physics {\\n\\nusing namespace detail;\\n\\nnamespace {", 1)
+                        '#include "physics/JoltWorld.h"\n#include "physics/PhysicsWorld.h"')
+          s = s.replace("namespace physics {\n\nnamespace {",
+                        "namespace physics {\n\nusing namespace detail;\n\nnamespace {", 1)
           s = s.replace("LayerMoving", "Layers::Moving")
           s = s.replace("makeUserData(KindCloth, g_cloths.size())",
                         "clothBodyUserData(JPH::uint32(g_cloths.size()))")
@@ -305,40 +305,40 @@ jobs:
           p = Path("src/physics/PhysicsWorld.cpp"); s = p.read_text()
           if '#include "physics/Cloth.h"' not in s:
               s = s.replace('#include "physics/Ragdoll.h"',
-                            '#include "physics/Ragdoll.h"\\n#include "physics/Cloth.h"', 1)
-          s = s.replace("\\tclearItemBodies();\\n\\tclearRagdolls();",
-                        "\\tclearCloths();\\n\\tclearItemBodies();\\n\\tclearRagdolls();", 1)
+                            '#include "physics/Ragdoll.h"\n#include "physics/Cloth.h"', 1)
+          s = s.replace("\tclearItemBodies();\n\tclearRagdolls();",
+                        "\tclearCloths();\n\tclearItemBodies();\n\tclearRagdolls();", 1)
           s = s.replace("if(world.system.GetNumActiveBodies(JPH::EBodyType::RigidBody) == 0) {",
-                        "if(world.system.GetNumActiveBodies(JPH::EBodyType::RigidBody) == 0\\n"
+                        "if(world.system.GetNumActiveBodies(JPH::EBodyType::RigidBody) == 0\n"
                         "   && world.system.GetNumActiveBodies(JPH::EBodyType::SoftBody) == 0) {", 1)
-          s = s.replace("\\tupdateRagdolls();\\n\\tupdateItemBodies();",
-                        "\\tupdateRagdolls();\\n\\tupdateItemBodies();\\n\\tupdateCloths();", 1)
+          s = s.replace("\tupdateRagdolls();\n\tupdateItemBodies();",
+                        "\tupdateRagdolls();\n\tupdateItemBodies();\n\tupdateCloths();", 1)
           p.write_text(s)
 
           p = Path("src/scene/LoadLevel.cpp"); s = p.read_text()
           if '#include "physics/Cloth.h"' not in s:
               s = s.replace('#include "scene/LoadLevel.h"',
-                            '#include "scene/LoadLevel.h"\\n#include "physics/Cloth.h"', 1)
+                            '#include "scene/LoadLevel.h"\n#include "physics/Cloth.h"', 1)
           start = s.find("bool DanaeLoadLevel(")
-          end = s.find("\\nvoid DanaeClearLevel()", start)
+          end = s.find("\nvoid DanaeClearLevel()", start)
           if start < 0 or end < 0: raise SystemExit("DANAE_LOADLEVEL_RANGE_NOT_FOUND")
           section = s[start:end]
           count = section.count("return true;")
           if count != 2: raise SystemExit(f"EXPECTED_TWO_SUCCESS_RETURNS_IN_DANAE_LOADLEVEL_GOT_{count}")
-          section = section.replace("return true;", "physics::createCloths();\\n\\treturn true;")
+          section = section.replace("return true;", "physics::createCloths();\n\treturn true;")
           s = s[:start] + section + s[end:]
           p.write_text(s)
 
           p = Path("src/scene/Scene.cpp"); s = p.read_text()
           if '#include "physics/Cloth.h"' not in s:
               s = s.replace('#include "scene/Scene.h"',
-                            '#include "scene/Scene.h"\\n#include "physics/Cloth.h"', 1)
+                            '#include "scene/Scene.h"\n#include "physics/Cloth.h"', 1)
           anchor = """\t\tfor(RoomHandle room : g_rooms->visibleRooms) {
           \t\t\tBackgroundRenderOpaque(room);
           \t\t}
           \t}"""
           if anchor not in s: raise SystemExit("SCENE_OPAQUE_RENDER_ANCHOR_MISSING")
-          s = s.replace(anchor, anchor + "\\n\\t\\tphysics::renderCloths();", 1)
+          s = s.replace(anchor, anchor + "\n\t\tphysics::renderCloths();", 1)
           p.write_text(s)
 
           print("CLOTH_COPY_ADAPT_HOOKS=PASS")
