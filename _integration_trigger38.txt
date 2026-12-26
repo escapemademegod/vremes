@@ -1,0 +1,1 @@
+Build Jolt Physics v5.5.0 in CI and configure b7 with Jolt_DIR; retry breakables + RT UI compile. Preserve exact build.exit in cache.
