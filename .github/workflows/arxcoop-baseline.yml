@@ -131,8 +131,8 @@ jobs:
             exit 1
           fi
           echo "COOP_EXCLUDED_FROM_COMPILE_COMMANDS=PASS"
-          grep -E '"file": ".*/src/physics/(Cloth|Ragdoll|PhysicsWorld)\\.cpp' build/compile_commands.json
-          echo "UNITY_BUILD=OFF"
+          grep -E 'src/physics/(Cloth|Ragdoll|PhysicsWorld)[.]cpp' build/compile_commands.json
+          grep -E 'src/physics/Cloth[.]cpp' build/compile_commands.json | grep -F -- '-DARX_HAVE_JOLT=1'
       - name: Ninja build ArxCoop baseline
         id: build
         if: ${{ steps.configure.outputs.exit_code == '0' }}
