@@ -1431,8 +1431,8 @@ jobs:
             mkdir -p cache-state/windows
             cp "$exe" cache-state/windows/arx.exe
             WINBIN="$(cygpath -m "$WINLIBS_BIN")"
-            "$WINBIN/objdump.exe" -f "$exe" | tee windows-binary-type.log
             WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
+            "$WINBIN_POSIX/objdump.exe" -f "$exe" | tee windows-binary-type.log
             DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
             UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
             for dll in $("$WINBIN_POSIX/objdump.exe" -p "$exe" | sed -n 's/.*DLL Name: //p'); do
