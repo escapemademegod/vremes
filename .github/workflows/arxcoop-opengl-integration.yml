@@ -992,6 +992,7 @@ jobs:
             2>&1 | tee configure.log
           rc=${PIPESTATUS[0]}
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "$rc" > configure.exit
           echo "CONFIGURE_EXIT_CODE=$rc"
           exit "$rc"
 
@@ -1016,6 +1017,7 @@ jobs:
           ninja -C build -v 2>&1 | tee build.log
           rc=${PIPESTATUS[0]}
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "$rc" > build.exit
           echo "BUILD_EXIT_CODE=$rc"
           if [ "$rc" -eq 0 ]; then
             mkdir -p artifacts
@@ -1069,16 +1071,27 @@ jobs:
           patch_sha=$(sha256sum patch-main/arx-unified.patch | awk '{print $1}')
           b7_sha=0b7babcac0e24231b1473eb0f2868bd8881c6875
           coop_sha=7a2a7a46918518de2275fa56970b60362a08127a
+          CONFIGURE_EXIT="${CONFIGURE_EXIT:-$(cat configure.exit 2>/dev/null || true)}"
+          BUILD_EXIT="${BUILD_EXIT:-$(cat build.exit 2>/dev/null || true)}"
           if [ "${INTEGRATE_EXIT:-}" = "0" ] && [ "${CONFIGURE_EXIT:-}" = "0" ] && [ "${BUILD_EXIT:-}" = "0" ]; then
-            stage="OpenGL RT + Cloth + local Ragdoll features: configure/build PASS"
-            blocker="No Linux configure/build blocker. RT quality presets and Mood are not implemented; Windows/runtime validation remains untested."
-            next="Implement RT quality presets and Mood control, then run Windows MinGW-w64 build and in-game validation."
-            status="Core integration DONE at compile level; RT options PARTIAL; Mood/presets NOT_DONE; runtime NOT_VERIFIED"
+            stage="OpenGL RT + breakables + RT options: Linux configure/build PASS"
+            blocker="No Linux compile blocker. Windows MinGW-w64 build and runtime/visual validation remain."
+            next="Build the same final diff with MinGW-w64 GCC 13, then attempt runtime launch with the available game data."
+            status="Core RT + breakables + Mood + presets + Options RT DONE at compile level; Windows/runtime NOT_VERIFIED"
+            phase2_status="DONE at compile level"
+          elif [ "${CONFIGURE_EXIT:-}" = "0" ] && [ -n "${BUILD_EXIT:-}" ] && [ "${BUILD_EXIT}" != "0" ]; then
+            stage="Linux CMake configure PASS; Ninja build FAIL (exit ${BUILD_EXIT})"
+            first_error="$(grep -m1 -E 'fatal error:|error:|FAILED:' build.log 2>/dev/null || tail -n 3 build.log 2>/dev/null | tr '\n' ' ')"
+            blocker="Ninja exit ${BUILD_EXIT}: ${first_error}"
+            next="Fix this first compiler failure, rerun Linux configure/build, then continue to MinGW-w64."
+            status="NOT_DONE: phase-two code not yet compile-verified"
+            phase2_status="NOT_DONE (compile failed in this run)"
           else
-            stage="Integration CI attempt did not complete all configure/build stages"
-            blocker="Inspect logs/integration.tail.log, logs/configure.tail.log and logs/build.tail.log for the first failing command."
+            stage="Integration or CMake configure did not complete"
+            blocker="Inspect integration.tail.log and configure.tail.log for the first failing command."
             next="Fix the first exact failure and rerun this workflow."
             status="NOT_DONE"
+            phase2_status="NOT_DONE (integration/configure failed)"
           fi
           if [ -f cache-payload/source-cache.tar.gz ]; then
             source_cache_status="INCLUDED ($(stat -c %s cache-payload/source-cache.tar.gz) bytes)"
@@ -1103,13 +1116,17 @@ jobs:
           - D3D11 RT: removed from source/CMake; no D3D11 backend files or RT identifiers in final integration diff
           - Cloth.cpp/.h: DONE at compile level; wired to existing b7 physics::detail::system()
           - Ragdoll DeathBlow impulse, knockdown/recovery and SaveBlock sidecar: DONE at compile level; no coop mirroring
-          - RT quality presets Off/Low/Medium/High/Ultra: NOT_DONE
-          - Mood control: NOT_DONE
-          - RT options UI: PARTIAL (rayReflections, rayGI, rayVolume and rayGroundFog sliders; no RT preset selector)
-          - Breakable physics: NOT_DONE
-          - Second JPH::PhysicsSystem: NOT_CREATED
-          - Windows EXE: NOT_BUILT (this run is Linux only)
-          - Linux binary: attached to Actions artifact; SHA256 recorded in manifest.sha256
+          - RT quality presets Off/Low/Medium/High/Ultra: ${phase2_status}; Off zeros RT values only and preserves b7 non-RT config
+          - Mood Normal/Dark/Pitch dark: ${phase2_status}; persistent darkness config, not modified by presets
+          - Options RT UI: ${phase2_status}; preset, Mood, haze Off/Light/Dense/Thick, light shafts, RT Off/Reflections/Reflections+shadows, rayReflections/rayGI/rayGroundFog sliders
+          - Breakable physics (glass cases/crypts, wooden grid, brittle walls, grave stones): ${phase2_status}; ArxCoop Debris module, generic break-animation dispatch, Jolt bodies in existing b7 PhysicsSystem; runtime object coverage NOT_VERIFIED
+          - Cloth.cpp/.h: prior run compile PASS; existing b7 physics::detail::system()
+          - Ragdoll DeathBlow/knockdown/recovery/save-restore: prior run compile PASS; no coop mirroring
+          - Old b7 non-RT source files: no b7 source modules removed by phase-two script; configure PASS; full link/runtime verification follows current build result
+          - Second JPH::PhysicsSystem: NOT_CREATED; Debris wrapper references detail::system()
+          - Windows MinGW-w64 EXE: NOT_BUILT yet
+          - Runtime: NOT_RUN; CI has no licensed game data/level save, so no honest level/cloth/ragdoll/RT visual check
+          - Linux binary: attached to Actions artifact when build succeeds; SHA256 recorded in manifest.sha256
           - Source cache archive: $source_cache_status
           - Next step: $next
           - Exact blocker: $blocker
