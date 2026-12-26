@@ -1,0 +1,107 @@
+name: ArxCoop pinned Linux OpenGL baseline
+
+on:
+  push:
+    branches:
+      - build/arxcoop-baseline
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout workflow repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: workflow-repo
+
+      - name: Checkout exact ArxCoop source
+        uses: actions/checkout@v4
+        with:
+          repository: Parricidium/ArxCoop
+          ref: 7a2a7a46918518de2275fa56970b60362a08127a
+          persist-credentials: false
+          path: source
+
+      - name: Record source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd source
+          test "$(git rev-parse HEAD)" = "7a2a7a46918518de2275fa56970b60362a08127a"
+          git rev-parse HEAD | tee ../source-commit.txt
+          git status --short
+
+      - name: Install Linux OpenGL build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config git \
+            zlib1g-dev libfreetype6-dev libpng-dev libbz2-dev \
+            libopenal-dev libopenal1 libgl1-mesa-dev libglu1-mesa-dev \
+            libboost-dev libglm-dev libsdl2-dev libepoxy-dev \
+            qtbase5-dev libcurl4-gnutls-dev libcppunit-dev \
+            libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxinerama-dev libxkbcommon-dev libwayland-dev \
+            libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev
+
+      - name: CMake configure ArxCoop baseline
+        id: configure
+        shell: bash
+        run: |
+          set -uo pipefail
+          cmake -S source -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCONTINUOUS_INTEGRATION=1 \
+            -DICON_TYPE=none \
+            -DBUILD_TESTS=OFF \
+            -DBUILD_PROFILER=OFF \
+            -DBUILD_DOCS=OFF \
+            -DINSTALL_BLENDER_PLUGIN=OFF 2>&1 | tee configure.log
+          rc=${PIPESTATUS[0]}
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "CONFIGURE_EXIT_CODE=$rc"
+          exit "$rc"
+
+      - name: Ninja build ArxCoop baseline
+        id: build
+        if: ${{ steps.configure.outputs.exit_code == '0' }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          ninja -C build -v 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "BUILD_EXIT_CODE=$rc"
+          if [ "$rc" -eq 0 ]; then
+            mkdir -p artifacts
+            binary="$(find build -type f -executable \( -name 'arx' -o -name 'ArxLibertatis' -o -name 'main' \) -print -quit)"
+            if [ -z "$binary" ]; then
+              echo "Build succeeded but no game executable was found"
+              exit 1
+            fi
+            cp "$binary" artifacts/arxcoop
+            stat artifacts/arxcoop
+            file artifacts/arxcoop
+            sha256sum artifacts/arxcoop
+          fi
+          exit "$rc"
+
+      - name: Upload logs and executable
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arxcoop-baseline-${{ github.run_id }}
+          path: |
+            source-commit.txt
+            configure.log
+            build.log
+            artifacts/
+          if-no-files-found: warn
+          retention-days: 14
