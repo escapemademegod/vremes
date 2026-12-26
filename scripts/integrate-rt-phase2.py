@@ -76,15 +76,13 @@ if "PhysicsInternal.h" in p.read_text() or "KindDebris" in p.read_text() or "Lay
 p = b7 / "src/physics/JoltWorld.h"
 s = p.read_text()
 if "Cloth = 10" not in s:
-    anchor = "\\tWeapon = 9,     // A weapon held in a VR hand: it pushes items\\n"
-    if s.count(anchor) != 1:
+    s, n = re.subn(r"(\\tWeapon = 9,[^\\n]*\\n)", r"\\1\\tCloth = 10,      // Soft-body cloth\\n", s, count=1)
+    if n != 1:
         raise SystemExit("JOLTWORLD_WEAPON_ENUM_ANCHOR")
-    s = s.replace(anchor, anchor + "\\tCloth = 10,      // Soft-body cloth\\n", 1)
 if "Debris = 11" not in s:
-    anchor = "\\tCloth = 10,      // Soft-body cloth\\n"
-    if s.count(anchor) != 1:
+    s, n = re.subn(r"(\\tCloth = 10,[^\\n]*\\n)", r"\\1\\tDebris = 11,     // A piece of a broken fixed object\\n", s, count=1)
+    if n != 1:
         raise SystemExit("JOLTWORLD_CLOTH_ENUM_ANCHOR")
-    s = s.replace(anchor, anchor + "\\tDebris = 11,     // A piece of a broken fixed object\\n", 1)
 p.write_text(s)
 
 # Compile Debris in the regular physics source list and with the Jolt package's exact flags.
