@@ -933,10 +933,36 @@ jobs:
           print("RAGDOLL_COOP_MIRRORING=EXCLUDED")
           PY
                     echo "INTEGRATION_PATCH_EXIT_CODE=0"
+          # Keep the final deliverable strictly OpenGL: revert ArxCoop's unused D3D11 backend edits.
+          git checkout HEAD -- \
+            src/graphics/d3d11/D3D11Renderer.cpp \
+            src/graphics/d3d11/D3D11Renderer.h \
+            src/graphics/d3d11/D3D11Shaders.h
+          # The original input patch is retained in cache-payload/patches, not copied into the source diff.
+          rm -f arx-unified.patch
+          for f in \
+            src/graphics/d3d11/D3D11RayTracer.cpp \
+            src/graphics/d3d11/D3D11RayTracer.h \
+            src/graphics/d3d11/D3D11RayTracingShader.h \
+            src/graphics/d3d11/D3D11RayVolumeShader.h \
+            src/graphics/d3d11/raytracing.hlsl; do
+            test ! -e "$f" || { echo "D3D11_RT_FILE_REMAINS=$f"; exit 71; }
+          done
+          echo "D3D11_BACKEND_DIFF_REVERTED=PASS"
+          echo "PATCH_INPUT_NOT_STAGED=PASS"
           git add -N .
           git diff --stat | tee ../diff-stat.txt
           git diff --name-only | sort -u | tee ../changed-files.txt
           git diff --binary > ../integration-final.patch
+          if grep -Eq 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\\.hlsl|arx-unified\\.patch' ../integration-final.patch; then
+            echo "FINAL_PATCH_CONTAINS_D3D11_RT_OR_INPUT_PATCH"
+            exit 72
+          fi
+          if grep -q '^src/graphics/d3d11/' ../changed-files.txt; then
+            echo "FINAL_DIFF_CONTAINS_UNUSED_D3D11_BACKEND"
+            exit 73
+          fi
+          echo "FINAL_PATCH_D3D11_RT_FREE=PASS"
           sha256sum ../integration-final.patch
           echo "exit_code=0" >> "$GITHUB_OUTPUT"
 
