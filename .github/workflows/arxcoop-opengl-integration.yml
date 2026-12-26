@@ -1457,6 +1457,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p cache-state/windows
+          cp -f windows-sdl2-configure.log windows-sdl2-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-configure.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 cache-state/windows/ 2>/dev/null || :
