@@ -1397,7 +1397,12 @@ jobs:
           echo "WINDOWS_BUILD_EXIT_CODE=$rc"
           if [ "$rc" -eq 0 ]; then
             exe="$(find build-windows -type f -iname arx.exe | head -n 1)"
-            test -n "$exe" || { echo "WINDOWS_ARX_EXE_NOT_FOUND"; exit 0; }
+            if [ -z "$exe" ]; then
+              echo "WINDOWS_ARX_EXE_NOT_FOUND"
+              echo "exit_code=127" >> "$GITHUB_OUTPUT"
+              echo "127" > windows-build.exit
+              exit 0
+            fi
             mkdir -p cache-state/windows
             cp "$exe" cache-state/windows/arx.exe
             WINBIN="$(cygpath -u "$WINLIBS_BIN")"
