@@ -163,7 +163,7 @@ void DrawDetachedObject(EERIE_3DOBJ * eobj, const Vec3f & pos) {
 p = b7 / "src/animation/AnimationRender.cpp"
 s = p.read_text()
 if "void DrawDetachedObject(" not in s:
-    anchor = "void EERIEDrawAnimQuatRender(EERIE_3DOBJ * eobj, const Vec3f & pos, Entity * io, float invisibility) {\\n"
+    anchor = "void EERIEDrawAnimQuatRender(EERIE_3DOBJ * eobj, const Vec3f & pos, Entity * io, float invisibility) {\n"
     if s.count(anchor) != 1:
         raise SystemExit("ANIMATION_RENDER_DRAW_ANCHOR")
     s = s.replace(anchor, draw_fn + anchor, 1)
