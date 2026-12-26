@@ -43,16 +43,9 @@ jobs:
           needle = "\tsrc/graphics/d3d11/D3D11RayTracer.cpp\n"
           assert s.count(needle) == 1, "D3D11RayTracer CMake entry not found exactly once"
           s = s.replace(needle, "", 1)
-          block = """# Ray tracing needs newer Direct3D 12 headers than MinGW ships
-          if(DIRECTX_HEADERS_DIR)
-          \tset_source_files_properties(src/graphics/d3d11/D3D11RayTracer.cpp PROPERTIES
-          \t\tINCLUDE_DIRECTORIES "@@DOLLAR${{DIRECTX_HEADERS_DIR}"
-          \t\tCOMPILE_DEFINITIONS "__REQUIRED_RPCNDR_H_VERSION__=475"
-          \t)
-          endif()
-          """
-          assert block in s, "D3D11 RT header workaround block not found"
-          s = s.replace(block, "", 1)
+          start = s.index("# Ray tracing needs newer Direct3D 12 headers than MinGW ships")
+          end = s.index("\nendif()", start) + len("\nendif()")
+          s = s[:start] + s[end:]
           p.write_text(s)
           print("D3D11_RT_CMAKE_REMOVAL=PASS")
           PY
