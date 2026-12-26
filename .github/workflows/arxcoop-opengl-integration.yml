@@ -1,4 +1,4 @@
-name: b7 OpenGL-only integration baseline
+name: Unified ArxCoop RT + physics into b7 (OpenGL only)
 
 on:
   push:
@@ -6,20 +6,30 @@ on:
       - build/arxcoop-opengl-physics-integration
     paths:
       - '_integration_trigger*.txt'
+      - '.github/workflows/arxcoop-opengl-integration.yml'
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  integrate-build-cache:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
-      - name: Checkout patch repository
+      - name: Checkout integration scripts and auxiliary patches
         uses: actions/checkout@v4
         with:
+          ref: build/arxcoop-opengl-physics-integration
           persist-credentials: false
           path: patch-repo
+
+      - name: Checkout arx-unified.patch from vremes main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          path: patch-main
 
       - name: Checkout pinned b7 source
         uses: actions/checkout@v4
@@ -27,46 +37,107 @@ jobs:
           repository: cmpayc/ArxLibertatisVR
           ref: 0b7babcac0e24231b1473eb0f2868bd8881c6875
           persist-credentials: false
-          path: source
+          path: source-b7
 
-      - name: Verify and apply Unified b7 patch, remove D3D11 RT
+      - name: Checkout pinned ArxCoop source
+        uses: actions/checkout@v4
+        with:
+          repository: Parricidium/ArxCoop
+          ref: 7a2a7a46918518de2275fa56970b60362a08127a
+          persist-credentials: false
+          path: source-arxcoop
+
+      - name: Verify pinned inputs, apply integration patches, remove all D3D11 RT
+        id: integrate
         shell: bash
         run: |
           set -euo pipefail
-          cp patch-repo/arx-unified.patch source/arx-unified.patch
-          cd source
+          cd source-b7
+          cp ../patch-main/arx-unified.patch .
+          echo "EXPECTED_PATCH_SHA256=04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5"
           sha256sum arx-unified.patch
+          echo "04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5  arx-unified.patch" | sha256sum -c -
+          echo "B7_HEAD=$(git rev-parse HEAD)"
+          echo "ARXCOOP_HEAD=$(git -C ../source-arxcoop rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "0b7babcac0e24231b1473eb0f2868bd8881c6875"
+          test "$(git -C ../source-arxcoop rev-parse HEAD)" = "7a2a7a46918518de2275fa56970b60362a08127a"
+
+          # Record that the pinned ArxCoop source contains the RT/physics source families
+          # used by the checked-in extraction/adaptation patches.
+          for f in \
+            src/graphics/opengl/GLShaderPipeline.cpp \
+            src/graphics/opengl/GLShaderPipeline.h \
+            src/graphics/opengl/GLRayScene.cpp \
+            src/graphics/opengl/GLShadowMaps.cpp \
+            src/graphics/opengl/GLPostProcess.cpp \
+            src/graphics/opengl/GLReflect.cpp \
+            src/graphics/opengl/GLWater.cpp \
+            src/graphics/opengl/GLLava.cpp \
+            src/graphics/texture/Material.h \
+            src/graphics/texture/NormalMap.cpp \
+            src/graphics/texture/NormalMap.h \
+            src/scene/RayScene.cpp \
+            src/scene/RayScene.h \
+            src/physics/Cloth.cpp \
+            src/physics/Cloth.h; do
+            test -f "../source-arxcoop/$f" || { echo "MISSING_ARXCOOP_SOURCE=$f"; exit 31; }
+          done
+          echo "ARXCOOP_SOURCE_INVENTORY=PASS"
+
           git apply --recount --reject --whitespace=nowarn arx-unified.patch
-          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-code.patch
-          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-shaders.patch
-          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-smaa.patch
-          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-adaptation.patch
-          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-openglrenderer.patch
+          for p in \
+            ../patch-repo/arxcoop-rt-code.patch \
+            ../patch-repo/arxcoop-rt-shaders.patch \
+            ../patch-repo/arxcoop-rt-smaa.patch \
+            ../patch-repo/arxcoop-rt-adaptation.patch \
+            ../patch-repo/arxcoop-openglrenderer.patch; do
+            test -s "$p"
+            git apply --recount --reject --whitespace=nowarn "$p"
+            if find . -type f -name '*.rej' -print -quit | grep -q .; then
+              echo "PATCH_REJECTS_AFTER=$p"
+              find . -type f -name '*.rej' -print
+              exit 32
+            fi
+          done
+
           python3 - <<'PY'
           from pathlib import Path
           p = Path("CMakeLists.txt")
           s = p.read_text()
-          needle = "\tsrc/graphics/d3d11/D3D11RayTracer.cpp\n"
-          assert s.count(needle) == 1, "D3D11RayTracer CMake entry not found exactly once"
-          s = s.replace(needle, "", 1)
-          start = s.index("# Ray tracing needs newer Direct3D 12 headers than MinGW ships")
-          end = s.index("\nendif()", start) + len("\nendif()")
-          s = s[:start] + s[end:]
+          import re
+          s, n1 = re.subn(r"^[ \t]*src/graphics/d3d11/D3D11RayTracer\\.cpp[ \t]*\\n", "", s, flags=re.M)
+          s, n2 = re.subn(
+              r"\\n?# Ray tracing needs newer Direct3D 12 headers than MinGW ships\\nif\\(DIRECTX_HEADERS_DIR\\).*?\\nendif\\(\\)\\n?",
+              "\\n", s, flags=re.S
+          )
+          forbidden = ("D3D11RayTracer", "D3D11RayTracingShader", "D3D11RayVolumeShader", "raytracing.hlsl")
+          leftovers = [x for x in forbidden if x in s]
+          if leftovers:
+              raise SystemExit(f"CMake still references D3D11 RT: {leftovers}")
           p.write_text(s)
-          print("D3D11_RT_CMAKE_REMOVAL=PASS")
+          print(f"D3D11_RT_CMAKE_REMOVAL=PASS source_entries_removed={n1} directx_rt_blocks_removed={n2}")
           PY
+
           rm -f \
             src/graphics/d3d11/D3D11RayTracer.cpp \
             src/graphics/d3d11/D3D11RayTracer.h \
             src/graphics/d3d11/D3D11RayTracingShader.h \
             src/graphics/d3d11/D3D11RayVolumeShader.h \
             src/graphics/d3d11/raytracing.hlsl
-          test ! -e src/graphics/d3d11/D3D11RayTracer.cpp
-          test ! -e src/graphics/d3d11/D3D11RayTracingShader.h
-          test ! -e src/graphics/d3d11/D3D11RayVolumeShader.h
-          test ! -e src/graphics/d3d11/raytracing.hlsl
-          git diff -- CMakeLists.txt | tee ../d3d11-rt-removal.patch
-          echo "USE_OPENXR=OFF; USE_DLSS=OFF; USE_D3D11=OFF; USE_OPENGL=ON"
+          for f in D3D11RayTracer.cpp D3D11RayTracer.h D3D11RayTracingShader.h D3D11RayVolumeShader.h raytracing.hlsl; do
+            test ! -e "src/graphics/d3d11/$f" || { echo "D3D11_RT_FILE_REMAINS=$f"; exit 33; }
+          done
+          if grep -nE 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\\.hlsl|DIRECTX_HEADERS_DIR' CMakeLists.txt; then
+            echo "D3D11_RT_CMAKE_REFERENCE_REMAINS"
+            exit 34
+          fi
+          echo "INTEGRATION_PATCH_EXIT_CODE=0"
+          git add -N .
+          git diff --stat | tee ../diff-stat.txt
+          git diff --name-only | sort -u | tee ../changed-files.txt
+          git diff --binary > ../integration-final.patch
+          sha256sum ../integration-final.patch
+          echo "exit_code=0" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux OpenGL build dependencies
         shell: bash
@@ -74,43 +145,41 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config git patch \
+            build-essential cmake ninja-build pkg-config git patch python3 \
             libfreetype-dev libpng-dev zlib1g-dev libbz2-dev \
-            libboost-dev libglm-dev \
-            libsdl2-dev libopenal-dev libepoxy-dev libgl-dev libglu1-mesa-dev \
-            libvulkan-dev libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
-            libxinerama-dev libxkbcommon-dev libwayland-dev inkscape imagemagick optipng \
-            libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev
+            libboost-dev libglm-dev libsdl2-dev libopenal-dev libepoxy-dev \
+            libgl-dev libglu1-mesa-dev libvulkan-dev libx11-dev libxrandr-dev \
+            libxcursor-dev libxi-dev libxinerama-dev libxkbcommon-dev \
+            libwayland-dev libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev \
+            inkscape imagemagick optipng
 
-      - name: Configure b7 OpenGL-only
+      - name: Configure b7 OpenGL only
         id: configure
         shell: bash
         run: |
           set -uo pipefail
-          cmake -S source -B build -G Ninja \
+          cmake -S source-b7 -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DUSE_OPENGL=ON \
-            -DUSE_D3D11=OFF \
-            -DUSE_OPENXR=OFF \
-            -DUSE_DLSS=OFF 2>&1 | tee configure.log
+            -DUSE_OPENGL=ON -DUSE_D3D11=OFF -DUSE_OPENXR=OFF -DUSE_DLSS=OFF \
+            2>&1 | tee configure.log
           rc=${PIPESTATUS[0]}
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
           echo "CONFIGURE_EXIT_CODE=$rc"
           exit "$rc"
 
-      - name: Verify OpenGL-only configuration
+      - name: Verify configured target graph excludes D3D11 RT
         if: ${{ steps.configure.outputs.exit_code == '0' }}
         shell: bash
         run: |
           set -euo pipefail
           grep -E 'USE_(OPENGL|D3D11|OPENXR|DLSS):BOOL=' build/CMakeCache.txt
           if grep -E 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing.hlsl' build/build.ninja; then
-            echo "D3D11 RT still appears in build graph"
+            echo "D3D11_RT_PRESENT_IN_BUILD_GRAPH"
             exit 1
           fi
-          echo "D3D11_RT_EXCLUDED=PASS"
+          echo "D3D11_RT_BUILD_GRAPH=PASS"
 
-      - name: Build b7 OpenGL-only
+      - name: Build b7 OpenGL only
         id: build
         if: ${{ steps.configure.outputs.exit_code == '0' }}
         shell: bash
@@ -122,27 +191,96 @@ jobs:
           echo "BUILD_EXIT_CODE=$rc"
           if [ "$rc" -eq 0 ]; then
             mkdir -p artifacts
-            binary="$(find build -type f -executable \( -name 'main' -o -name 'arx' -o -name 'ArxLibertatis' \) -print -quit)"
-            if [ -z "$binary" ]; then
-              echo "Build succeeded but expected game executable was not found"
-              exit 1
-            fi
+            binary="$(find build -type f -executable \\( -name 'main' -o -name 'arx' -o -name 'ArxLibertatis' \\) -print -quit)"
+            test -n "$binary" || { echo "GAME_BINARY_NOT_FOUND"; exit 2; }
             cp "$binary" artifacts/
-            stat artifacts/*
             file artifacts/*
+            stat artifacts/*
             sha256sum artifacts/*
           fi
           exit "$rc"
 
-      - name: Upload logs, removal patch and binary
+      - name: Assemble immutable evidence and refresh cache branch
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIGURE_EXIT: ${{ steps.configure.outputs.exit_code }}
+          BUILD_EXIT: ${{ steps.build.outputs.exit_code }}
+          INTEGRATE_EXIT: ${{ steps.integrate.outputs.exit_code }}
+        run: |
+          set -euo pipefail
+          mkdir -p cache-payload/logs
+          [ -f configure.log ] && tail -n 250 configure.log > cache-payload/logs/configure.tail.log || : > cache-payload/logs/configure.tail.log
+          [ -f build.log ] && tail -n 350 build.log > cache-payload/logs/build.tail.log || : > cache-payload/logs/build.tail.log
+          [ -f integration-final.patch ] && cp integration-final.patch cache-payload/ || :
+          [ -f changed-files.txt ] && cp changed-files.txt cache-payload/ || :
+          [ -f diff-stat.txt ] && cp diff-stat.txt cache-payload/ || :
+          [ -f configure.log ] && cp configure.log cache-payload/configure.log || :
+          [ -f build.log ] && cp build.log cache-payload/build.log || :
+          [ -d artifacts ] && cp -a artifacts cache-payload/ || :
+          if [ -d source-b7 ]; then
+            tar -czf cache-payload/source-cache.tar.gz \
+              --exclude=.git --exclude=build --exclude='*.pak' \
+              -C source-b7 .
+            size=$(stat -c %s cache-payload/source-cache.tar.gz)
+            if [ "$size" -gt 95000000 ]; then
+              rm -f cache-payload/source-cache.tar.gz
+              echo "SOURCE_CACHE_OMITTED_BYTES=$size" > cache-payload/source-cache-omitted.txt
+            fi
+          fi
+          patch_sha=$(sha256sum patch-main/arx-unified.patch | awk '{print $1}')
+          b7_sha=0b7babcac0e24231b1473eb0f2868bd8881c6875
+          coop_sha=7a2a7a46918518de2275fa56970b60362a08127a
+          cat > cache-payload/STATE.md <<EOF
+          # Unified RT/physics integration state
+
+          - Stage: first integrated OpenGL-only CI attempt
+          - b7 base: $b7_sha
+          - ArxCoop source: $coop_sha
+          - arx-unified.patch SHA256: $patch_sha
+          - workflow run_id: $GITHUB_RUN_ID
+          - integration patch exit: ${INTEGRATE_EXIT:-not-run}
+          - configure exit: ${CONFIGURE_EXIT:-not-run}
+          - build exit: ${BUILD_EXIT:-not-run}
+          - OpenGL RT patch set: applied only if integration step passed
+          - D3D11 RT removal: enforced by script and CMake/build-graph assertions
+          - Cache contents: source diff, changed-file list, configure/build tails and full logs where available, executable where built, source-cache tar where under 95 MB
+          - Next step: inspect this run's exact failing command/log; fix the first compile/configure error and rerun
+          - Exact blocker: see logs/configure.tail.log and logs/build.tail.log; no success is claimed by this state record
+          EOF
+          (
+            cd cache-payload
+            find . -type f ! -name manifest.sha256 -print0 | sort -z | xargs -0 -r sha256sum > manifest.sha256
+          )
+          rm -rf cache-git
+          mkdir cache-git
+          cd cache-git
+          git init -q -b cache/unified-rt-state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -a ../cache-payload/. .
+          git add -A
+          git commit -m "Refresh unified RT integration state (run $GITHUB_RUN_ID)" -q
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push --force https://github.com/escapemademegod/vremes.git HEAD:refs/heads/cache/unified-rt-state
+          echo "CACHE_COMMIT_SHA=$(git rev-parse HEAD)"
+          echo "CACHE_BRANCH=refs/heads/cache/unified-rt-state"
+          echo "CACHE_MANIFEST:"
+          cat manifest.sha256
+
+      - name: Upload integration evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: b7-opengl-only-${{ github.run_id }}
+          name: unified-rt-integration-${{ github.run_id }}
           path: |
             configure.log
             build.log
-            d3d11-rt-removal.patch
+            integration-final.patch
+            diff-stat.txt
+            changed-files.txt
+            cache-payload/
             artifacts/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 30
