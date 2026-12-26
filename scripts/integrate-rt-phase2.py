@@ -72,21 +72,20 @@ p.write_text(s)
 if "PhysicsInternal.h" in p.read_text() or "KindDebris" in p.read_text() or "LayerMoving" in p.read_text():
     raise SystemExit("DEBRIS_INTERNAL_API_ADAPTATION_INCOMPLETE")
 
-# Add a stable body kind; existing BodyKind values and b7 PhysicsSystem ownership remain intact.
-edit("src/physics/JoltWorld.h",
-     "\tWeapon = 9,     // A weapon held in a VR hand: it pushes items\n",
-     "\tWeapon = 9,     // A weapon held in a VR hand: it pushes items\n\tCloth = 10,      // Soft-body cloth\n\tDebris = 11,     // A piece of a broken fixed object\n")
-# The prior integration already added Cloth=10 in the workflow's adaptation; tolerate that state.
+# Add body kinds without duplicating the Cloth enum installed by the first-stage workflow.
 p = b7 / "src/physics/JoltWorld.h"
 s = p.read_text()
+if "Cloth = 10" not in s:
+    anchor = "\\tWeapon = 9,     // A weapon held in a VR hand: it pushes items\\n"
+    if s.count(anchor) != 1:
+        raise SystemExit("JOLTWORLD_WEAPON_ENUM_ANCHOR")
+    s = s.replace(anchor, anchor + "\\tCloth = 10,      // Soft-body cloth\\n", 1)
 if "Debris = 11" not in s:
-    if "Cloth = 10" not in s:
-        ensure_after("src/physics/JoltWorld.h",
-                     "\tWeapon = 9,     // A weapon held in a VR hand: it pushes items\n",
-                     "\tCloth = 10,      // Soft-body cloth\n")
-    ensure_after("src/physics/JoltWorld.h",
-                 "\tCloth = 10,      // Soft-body cloth\n",
-                 "\tDebris = 11,     // A piece of a broken fixed object\n")
+    anchor = "\\tCloth = 10,      // Soft-body cloth\\n"
+    if s.count(anchor) != 1:
+        raise SystemExit("JOLTWORLD_CLOTH_ENUM_ANCHOR")
+    s = s.replace(anchor, anchor + "\\tDebris = 11,     // A piece of a broken fixed object\\n", 1)
+p.write_text(s)
 
 # Compile Debris in the regular physics source list and with the Jolt package's exact flags.
 edit("CMakeLists.txt",
@@ -240,6 +239,8 @@ p.write_text(s)
 
 main = b7 / "src/gui/MainMenu.cpp"
 s = main.read_text()
+if '#include <cmath>' not in s:
+    s = s.replace('#include <algorithm>\\n', '#include <algorithm>\\n#include <cmath>\\n', 1)
 if "class RTOptionsMenuPage final" not in s:
     page = r'''
 class RTOptionsMenuPage final : public MenuPage {
