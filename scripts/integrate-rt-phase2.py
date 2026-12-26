@@ -53,8 +53,8 @@ s = s.replace('#include "physics/PhysicsInternal.h"', '#include "physics/JoltWor
 s = s.replace("LayerMoving", "Layers::Moving")
 s = s.replace("makeUserData(KindDebris, io.index().handleData())", "bodyUserData(BodyKind::Debris, io.index())")
 s = s.replace("bodyUserData(BodyKind::Debris, io.index())", "detail::bodyUserData(BodyKind::Debris, io.index())")
-s = re.sub(r"(?<![\\w:])toJolt\\(", "detail::toJolt(", s)
-s = re.sub(r"(?<![\\w:])fromJolt\\(", "detail::fromJolt(", s)
+s = re.sub(r"(?<![\w:])toJolt\(", "detail::toJolt(", s)
+s = re.sub(r"(?<![\w:])fromJolt\(", "detail::fromJolt(", s)
 # Adapt the ArxCoop PhysicsInternal API to b7's one existing Jolt world.
 anchor = "namespace {\n"
 helper = """namespace {
