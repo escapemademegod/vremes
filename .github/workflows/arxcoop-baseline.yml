@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config git inkscape \
+            build-essential cmake ninja-build pkg-config git inkscape imagemagick \
             zlib1g-dev libfreetype6-dev libpng-dev libbz2-dev \
             libopenal-dev libopenal1 libgl1-mesa-dev libglu1-mesa-dev \
             libboost-dev libglm-dev libsdl2-dev libepoxy-dev \
