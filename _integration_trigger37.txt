@@ -1,0 +1,1 @@
+Fix Jolt Debris unity-build isolation: mark Cloth.cpp and Debris.cpp ARX_SEPARATE_UNIT before target generation. Retry configure/build.
