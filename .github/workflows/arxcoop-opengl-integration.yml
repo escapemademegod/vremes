@@ -23,6 +23,23 @@ jobs:
           persist-credentials: false
           path: patch-repo
 
+      - name: Checkout previous integration cache
+        uses: actions/checkout@v4
+        with:
+          ref: cache/unified-rt-state
+          persist-credentials: false
+          path: cache-prev
+
+      - name: Read previous STATE.md and verify manifest.sha256
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s cache-prev/STATE.md
+          test -s cache-prev/manifest.sha256
+          cat cache-prev/STATE.md
+          (cd cache-prev && sha256sum -c manifest.sha256)
+          echo "PREVIOUS_CACHE_STATE_MANIFEST=PASS"
+
       - name: Checkout arx-unified.patch from vremes main
         uses: actions/checkout@v4
         with:
