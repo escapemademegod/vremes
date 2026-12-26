@@ -1,0 +1,5245 @@
+diff --git a/src/core/Config.h b/src/core/Config.h
+index 0000000..0000000 100644
+--- a/src/core/Config.h
++++ b/src/core/Config.h
+@@ -154,4 +154,4 @@
+-		float rayReflections;
+-		float rayGI;
+-		float rayVolume;
+-		float rayGroundFog;
++		float rayReflections = 0.f;
++		float rayGI = 0.f;
++		float rayVolume = 0.f;
++		float rayGroundFog = 1.f;
+@@ -162,1 +162,15 @@
+ 		bool pixelLighting;
++		std::string pipeline = "auto";
++		int raytracing = 0;
++		std::string postDebug;
++		bool postprocess = true;
++		int shadowResolution = 1024;
++		bool fxaa = false;
++		bool smaa = false;
++		float darkness = 0.f;
++		float raytracingBounce = 1.f;
++		float raytracingStaticMix = 0.25f;
++		float lava = 1.f;
++		float water = 1.f;
++		bool waterRipples = true;
++		bool softParticles = true;
+diff --git a/src/graphics/opengl/OpenGLRenderer.h b/src/graphics/opengl/OpenGLRenderer.h
+index 0000000..0000000 100644
+--- a/src/graphics/opengl/OpenGLRenderer.h
++++ b/src/graphics/opengl/OpenGLRenderer.h
+@@ -1,248 +1,291 @@
+-/*
+- * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
+- *
+- * This file is part of Arx Libertatis.
+- *
+- * Arx Libertatis is free software: you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License as published by
+- * the Free Software Foundation, either version 3 of the License, or
+- * (at your option) any later version.
+- *
+- * Arx Libertatis is distributed in the hope that it will be useful,
+- * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
+- *
+- * You should have received a copy of the GNU General Public License
+- * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
+- */
+-
+-#ifndef ARX_GRAPHICS_OPENGL_OPENGLRENDERER_H
+-#define ARX_GRAPHICS_OPENGL_OPENGLRENDERER_H
+-
+-#include <memory>
+-#include <vector>
+-
+-#include <boost/intrusive/list.hpp>
+-
+-#include "graphics/Renderer.h"
+-#include "graphics/StereoView.h"
+-#include "graphics/opengl/GLTexture.h"
+-#include "graphics/opengl/OpenGLUtil.h"
+-#include "math/Rectangle.h"
+-#include "platform/Platform.h"
+-
+-class GLTextureStage;
+-
+-class OpenGLRenderer final : public Renderer {
+-	
+-public:
+-	
+-	OpenGLRenderer();
+-	~OpenGLRenderer() override;
+-	
+-	void initialize() override;
+-	
+-	void beforeResize(bool wasOrIsFullscreen) override;
+-	void afterResize() override;
+-	
+-	// Matrices
+-	void SetViewMatrix(const glm::mat4x4 & matView) override;
+-	void SetProjectionMatrix(const glm::mat4x4 & matProj) override;
+-	
+-	// Texture management
+-	void ReleaseAllTextures() override;
+-	void RestoreAllTextures() override;
+-	void reloadColorKeyTextures() override;
+-	
+-	// Factory
+-	Texture * createTexture() override;
+-	
+-	// Viewport
+-	void SetViewport(const Rect & viewport) override;
+-	
+-	void SetScissor(const Rect & rect) override;
+-	
+-	// Render Target
+-	void Clear(BufferFlags bufferFlags, Color clearColor = Color(), float clearDepth = 1.f,
+-	           size_t nrects = 0, Rect * rect = 0) override;
+-	
+-	// Fog
+-	void SetFogColor(Color color) override;
+-	void SetFogParams(float fogStart, float fogEnd) override;
+-	
+-	// Rasterizer
+-	void SetAntialiasing(bool enable) override;
+-	void SetFillMode(FillMode mode) override;
+-	
+-	float getMaxAnisotropy() const { return m_maximumAnisotropy; }
+-	float getMaxSupportedAnisotropy() const override { return m_maximumSupportedAnisotropy; }
+-	void setMaxAnisotropy(float value) override;
+-	
+-	AlphaCutoutAntialising getMaxSupportedAlphaCutoutAntialiasing() const override;
+-	
+-	std::unique_ptr<VertexBuffer<TexturedVertex>> createVertexBufferTL(size_t capacity, BufferUsage usage) override;
+-	std::unique_ptr<VertexBuffer<SMY_VERTEX>> createVertexBuffer(size_t capacity, BufferUsage usage) override;
+-	std::unique_ptr<VertexBuffer<SMY_VERTEX3>> createVertexBuffer3(size_t capacity, BufferUsage usage) override;
+-	
+-	void drawIndexed(Primitive primitive, const TexturedVertex * vertices, size_t nvertices,
+-	                 unsigned short * indices, size_t nindices) override;
+-	
+-	bool getSnapshot(Image & image) override;
+-	bool getSnapshot(Image & image, size_t width, size_t height) override;
+-	
+-	GLTextureStage * GetTextureStage(size_t textureStage) {
+-		return reinterpret_cast<GLTextureStage *>(Renderer::GetTextureStage(textureStage));
+-	}
+-	
+-	template <class Vertex>
+-	void beforeDraw() { flushState(); selectTrasform<Vertex>(); }
+-
+-	//! Issue a draw call once for each active view, see \ref setStereoViews
+-	template <class DrawFunction>
+-	void drawViews(const DrawFunction & draw);
+-
+-	using StereoView = ::StereoView;
+-
+-	/*!
+-	 * Render into a framebuffer object instead of the window
+-	 *
+-	 * \param framebuffer The framebuffer to bind, or 0 for the window
+-	 * \param size        The size of the framebuffer (ignored for the window)
+-	 */
+-	void setRenderTarget(GLuint framebuffer, const Vec2i & size);
+-
+-	/*!
+-	 * Replicate every draw call into multiple views (one per eye for VR)
+-	 *
+-	 * Pre-transformed vertices are expected to be projected with a single "center" camera and are re-projected
+-	 * into each view using \ref StereoView::screenToClip. Scissor rectangles are ignored while views are active.
+-	 *
+-	 * \param views The views to draw into, or an empty list to disable
+-	 */
+-	void setStereoViews(std::vector<StereoView> views);
+-	[[nodiscard]] bool hasStereoViews() const { return !m_stereoViews.empty(); }
+-
+-	[[nodiscard]] GLuint getRenderTarget() const { return m_renderTarget; }
+-	[[nodiscard]] Vec2i getRenderTargetSize() const { return m_renderTargetSize; }
+-
+-	/*!
+-	 * Write premultiplied alpha coverage to the render target alpha channel
+-	 *
+-	 * Used to render the interface into a transparent layer that is composited over the 3D scene.
+-	 */
+-	void setPremultipliedAlphaOutput(bool enable);
+-
+-	bool hasTextureNPOT() const { return m_hasTextureNPOT; }
+-	bool hasSizedTextureFormats() const { return m_hasSizedTextureFormats; }
+-	bool hasIntensityTextures() const { return m_hasIntensityTextures; }
+-	bool hasBGRTextureTransfer() const { return m_hasBGRTextureTransfer; }
+-	
+-	bool hasMapBuffer() const { return m_hasMapBuffer; }
+-	bool hasMapBufferRange() const { return m_hasMapBufferRange; }
+-	bool hasBufferStorage() const { return m_hasBufferStorage; }
+-	bool hasBufferUsageStream() const { return m_hasBufferUsageStream; }
+-	bool hasDrawRangeElements() const { return m_hasDrawRangeElements; }
+-	bool hasDrawElementsBaseVertex() const { return m_hasDrawElementsBaseVertex; }
+-	bool hasClearDepthf() const { return m_hasClearDepthf; }
+-	bool hasVertexFogCoordinate() const { return m_hasVertexFogCoordinate; }
+-	bool hasSampleShading() const { return m_hasSampleShading; }
+-	
+-private:
+-	
+-	void shutdown();
+-	void reinit();
+-	
+-	Rect viewport;
+-	
+-	void flushState();
+-	
+-	template <class Vertex>
+-	void selectTrasform();
+-	
+-	void enableTransform();
+-	void disableTransform();
+-	void applyStereoView(const StereoView & view, bool transformed);
+-	void applyBlendFunc(GLenum src, GLenum dst);
+-	void applyViewport();
+-	[[nodiscard]] int getRenderTargetHeight() const;
+-
+-	friend class GLTextureStage;
+-	
+-	size_t maxTextureStage; // the highest active texture stage
+-	
+-	float m_maximumAnisotropy;
+-	float m_maximumSupportedAnisotropy;
+-	
+-	typedef boost::intrusive::list<GLTexture, boost::intrusive::constant_time_size<false>> TextureList;
+-	TextureList textures;
+-	
+-	RenderState m_glstate;
+-	bool m_glsampleShading;
+-	bool m_glalphaToCoverage;
+-	float m_glalphaFunc;
+-	GLenum m_glblendSrc;
+-	GLenum m_glblendDst;
+-	
+-	Rect m_scissor;
+-	
+-	int m_MSAALevel;
+-	bool m_hasMSAA;
+-	
+-	bool m_hasTextureNPOT;
+-	bool m_hasSizedTextureFormats;
+-	bool m_hasIntensityTextures;
+-	bool m_hasBGRTextureTransfer;
+-	
+-	bool m_hasMapBuffer;
+-	bool m_hasMapBufferRange;
+-	bool m_hasBufferStorage;
+-	bool m_hasBufferUsageStream;
+-	bool m_hasDrawRangeElements;
+-	bool m_hasDrawElementsBaseVertex;
+-	bool m_hasClearDepthf;
+-	bool m_hasVertexFogCoordinate;
+-	bool m_hasSampleShading;
+-	bool m_hasFogx;
+-	bool m_hasFogDistanceMode;
+-	
+-	enum GLTransformMode {
+-		GL_UnsetTransform,
+-		GL_NoTransform,
+-		GL_ModelViewProjectionTransform
+-	};
+-	
+-	GLTransformMode m_currentTransform;
+-	glm::mat4x4 m_projection;
+-	glm::mat4x4 m_view;
+-
+-	GLuint m_renderTarget;
+-	Vec2i m_renderTargetSize;
+-	std::vector<StereoView> m_stereoViews;
+-	bool m_premultipliedAlphaOutput;
+-
+-};
+-
+-template <class DrawFunction>
+-void OpenGLRenderer::drawViews(const DrawFunction & draw) {
+-
+-	if(m_stereoViews.empty()) {
+-		draw();
+-		return;
+-	}
+-
+-	bool transformed = (m_currentTransform == GL_ModelViewProjectionTransform);
+-	for(const StereoView & view : m_stereoViews) {
+-		applyStereoView(view, transformed);
+-		draw();
+-	}
+-
+-}
+-
+-template <class Vertex>
+-void OpenGLRenderer::selectTrasform() { enableTransform(); }
+-
+-template <>
+-inline void OpenGLRenderer::selectTrasform<TexturedVertex>() { disableTransform(); }
+-
+-#endif // ARX_GRAPHICS_OPENGL_OPENGLRENDERER_H
++/*
++ * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
++ *
++ * This file is part of Arx Libertatis.
++ *
++ * Arx Libertatis is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * Arx Libertatis is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++#ifndef ARX_GRAPHICS_OPENGL_OPENGLRENDERER_H
++#define ARX_GRAPHICS_OPENGL_OPENGLRENDERER_H
++
++#include <memory>
++#include <vector>
++
++#include <boost/intrusive/list.hpp>
++
++#include "graphics/Renderer.h"
++#include "graphics/StereoView.h"
++#include "graphics/opengl/GLTexture.h"
++#include "graphics/opengl/GLShaderPipeline.h"
++#include "graphics/opengl/GLPostProcess.h"
++#include "graphics/opengl/GLWater.h"
++#include "graphics/opengl/GLLava.h"
++#include "graphics/opengl/GLReflect.h"
++#include "graphics/opengl/OpenGLUtil.h"
++#include "math/Rectangle.h"
++#include "platform/Platform.h"
++
++class GLTextureStage;
++
++class OpenGLRenderer final : public Renderer {
++	
++public:
++	
++	OpenGLRenderer();
++	~OpenGLRenderer() override;
++	
++	void initialize() override;
++	
++	void beforeResize(bool wasOrIsFullscreen) override;
++	void afterResize() override;
++	
++	// Matrices
++	void SetViewMatrix(const glm::mat4x4 & matView) override;
++	void SetProjectionMatrix(const glm::mat4x4 & matProj) override;
++	
++	// Texture management
++	void ReleaseAllTextures() override;
++	void RestoreAllTextures() override;
++	void reloadColorKeyTextures() override;
++	
++	// Factory
++	Texture * createTexture() override;
++	
++	// Viewport
++	void SetViewport(const Rect & viewport) override;
++	
++	void SetScissor(const Rect & rect) override;
++	
++	// Render Target
++	void Clear(BufferFlags bufferFlags, Color clearColor = Color(), float clearDepth = 1.f,
++	           size_t nrects = 0, Rect * rect = 0) override;
++	
++	// Fog
++	void SetFogColor(Color color) override;
++	void SetFogParams(float fogStart, float fogEnd) override;
++	
++	// Rasterizer
++	void SetAntialiasing(bool enable) override;
++	void SetFillMode(FillMode mode) override;
++	
++	float getMaxAnisotropy() const { return m_maximumAnisotropy; }
++	float getMaxSupportedAnisotropy() const override { return m_maximumSupportedAnisotropy; }
++	void setMaxAnisotropy(float value) override;
++	
++	AlphaCutoutAntialising getMaxSupportedAlphaCutoutAntialiasing() const override;
++	
++	std::unique_ptr<VertexBuffer<TexturedVertex>> createVertexBufferTL(size_t capacity, BufferUsage usage) override;
++	std::unique_ptr<VertexBuffer<SMY_VERTEX>> createVertexBuffer(size_t capacity, BufferUsage usage) override;
++	std::unique_ptr<VertexBuffer<SMY_VERTEX3>> createVertexBuffer3(size_t capacity, BufferUsage usage) override;
++	
++	void drawIndexed(Primitive primitive, const TexturedVertex * vertices, size_t nvertices,
++	                 unsigned short * indices, size_t nindices) override;
++	
++	bool getSnapshot(Image & image) override;
++	bool getSnapshot(Image & image, size_t width, size_t height) override;
++	
++	GLTextureStage * GetTextureStage(size_t textureStage) {
++		return reinterpret_cast<GLTextureStage *>(Renderer::GetTextureStage(textureStage));
++	}
++	
++	template <class Vertex>
++	void beforeDraw() { flushState(); selectTrasform<Vertex>(); applyShaders(); }
++
++	//! Issue a draw call once for each active view, see \ref setStereoViews
++	template <class DrawFunction>
++	void drawViews(const DrawFunction & draw);
++
++	using StereoView = ::StereoView;
++
++	/*!
++	 * Render into a framebuffer object instead of the window
++	 *
++	 * \param framebuffer The framebuffer to bind, or 0 for the window
++	 * \param size        The size of the framebuffer (ignored for the window)
++	 */
++	void setRenderTarget(GLuint framebuffer, const Vec2i & size);
++
++	/*!
++	 * Replicate every draw call into multiple views (one per eye for VR)
++	 *
++	 * Pre-transformed vertices are expected to be projected with a single "center" camera and are re-projected
++	 * into each view using \ref StereoView::screenToClip. Scissor rectangles are ignored while views are active.
++	 *
++	 * \param views The views to draw into, or an empty list to disable
++	 */
++	void setStereoViews(std::vector<StereoView> views);
++	[[nodiscard]] bool hasStereoViews() const { return !m_stereoViews.empty(); }
++
++	[[nodiscard]] GLuint getRenderTarget() const { return m_renderTarget; }
++	[[nodiscard]] Vec2i getRenderTargetSize() const { return m_renderTargetSize; }
++
++	/*!
++	 * Write premultiplied alpha coverage to the render target alpha channel
++	 *
++	 * Used to render the interface into a transparent layer that is composited over the 3D scene.
++	 */
++	void setPremultipliedAlphaOutput(bool enable);
++
++	bool hasTextureNPOT() const { return m_hasTextureNPOT; }
++	bool hasSizedTextureFormats() const { return m_hasSizedTextureFormats; }
++	bool hasIntensityTextures() const { return m_hasIntensityTextures; }
++	bool hasBGRTextureTransfer() const { return m_hasBGRTextureTransfer; }
++	
++	bool hasMapBuffer() const { return m_hasMapBuffer; }
++	bool hasMapBufferRange() const { return m_hasMapBufferRange; }
++	bool hasBufferStorage() const { return m_hasBufferStorage; }
++	bool hasBufferUsageStream() const { return m_hasBufferUsageStream; }
++	bool hasDrawRangeElements() const { return m_hasDrawRangeElements; }
++	bool hasDrawElementsBaseVertex() const { return m_hasDrawElementsBaseVertex; }
++	bool hasClearDepthf() const { return m_hasClearDepthf; }
++	bool hasVertexFogCoordinate() const { return m_hasVertexFogCoordinate; }
++	bool hasSampleShading() const { return m_hasSampleShading; }
++	
++	[[nodiscard]] bool useShaders() const override { return m_shaders != nullptr; }
++	[[nodiscard]] bool hasPixelLighting() const override { return m_shaders != nullptr; }
++	[[nodiscard]] bool supportsPixelLighting() const override { return m_hasShaderSupport; }
++	[[nodiscard]] bool usesPixelLighting() const override { return m_pixelLightingEnabled && m_shaders != nullptr; }
++	[[nodiscard]] bool supportsNormalMaps() const override { return m_hasShaderSupport; }
++	[[nodiscard]] bool hasShaderSupport() const { return m_hasShaderSupport; }
++	void reloadShaders() override;
++	bool setShaderPipeline(bool enable, bool verbose = false) override;
++	void applyGraphicsConfig() override;
++	void setPixelLights(const PixelLight * lights, size_t count) override;
++	void setPixelLights(const RendererLight * lights, size_t dynamicCount, size_t count) override;
++	void setPixelLighting(bool enable) override;
++	void setNormalMap(Texture * normalMap, const MaterialParams & material) override;
++	void beginSoftParticles() override;
++	void beginScene() override;
++	void endScene() override;
++	void renderShadowMaps(ShadowCasterDrawFunc drawCasters) override;
++	bool beginWater(float time, const Vec3f & cameraPos) override;
++	void endWater() override;
++	bool beginLava(float time, const Vec3f & cameraPos) override;
++	void setLavaHaze(bool haze, float raise) override;
++	void endLava() override;
++	bool beginReflections() override;
++	void setReflectionMaterial(Texture * normalMap, const MaterialParams & material) override;
++	void endReflections() override;
++	[[nodiscard]] bool reflectionsDrawAllMaterials() const override;
++	[[nodiscard]] bool tracedShadows() const override;
++	[[nodiscard]] bool hasRayTracing() const override;
++
++private:
++	
++	void shutdown();
++	void reinit();
++	
++	Rect viewport;
++	
++	void flushState();
++	
++	template <class Vertex>
++	void selectTrasform();
++	
++	void enableTransform();
++	void disableTransform();
++	void applyStereoView(const StereoView & view, bool transformed);
++	void applyBlendFunc(GLenum src, GLenum dst);
++	void applyViewport();
++	[[nodiscard]] int getRenderTargetHeight() const;
++
++	friend class GLTextureStage;
++	
++	size_t maxTextureStage; // the highest active texture stage
++	
++	float m_maximumAnisotropy;
++	float m_maximumSupportedAnisotropy;
++	
++	typedef boost::intrusive::list<GLTexture, boost::intrusive::constant_time_size<false>> TextureList;
++	TextureList textures;
++	
++	RenderState m_glstate;
++	bool m_glsampleShading;
++	bool m_glalphaToCoverage;
++	float m_glalphaFunc;
++	GLenum m_glblendSrc;
++	GLenum m_glblendDst;
++	
++	Rect m_scissor;
++	
++	int m_MSAALevel;
++	bool m_hasMSAA;
++	
++	bool m_hasTextureNPOT;
++	bool m_hasSizedTextureFormats;
++	bool m_hasIntensityTextures;
++	bool m_hasBGRTextureTransfer;
++	
++	bool m_hasMapBuffer;
++	bool m_hasMapBufferRange;
++	bool m_hasBufferStorage;
++	bool m_hasBufferUsageStream;
++	bool m_hasDrawRangeElements;
++	bool m_hasDrawElementsBaseVertex;
++	bool m_hasClearDepthf;
++	bool m_hasVertexFogCoordinate;
++	bool m_hasSampleShading;
++	bool m_hasFogx;
++	bool m_hasFogDistanceMode;
++	bool m_hasShaderSupport = false;
++	bool m_pixelLightingEnabled = false;
++	
++	enum GLTransformMode {
++		GL_UnsetTransform,
++		GL_NoTransform,
++		GL_ModelViewProjectionTransform
++	};
++	
++	GLTransformMode m_currentTransform;
++	glm::mat4x4 m_projection;
++	glm::mat4x4 m_view;
++
++	GLuint m_renderTarget;
++	Vec2i m_renderTargetSize;
++	std::vector<StereoView> m_stereoViews;
++	bool m_premultipliedAlphaOutput;
++
++	std::unique_ptr<GLShaderPipeline> m_shaders;
++	std::unique_ptr<GLPostProcess> m_post;
++	std::unique_ptr<GLWater> m_water;
++	std::unique_ptr<GLLava> m_lava;
++	std::unique_ptr<GLReflect> m_reflect;
++	void applyShaders();
++
++};
++
++template <class DrawFunction>
++void OpenGLRenderer::drawViews(const DrawFunction & draw) {
++
++	if(m_stereoViews.empty()) {
++		draw();
++		return;
++	}
++
++	bool transformed = (m_currentTransform == GL_ModelViewProjectionTransform);
++	for(const StereoView & view : m_stereoViews) {
++		applyStereoView(view, transformed);
++		draw();
++	}
++
++}
++
++template <class Vertex>
++void OpenGLRenderer::selectTrasform() { enableTransform(); }
++
++template <>
++inline void OpenGLRenderer::selectTrasform<TexturedVertex>() { disableTransform(); }
++
++#endif // ARX_GRAPHICS_OPENGL_OPENGLRENDERER_H
+diff --git a/src/graphics/opengl/OpenGLRenderer.cpp b/src/graphics/opengl/OpenGLRenderer.cpp
+index 0000000..0000000 100644
+--- a/src/graphics/opengl/OpenGLRenderer.cpp
++++ b/src/graphics/opengl/OpenGLRenderer.cpp
+@@ -1,1149 +1,1522 @@
+-/*
+- * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
+- *
+- * This file is part of Arx Libertatis.
+- *
+- * Arx Libertatis is free software: you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License as published by
+- * the Free Software Foundation, either version 3 of the License, or
+- * (at your option) any later version.
+- *
+- * Arx Libertatis is distributed in the hope that it will be useful,
+- * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
+- *
+- * You should have received a copy of the GNU General Public License
+- * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
+- */
+-
+-#include "graphics/opengl/OpenGLRenderer.h"
+-
+-#include <cstring>
+-#include <algorithm>
+-#include <sstream>
+-#include <string_view>
+-
+-#include <glm/gtc/type_ptr.hpp>
+-
+-#include "platform/Platform.h"
+-#include "Configure.h"
+-
+-#if ARX_HAVE_EPOXY && ARX_PLATFORM == ARX_PLATFORM_WIN32
+-#include <epoxy/wgl.h>
+-#endif
+-
+-#include <boost/algorithm/string/predicate.hpp>
+-
+-#include "core/Application.h"
+-#include "core/Config.h"
+-#include "gui/Credits.h"
+-#include "graphics/opengl/GLDebug.h"
+-#include "graphics/opengl/GLTexture.h"
+-#include "graphics/opengl/GLTextureStage.h"
+-#include "graphics/opengl/GLVertexBuffer.h"
+-#include "io/log/Logger.h"
+-#include "platform/CrashHandler.h"
+-#include "window/RenderWindow.h"
+-
+-
+-OpenGLRenderer::OpenGLRenderer()
+-	: maxTextureStage(0)
+-	, m_maximumAnisotropy(1.f)
+-	, m_maximumSupportedAnisotropy(1.f)
+-	, m_glsampleShading(false)
+-	, m_glalphaToCoverage(false)
+-	, m_glalphaFunc(0.f)
+-	, m_glblendSrc(GL_ONE)
+-	, m_glblendDst(GL_ZERO)
+-	, m_MSAALevel(0)
+-	, m_hasMSAA(false)
+-	, m_hasTextureNPOT(false)
+-	, m_hasSizedTextureFormats(false)
+-	, m_hasIntensityTextures(false)
+-	, m_hasBGRTextureTransfer(false)
+-	, m_hasMapBuffer(false)
+-	, m_hasMapBufferRange(false)
+-	, m_hasBufferStorage(false)
+-	, m_hasBufferUsageStream(false)
+-	, m_hasDrawRangeElements(false)
+-	, m_hasDrawElementsBaseVertex(false)
+-	, m_hasClearDepthf(false)
+-	, m_hasVertexFogCoordinate(false)
+-	, m_hasSampleShading(false)
+-	, m_hasFogx(false)
+-	, m_hasFogDistanceMode(false)
+-	, m_currentTransform(GL_UnsetTransform)
+-	, m_projection(1.f)
+-	, m_view(1.f)
+-	, m_renderTarget(0)
+-	, m_renderTargetSize(0)
+-	, m_premultipliedAlphaOutput(false)
+-{ }
+-
+-OpenGLRenderer::~OpenGLRenderer() {
+-	
+-	if(isInitialized()) {
+-		shutdown();
+-	}
+-	
+-	// TODO textures must be destructed before OpenGLRenderer or not at all
+-	
+-}
+-
+-void OpenGLRenderer::initialize() {
+-	
+-	#if ARX_HAVE_EPOXY
+-	
+-	#if ARX_PLATFORM == ARX_PLATFORM_WIN32
+-	epoxy_handle_external_wglMakeCurrent();
+-	#endif
+-	
+-	#elif ARX_HAVE_GLEW
+-	
+-	if(glewInit() != GLEW_OK) {
+-		LogError << "GLEW init failed";
+-		return;
+-	}
+-	
+-	const GLubyte * glewVersion = glewGetString(GLEW_VERSION);
+-	LogInfo << "Using GLEW " << glewVersion;
+-	CrashHandler::setVariable("GLEW version", glewVersion);
+-	
+-	#endif
+-	
+-	OpenGLInfo gl;
+-	
+-	LogInfo << "Using OpenGL " << gl.versionString();
+-	CrashHandler::setVariable("OpenGL version", gl.versionString());
+-	
+-	LogInfo << " ├─ Vendor: " << gl.vendor();
+-	CrashHandler::setVariable("OpenGL vendor", gl.vendor());
+-	
+-	LogInfo << " ├─ Device: " << gl.renderer();
+-	CrashHandler::setVariable("OpenGL device", gl.renderer());
+-	
+-	#if defined(GL_CONTEXT_FLAG_DEBUG_BIT) || defined(GL_CONTEXT_FLAG_NO_ERROR_BIT)
+-	if(gl.isES() ? gl.is(3, 2) : gl.is(3, 0)) {
+-		GLint flags = 0;
+-		glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
+-		#ifdef GL_CONTEXT_FLAG_DEBUG_BIT
+-		if(flags & GL_CONTEXT_FLAG_DEBUG_BIT) {
+-			LogInfo << " ├─ Context type: debug";
+-		}
+-		#endif
+-		#ifdef GL_CONTEXT_FLAG_NO_ERROR_BIT
+-		if(flags & GL_CONTEXT_FLAG_NO_ERROR_BIT) {
+-			LogInfo << " ├─ Context type: no error";
+-		}
+-		#endif
+-	}
+-	#endif
+-	
+-	u64 totalVRAM = 0, freeVRAM = 0;
+-	{
+-		#ifdef GL_NVX_gpu_memory_info
+-		if(gl.has("GL_NVX_gpu_memory_info")) {
+-			// Implemented by the NVIDIA blob and radeon drivers in newer Mesa
+-			GLint tmp = 0;
+-			glGetIntegerv(GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX, &tmp);
+-			totalVRAM = u64(tmp) * 1024;
+-			glGetIntegerv(GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX, &tmp);
+-			freeVRAM = u64(tmp) * 1024;
+-		}
+-		#endif
+-		#if defined(GL_NVX_gpu_memory_info) && defined(GL_ATI_meminfo)
+-		else
+-		#endif
+-		#ifdef GL_ATI_meminfo
+-		if(gl.has("GL_ATI_meminfo")) {
+-			// Implemented by the AMD blob and radeon drivers in newer Mesa
+-			GLint info[4];
+-			glGetIntegerv(GL_VBO_FREE_MEMORY_ATI, info);
+-			freeVRAM = u64(info[0]) * 1024;
+-			glGetIntegerv(GL_TEXTURE_FREE_MEMORY_ATI, info);
+-			freeVRAM = std::max(freeVRAM, u64(info[0]) * 1024);
+-		}
+-		#endif
+-		/*
+-		 * There is also GLX_MESA_query_renderer but being a GLX extension it's too
+-		 * annoying to use here.
+-		 */
+-	}
+-	{
+-		std::ostringstream oss;
+-		if(totalVRAM == 0 && freeVRAM == 0) {
+-			oss << "(unknown)";
+-		} else {
+-			if(totalVRAM != 0) {
+-				oss << (totalVRAM / 1024 / 1024) << " MiB";
+-				CrashHandler::setVariable("VRAM size", totalVRAM);
+-			}
+-			if(totalVRAM != 0 && freeVRAM != 0) {
+-				oss << ", ";
+-			}
+-			if(freeVRAM != 0) {
+-				oss << (freeVRAM / 1024 / 1024) << " MiB free";
+-				CrashHandler::setVariable("VRAM available", freeVRAM);
+-			}
+-		}
+-		LogInfo << " └─ VRAM: " << oss.str();
+-	}
+-	
+-	if(boost::starts_with(gl.versionString(), "ES-CL ")) {
+-		LogError << "OpenGL ES common lite profile detected but arx requires floating point functionality";
+-	}
+-	
+-	{
+-		std::ostringstream oss;
+-		#if ARX_HAVE_EPOXY
+-		oss << "libepoxy\n";
+-		#elif ARX_HAVE_GLEW
+-		oss << "GLEW " << glewVersion << '\n';
+-		#endif
+-		const char * start = gl.versionString();
+-		while(*start == ' ') {
+-			start++;
+-		}
+-		const char * end = start;
+-		while(*end != '\0' && *end != ' ') {
+-			end++;
+-		}
+-		oss << "OpenGL ";
+-		oss.write(start, end - start);
+-		credits::setLibraryCredits("graphics", oss.str());
+-	}
+-	
+-	gldebug::initialize(gl);
+-	
+-	if(gl.isES()) {
+-		if(!gl.is(1, 0)) {
+-			LogError << "OpenGL ES version 1.0 or newer required";
+-		}
+-	} else {
+-		#if ARX_HAVE_EPOXY
+-		if(!gl.is(1, 4) || !gl.has("GL_ARB_vertex_buffer_object", 1, 5)) {
+-			LogError << "OpenGL version 1.5 or newer or 1.4 + GL_ARB_vertex_buffer_object required";
+-		}
+-		#else
+-		if(!gl.is(1, 5)) {
+-			LogError << "OpenGL version 1.5 or newer required";
+-		}
+-		#endif
+-	}
+-	
+-	if(gl.isES()) {
+-		m_hasTextureNPOT = gl.has("GL_OES_texture_npot", 2, 0);
+-		if(!m_hasTextureNPOT) {
+-			LogWarning << "Missing OpenGL extension GL_OES_texture_npot";
+-		}
+-		m_hasSizedTextureFormats = gl.has("GL_OES_required_internalformat", 3, 0);
+-		m_hasIntensityTextures = false;
+-		m_hasBGRTextureTransfer = false;
+-	} else {
+-		m_hasTextureNPOT = gl.has("GL_ARB_texture_non_power_of_two", 2, 0);
+-		if(!m_hasTextureNPOT) {
+-			LogWarning << "Missing OpenGL extension GL_ARB_texture_non_power_of_two";
+-		}
+-		m_hasSizedTextureFormats = true;
+-		m_hasIntensityTextures = true;
+-		m_hasBGRTextureTransfer = true;
+-	}
+-	
+-	// GL_EXT_texture_filter_anisotropic is available for both OpenGL ES and desktop OpenGL
+-	if(gl.has("GL_ARB_texture_filter_anisotropic", 4, 6) || gl.has("GL_EXT_texture_filter_anisotropic")) {
+-		GLfloat limit;
+-		glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &limit);
+-		m_maximumSupportedAnisotropy = limit;
+-		setMaxAnisotropy(float(config.video.maxAnisotropicFiltering));
+-	} else {
+-		m_maximumSupportedAnisotropy = 1.f;
+-	}
+-	
+-	if(gl.isES()) {
+-		// OES_draw_elements_base_vertex requires OpenGL ES 2.0
+-		// EXT_draw_elements_base_vertex requires OpenGL ES 2.0
+-		m_hasDrawElementsBaseVertex = gl.has("GL_OES_draw_elements_base_vertex", 3, 2)
+-		                              || gl.has("GL_EXT_draw_elements_base_vertex");
+-		m_hasDrawRangeElements = gl.is(3, 0);
+-	} else {
+-		m_hasDrawElementsBaseVertex = gl.has("GL_ARB_draw_elements_base_vertex", 3, 2);
+-		if(!m_hasDrawElementsBaseVertex) {
+-			LogWarning << "Missing OpenGL extension GL_ARB_draw_elements_base_vertex";
+-		}
+-		m_hasDrawRangeElements = true; // Introduced in OpenGL 1.2
+-	}
+-	
+-	if(gl.isES()) {
+-		// EXT_map_buffer_range requires OpenGL ES 1.1
+-		m_hasMapBufferRange = gl.is(3, 0) || gl.has("GL_EXT_map_buffer_range");
+-		if(!m_hasMapBufferRange) {
+-			LogWarning << "Missing OpenGL extension GL_EXT_map_buffer_range";
+-		}
+-		// OES_mapbuffer requires OpenGL ES 1.1
+-		m_hasMapBuffer = gl.has("GL_OES_mapbuffer");
+-		if(!m_hasMapBuffer) {
+-			LogWarning << "Missing OpenGL extension GL_OES_mapbuffer";
+-		}
+-	} else {
+-		// ARB_map_buffer_range requires OpenGL 2.1
+-		m_hasMapBufferRange = gl.has("GL_ARB_map_buffer_range", 3, 0);
+-		if(!m_hasMapBufferRange) {
+-			LogWarning << "Missing OpenGL extension GL_ARB_map_buffer_range";
+-		}
+-		m_hasMapBuffer = true; // Introduced in OpenGL 1.5
+-	}
+-	
+-	if(gl.isES()) {
+-		// EXT_buffer_storage requires OpenGL ES 3.1
+-		m_hasBufferStorage = gl.has("GL_EXT_buffer_storage");
+-		m_hasBufferUsageStream = gl.is(2, 0);
+-	} else {
+-		m_hasBufferStorage = gl.has("GL_ARB_buffer_storage", 4, 4);
+-		m_hasBufferUsageStream = true; // Introduced in OpenGL 1.5
+-	}
+-	
+-	if(gl.isES()) {
+-		m_hasClearDepthf = true;
+-	} else {
+-		m_hasClearDepthf = gl.has("GL_ARB_ES2_compatibility", 4, 1) || gl.has("GL_OES_single_precision");
+-	}
+-	
+-	// Introduced in OpenGL 1.4, no extension available for OpenGL ES
+-	m_hasVertexFogCoordinate = !gl.isES();
+-	
+-	if(gl.isES()) {
+-		m_hasSampleShading = gl.has("GL_OES_sample_shading", 3, 2);
+-	} else {
+-		#if ARX_HAVE_GLEW
+-		// The extension and core version have different entry points
+-		m_hasSampleShading = gl.has("GL_ARB_sample_shading");
+-		#else
+-		m_hasSampleShading = gl.has("GL_ARB_sample_shading", 4, 0);
+-		#endif
+-	}
+-	
+-	if(gl.isES()) {
+-		m_hasFogx = true;
+-		m_hasFogDistanceMode = false;
+-	} else {
+-		m_hasFogx = false;
+-		m_hasFogDistanceMode = gl.has("GL_NV_fog_distance");
+-	}
+-	
+-}
+-
+-void OpenGLRenderer::beforeResize(bool wasOrIsFullscreen) {
+-	
+-#if ARX_PLATFORM == ARX_PLATFORM_LINUX || ARX_PLATFORM == ARX_PLATFORM_BSD || ARX_PLATFORM == ARX_PLATFORM_HAIKU
+-	// No re-initialization needed
+-	ARX_UNUSED(wasOrIsFullscreen);
+-#else
+-	
+-	if(!isInitialized()) {
+-		return;
+-	}
+-	
+-	#if ARX_PLATFORM == ARX_PLATFORM_WIN32
+-	if(!wasOrIsFullscreen) {
+-		return;
+-	}
+-	#else
+-	// By default, always reinit to avoid issues on untested platforms
+-	ARX_UNUSED(wasOrIsFullscreen);
+-	#endif
+-	
+-	shutdown();
+-	
+-#endif
+-	
+-}
+-
+-void OpenGLRenderer::afterResize() {
+-	if(!isInitialized()) {
+-		reinit();
+-	}
+-}
+-
+-void OpenGLRenderer::reinit() {
+-	
+-	arx_assert(!isInitialized());
+-	
+-	// Synchronize GL state cache
+-	
+-	m_MSAALevel = 0;
+-	{
+-		GLint buffers = 0;
+-		glGetIntegerv(GL_SAMPLE_BUFFERS, &buffers);
+-		if(buffers) {
+-			GLint samples = 0;
+-			glGetIntegerv(GL_SAMPLES, &samples);
+-			m_MSAALevel = samples;
+-		}
+-	}
+-	if(m_MSAALevel > 0) {
+-		glDisable(GL_MULTISAMPLE);
+-	}
+-	m_hasMSAA = false;
+-	
+-	m_glstate.setCull(false);
+-	
+-	if(m_hasFogx) {
+-		#if ARX_HAVE_EPOXY
+-		glFogx(GL_FOG_MODE, GL_LINEAR);
+-		#endif
+-	} else {
+-		glFogi(GL_FOG_MODE, GL_LINEAR);
+-		if(m_hasFogDistanceMode) {
+-			// TODO Support radial fogs once all vertices are provided in view-space coordinates
+-			glFogi(GL_FOG_DISTANCE_MODE_NV, GL_EYE_PLANE);
+-		}
+-	}
+-	m_glstate.setFog(false);
+-	
+-	m_glsampleShading = false;
+-	m_glalphaToCoverage = false;
+-	
+-	glEnable(GL_ALPHA_TEST);
+-	m_glalphaFunc = -1.f;
+-	#ifdef GL_VERSION_4_0
+-	if(hasSampleShading()) {
+-		#if ARX_HAVE_GLEW
+-		glMinSampleShadingARB(1.f);
+-		#else
+-		glMinSampleShading(1.f);
+-		#endif
+-	}
+-	#endif
+-	m_glstate.setAlphaCutout(false);
+-	
+-	glEnable(GL_DEPTH_TEST);
+-	glDepthFunc(GL_ALWAYS);
+-	m_glstate.setDepthTest(false);
+-	
+-	m_glstate.setDepthWrite(true);
+-	
+-	glEnable(GL_POLYGON_OFFSET_FILL);
+-	m_glstate.setDepthOffset(0);
+-	
+-	glEnable(GL_BLEND);
+-	m_glstate.setBlend(BlendZero, BlendOne);
+-	m_glblendSrc = GL_ONE;
+-	m_glblendDst = GL_ZERO;
+-	
+-	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+-	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+-	
+-	// number of conventional fixed-function texture units
+-	GLint texunits = 0;
+-	glGetIntegerv(GL_MAX_TEXTURE_UNITS, &texunits);
+-	m_TextureStages.resize(texunits);
+-	for(size_t i = 0; i < m_TextureStages.size(); ++i) {
+-		m_TextureStages[i] = std::make_unique<GLTextureStage>(this, i);
+-	}
+-	
+-	// Clear screen
+-	Clear(ColorBuffer | DepthBuffer);
+-	
+-	glEnableClientState(GL_VERTEX_ARRAY);
+-	glEnableClientState(GL_COLOR_ARRAY);
+-	glClientActiveTexture(GL_TEXTURE0);
+-	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+-	
+-	m_currentTransform = GL_UnsetTransform;
+-	switchVertexArray(GL_NoArray, 0, 1);
+-	
+-	onRendererInit();
+-	
+-}
+-
+-void OpenGLRenderer::shutdown() {
+-	
+-	arx_assert(isInitialized());
+-	
+-	onRendererShutdown();
+-	
+-	m_TextureStages.clear();
+-	
+-	m_maximumAnisotropy = 1.f;
+-	m_maximumSupportedAnisotropy = 1.f;
+-	
+-}
+-
+-void OpenGLRenderer::enableTransform() {
+-	
+-	if(m_currentTransform == GL_ModelViewProjectionTransform) {
+-		return;
+-	}
+-
+-	// With stereo views, the matrices are loaded for each view in drawViews()
+-	if(m_stereoViews.empty()) {
+-
+-		glMatrixMode(GL_MODELVIEW);
+-		glLoadMatrixf(glm::value_ptr(m_view));
+-
+-		glMatrixMode(GL_PROJECTION);
+-		glLoadMatrixf(glm::value_ptr(m_projection));
+-
+-	}
+-
+-	if(hasVertexFogCoordinate()) {
+-		glFogi(GL_FOG_COORDINATE_SOURCE, GL_FRAGMENT_DEPTH);
+-	}
+-	
+-	m_currentTransform = GL_ModelViewProjectionTransform;
+-}
+-
+-void OpenGLRenderer::disableTransform() {
+-	
+-	if(m_currentTransform == GL_NoTransform) {
+-		return;
+-	}
+-	
+-	// D3D doesn't apply any transform for D3DTLVERTEX
+-	// but we still need to change from D3D to OpenGL coordinates
+-
+-	// With stereo views, the matrices are loaded for each view in drawViews()
+-	if(m_stereoViews.empty()) {
+-
+-		glMatrixMode(GL_MODELVIEW);
+-		glLoadIdentity();
+-
+-		glMatrixMode(GL_PROJECTION);
+-		glLoadIdentity();
+-
+-		// Change coordinate system from [0, width] x [0, height] to [-1, 1] x [-1, 1] and flip the y axis
+-		glTranslatef(-1.f, 1.f, 0.f);
+-		glScalef(2.f / viewport.width(), -2.f / viewport.height(), 1.f);
+-
+-		// Change pixel origins
+-		glTranslatef(0.5f, 0.5f, 0.f);
+-
+-	}
+-
+-	if(hasVertexFogCoordinate()) {
+-		glFogi(GL_FOG_COORDINATE_SOURCE, GL_FOG_COORDINATE);
+-	}
+-	
+-	m_currentTransform = GL_NoTransform;
+-}
+-
+-void OpenGLRenderer::SetViewMatrix(const glm::mat4x4 & matView) {
+-	
+-	if(m_view == matView) {
+-		return;
+-	}
+-	
+-	if(m_currentTransform == GL_ModelViewProjectionTransform) {
+-		m_currentTransform = GL_UnsetTransform;
+-	}
+-	
+-	m_view = matView;
+-}
+-
+-void OpenGLRenderer::SetProjectionMatrix(const glm::mat4x4 & matProj) {
+-	
+-	if(m_projection == matProj) {
+-		return;
+-	}
+-	
+-	if(m_currentTransform == GL_ModelViewProjectionTransform) {
+-		m_currentTransform = GL_UnsetTransform;
+-	}
+-	
+-	m_projection = matProj;
+-}
+-
+-void OpenGLRenderer::ReleaseAllTextures() {
+-	for(GLTexture & texture : textures) {
+-		texture.destroy();
+-	}
+-}
+-
+-void OpenGLRenderer::RestoreAllTextures() {
+-	for(GLTexture & texture : textures) {
+-		texture.restore();
+-	}
+-}
+-
+-void OpenGLRenderer::reloadColorKeyTextures() {
+-	for(GLTexture & texture : textures) {
+-		if(texture.hasColorKey()) {
+-			texture.restore();
+-		}
+-	}
+-}
+-
+-Texture * OpenGLRenderer::createTexture() {
+-	GLTexture * texture = new GLTexture(this);
+-	textures.push_back(*texture);
+-	return texture;
+-}
+-
+-void OpenGLRenderer::SetViewport(const Rect & _viewport) {
+-	
+-	if(_viewport == viewport) {
+-		return;
+-	}
+-	
+-	viewport = _viewport;
+-
+-	// TODO maybe it's better to always have the viewport cover the whole window and use glScissor instead?
+-
+-	applyViewport();
+-
+-	if(m_currentTransform == GL_NoTransform) {
+-		m_currentTransform = GL_UnsetTransform;
+-	}
+-}
+-
+-int OpenGLRenderer::getRenderTargetHeight() const {
+-	return m_renderTarget ? m_renderTargetSize.y : mainApp->getWindow()->getSize().y;
+-}
+-
+-void OpenGLRenderer::applyViewport() {
+-	glViewport(viewport.left, getRenderTargetHeight() - viewport.bottom, viewport.width(), viewport.height());
+-}
+-
+-void OpenGLRenderer::setRenderTarget(GLuint framebuffer, const Vec2i & size) {
+-
+-	arx_assert(m_stereoViews.empty());
+-
+-	if(framebuffer == m_renderTarget && (!framebuffer || size == m_renderTargetSize)) {
+-		return;
+-	}
+-
+-	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+-	m_renderTarget = framebuffer;
+-	m_renderTargetSize = framebuffer ? size : Vec2i(0);
+-
+-	// The viewport and scissor rectangle use bottom-left coordinates that depend on the target height
+-	applyViewport();
+-	if(m_scissor.isValid()) {
+-		int height = getRenderTargetHeight();
+-		glScissor(m_scissor.left, height - m_scissor.bottom, m_scissor.width(), m_scissor.height());
+-	}
+-
+-}
+-
+-void OpenGLRenderer::setPremultipliedAlphaOutput(bool enable) {
+-
+-	if(m_premultipliedAlphaOutput == enable) {
+-		return;
+-	}
+-
+-	m_premultipliedAlphaOutput = enable;
+-
+-	applyBlendFunc(m_glblendSrc, m_glblendDst);
+-
+-}
+-
+-void OpenGLRenderer::applyBlendFunc(GLenum src, GLenum dst) {
+-
+-	if(m_premultipliedAlphaOutput) {
+-		/*
+-		 * Produce a premultiplied alpha image that can be composited over another one:
+-		 * the color channels are blended as usual while the alpha channel accumulates coverage.
+-		 * Additive and multiplicative blending do not add coverage.
+-		 */
+-		bool coverage = dst != GL_ONE && src != GL_ZERO;
+-		glBlendFuncSeparate(src, dst, coverage ? GL_ONE : GL_ZERO, coverage ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE);
+-	} else {
+-		glBlendFunc(src, dst);
+-	}
+-
+-}
+-
+-void OpenGLRenderer::setStereoViews(std::vector<StereoView> views) {
+-
+-	bool wasActive = !m_stereoViews.empty();
+-	m_stereoViews = std::move(views);
+-	bool isActive = !m_stereoViews.empty();
+-
+-	if(isActive && !wasActive && m_scissor.isValid()) {
+-		glDisable(GL_SCISSOR_TEST);
+-	} else if(!isActive && wasActive) {
+-		if(m_scissor.isValid()) {
+-			int height = getRenderTargetHeight();
+-			glScissor(m_scissor.left, height - m_scissor.bottom, m_scissor.width(), m_scissor.height());
+-			glEnable(GL_SCISSOR_TEST);
+-		}
+-		applyViewport();
+-	}
+-
+-	// Force the matrices to be reloaded for the next draw call
+-	m_currentTransform = GL_UnsetTransform;
+-
+-}
+-
+-void OpenGLRenderer::applyStereoView(const StereoView & view, bool transformed) {
+-
+-	glViewport(view.viewport.left, getRenderTargetHeight() - view.viewport.bottom,
+-	           view.viewport.width(), view.viewport.height());
+-
+-	glMatrixMode(GL_MODELVIEW);
+-	if(transformed) {
+-		glLoadMatrixf(glm::value_ptr(view.view));
+-	} else {
+-		glLoadIdentity();
+-	}
+-
+-	glMatrixMode(GL_PROJECTION);
+-	glLoadMatrixf(glm::value_ptr(transformed ? view.projection : view.screenToClip));
+-
+-}
+-
+-void OpenGLRenderer::SetScissor(const Rect & rect) {
+-	
+-	if(m_scissor == rect) {
+-		return;
+-	}
+-
+-	if(!m_stereoViews.empty()) {
+-		// Screen-space scissor rectangles do not map to the stereo views - applied in setStereoViews() once disabled
+-		m_scissor = rect;
+-		return;
+-	}
+-
+-	if(rect.isValid()) {
+-		if(!m_scissor.isValid()) {
+-			glEnable(GL_SCISSOR_TEST);
+-		}
+-		int height = getRenderTargetHeight();
+-		glScissor(rect.left, height - rect.bottom, rect.width(), rect.height());
+-	} else {
+-		if(m_scissor.isValid()) {
+-			glDisable(GL_SCISSOR_TEST);
+-		}
+-	}
+-	
+-	m_scissor = rect;
+-	
+-}
+-
+-void OpenGLRenderer::Clear(BufferFlags bufferFlags, Color clearColor, float clearDepth, size_t nrects, Rect * rect) {
+-	
+-	GLbitfield buffers = 0;
+-	
+-	if(bufferFlags & ColorBuffer) {
+-		Color4f colorf(clearColor);
+-		glClearColor(colorf.r, colorf.g, colorf.b, colorf.a);
+-		buffers |= GL_COLOR_BUFFER_BIT;
+-	}
+-	
+-	if(bufferFlags & DepthBuffer) {
+-		if(!m_glstate.getDepthWrite()) {
+-			// glClear() respects the depth mask
+-			glDepthMask(GL_TRUE);
+-			m_glstate.setDepthWrite(true);
+-		}
+-		#ifdef GL_VERSION_4_1
+-		if(hasClearDepthf()) {
+-			glClearDepthf(clearDepth);
+-		}
+-		else
+-		#endif
+-		{
+-			// Not available in OpenGL ES
+-			glClearDepth(GLclampd(clearDepth));
+-		}
+-		buffers |= GL_DEPTH_BUFFER_BIT;
+-	}
+-	
+-	if(nrects && !m_stereoViews.empty()) {
+-
+-		/*
+-		 * Screen rectangles do not map to the stereo views, and clearing the whole target instead would erase the
+-		 * scene (cinematic borders clear the depth buffer to 0). These are only used for letterboxing.
+-		 */
+-		return;
+-
+-	} else if(nrects) {
+-
+-		Rect scissor = m_scissor;
+-		
+-		for(size_t i = 0; i < nrects; i++) {
+-			
+-			SetScissor(rect[i]);
+-			
+-			glClear(buffers);
+-			
+-		}
+-		
+-		SetScissor(scissor);
+-		
+-	} else {
+-
+-		// The scissor test is always disabled while stereo views are active
+-		bool scissor = m_scissor.isValid() && m_stereoViews.empty();
+-
+-		if(scissor) {
+-			glDisable(GL_SCISSOR_TEST);
+-		}
+-
+-		glClear(buffers);
+-
+-		if(scissor) {
+-			glEnable(GL_SCISSOR_TEST);
+-		}
+-
+-	}
+-}
+-
+-void OpenGLRenderer::SetFogColor(Color color) {
+-	Color4f colorf(color);
+-	GLfloat fogColor[4] = { colorf.r, colorf.g, colorf.b, colorf.a };
+-	glFogfv(GL_FOG_COLOR, fogColor);
+-}
+-
+-void OpenGLRenderer::SetFogParams(float fogStart, float fogEnd) {
+-	glFogf(GL_FOG_START, fogStart);
+-	glFogf(GL_FOG_END, fogEnd);
+-}
+-
+-void OpenGLRenderer::SetAntialiasing(bool enable) {
+-	
+-	if(m_MSAALevel <= 0) {
+-		return;
+-	}
+-	
+-	if(enable && !config.video.antialiasing) {
+-		return;
+-	}
+-	
+-	if(enable == m_hasMSAA) {
+-		return;
+-	}
+-	
+-	// The state used for alpha cutouts can differ between msaa and non-msaa.
+-	// Clear the old flushed state.
+-	if(m_glstate.getAlphaCutout()) {
+-		bool alphaCutout = m_state.getAlphaCutout();
+-		m_state.setAlphaCutout(false);
+-		flushState();
+-		m_state.setAlphaCutout(alphaCutout);
+-	}
+-	
+-	// This is mostly useless as multisampling must be enabled/disabled at GL context creation.
+-	if(enable) {
+-		glEnable(GL_MULTISAMPLE);
+-	} else {
+-		glDisable(GL_MULTISAMPLE);
+-	}
+-	m_hasMSAA = enable;
+-}
+-
+-static const GLenum arxToGlFillMode[] = {
+-	GL_LINE,  // FillWireframe,
+-	GL_FILL,  // FillSolid
+-};
+-
+-void OpenGLRenderer::SetFillMode(FillMode mode) {
+-	glPolygonMode(GL_FRONT_AND_BACK, arxToGlFillMode[mode]);
+-}
+-
+-void OpenGLRenderer::setMaxAnisotropy(float value) {
+-	
+-	float maxAnisotropy = glm::clamp(value, 1.f, m_maximumSupportedAnisotropy);
+-	if(m_maximumAnisotropy == maxAnisotropy) {
+-		return;
+-	}
+-	
+-	m_maximumAnisotropy = maxAnisotropy;
+-	
+-	for(GLTexture & texture : textures) {
+-		texture.updateMaxAnisotropy();
+-	}
+-	
+-}
+-
+-Renderer::AlphaCutoutAntialising OpenGLRenderer::getMaxSupportedAlphaCutoutAntialiasing() const {
+-	
+-	#ifdef GL_VERSION_4_0
+-	if(hasSampleShading()) {
+-		return CrispAlphaCutoutAA;
+-	}
+-	#endif
+-	
+-	return FuzzyAlphaCutoutAA;
+-}
+-
+-template <typename Vertex>
+-static std::unique_ptr<VertexBuffer<Vertex>> createVertexBufferImpl(OpenGLRenderer * renderer,
+-                                                                    size_t capacity,
+-                                                                    Renderer::BufferUsage usage,
+-                                                                    std::string_view setting) {
+-	
+-	bool matched = false;
+-	
+-	if(renderer->hasMapBufferRange()) {
+-		
+-		#ifdef GL_ARB_buffer_storage
+-		
+-		if(renderer->hasBufferStorage()) {
+-			
+-			if(setting.empty() || setting == "persistent-orphan") {
+-				if(usage != Renderer::Static) {
+-					return std::make_unique<GLPersistentOrphanVertexBuffer<Vertex>>(renderer, capacity, usage);
+-				}
+-				matched = true;
+-			}
+-			if(setting.empty() || setting == "persistent-x3") {
+-				if(usage == Renderer::Stream) {
+-					return std::make_unique<GLPersistentFenceVertexBuffer<Vertex, 3>>(renderer, capacity, usage, 3);
+-				}
+-				matched = true;
+-			}
+-			if(setting.empty() || setting == "persistent-x2") {
+-				if(usage == Renderer::Stream) {
+-					return std::make_unique<GLPersistentFenceVertexBuffer<Vertex, 3>>(renderer, capacity, usage, 2);
+-				}
+-				matched = true;
+-			}
+-			if(setting == "persistent-nosync") {
+-				if(usage != Renderer::Static) {
+-					return std::make_unique<GLPersistentUnsynchronizedVertexBuffer<Vertex>>(renderer, capacity, usage);
+-				}
+-				matched = true;
+-			}
+-			
+-		}
+-		
+-		#endif // GL_ARB_buffer_storage
+-		
+-		if(setting.empty() || setting == "maprange" || setting == "maprange+subdata") {
+-			return std::make_unique<GLMapRangeVertexBuffer<Vertex>>(renderer, capacity, usage);
+-		}
+-		
+-	}
+-	
+-	if(renderer->hasMapBuffer()) {
+-		
+-		if(setting.empty() || setting == "map" || setting == "map+subdata") {
+-			return std::make_unique<GLMapVertexBuffer<Vertex>>(renderer, capacity, usage);
+-		}
+-		
+-	}
+-	
+-	if(setting.empty() || setting == "shadow" || setting == "shadow+subdata") {
+-		return std::make_unique<GLShadowVertexBuffer<Vertex>>(renderer, capacity, usage);
+-	}
+-	
+-	static bool warned = false;
+-	if(!matched && !warned) {
+-		LogWarning << "Ignoring unsupported video.buffer_upload setting: " << setting;
+-		warned = true;
+-	}
+-	return createVertexBufferImpl<Vertex>(renderer, capacity, usage, std::string_view());
+-}
+-
+-template <typename Vertex>
+-static std::unique_ptr<VertexBuffer<Vertex>> createVertexBufferImpl(OpenGLRenderer * renderer,
+-                                                                    size_t capacity,
+-                                                                    Renderer::BufferUsage usage) {
+-	return createVertexBufferImpl<Vertex>(renderer, capacity, usage, config.video.bufferUpload);
+-}
+-
+-std::unique_ptr<VertexBuffer<TexturedVertex>> OpenGLRenderer::createVertexBufferTL(size_t capacity,
+-                                                                                   BufferUsage usage) {
+-	return createVertexBufferImpl<TexturedVertex>(this, capacity, usage);
+-}
+-
+-std::unique_ptr<VertexBuffer<SMY_VERTEX>> OpenGLRenderer::createVertexBuffer(size_t capacity,
+-                                                                             BufferUsage usage) {
+-	return createVertexBufferImpl<SMY_VERTEX>(this, capacity, usage);
+-}
+-
+-std::unique_ptr<VertexBuffer<SMY_VERTEX3>> OpenGLRenderer::createVertexBuffer3(size_t capacity,
+-                                                                               BufferUsage usage) {
+-	return createVertexBufferImpl<SMY_VERTEX3>(this, capacity, usage);
+-}
+-
+-const GLenum arxToGlPrimitiveType[] = {
+-	GL_TRIANGLES, // TriangleList,
+-	GL_TRIANGLE_STRIP, // TriangleStrip,
+-	GL_TRIANGLE_FAN, // TriangleFan,
+-	GL_LINES, // LineList,
+-	GL_LINE_STRIP // LineStrip
+-};
+-
+-void OpenGLRenderer::drawIndexed(Primitive primitive, const TexturedVertex * vertices, size_t nvertices, unsigned short * indices, size_t nindices) {
+-	
+-	beforeDraw<TexturedVertex>();
+-	
+-	bindBuffer(GL_NONE);
+-	
+-	setVertexArray(this, vertices, vertices);
+-	
+-	drawViews([&]() {
+-		if(hasDrawRangeElements()) {
+-			glDrawRangeElements(arxToGlPrimitiveType[primitive], 0, nvertices - 1, nindices, GL_UNSIGNED_SHORT, indices);
+-		} else {
+-			glDrawElements(arxToGlPrimitiveType[primitive], nindices, GL_UNSIGNED_SHORT, indices);
+-		}
+-	});
+-
+-}
+-
+-bool OpenGLRenderer::getSnapshot(Image & image) {
+-	
+-	Vec2i size = mainApp->getWindow()->getSize();
+-	
+-	image.create(size_t(size.x), size_t(size.y), Image::Format_R8G8B8);
+-	
+-	glReadPixels(0, 0, size.x, size.y, GL_RGB, GL_UNSIGNED_BYTE, image.getData());
+-	
+-	image.flipY();
+-	
+-	return true;
+-}
+-
+-bool OpenGLRenderer::getSnapshot(Image & image, size_t width, size_t height) {
+-	
+-	// TODO handle scaling on the GPU so we don't need to download the whole image
+-	
+-	Image fullsize;
+-	getSnapshot(fullsize);
+-	
+-	image.resizeFrom(fullsize, width, height);
+-	
+-	return true;
+-}
+-
+-static const GLenum arxToGlBlendFactor[] = {
+-	GL_ZERO, // BlendZero,
+-	GL_ONE, // BlendOne,
+-	GL_SRC_COLOR, // BlendSrcColor,
+-	GL_SRC_ALPHA, // BlendSrcAlpha,
+-	GL_ONE_MINUS_SRC_COLOR, // BlendInvSrcColor,
+-	GL_ONE_MINUS_SRC_ALPHA, // BlendInvSrcAlpha,
+-	GL_SRC_ALPHA_SATURATE, // BlendSrcAlphaSaturate,
+-	GL_DST_COLOR, // BlendDstColor,
+-	GL_DST_ALPHA, // BlendDstAlpha,
+-	GL_ONE_MINUS_DST_COLOR, // BlendInvDstColor,
+-	GL_ONE_MINUS_DST_ALPHA // BlendInvDstAlpha
+-};
+-
+-void OpenGLRenderer::flushState() {
+-	
+-	if(m_glstate != m_state) {
+-		
+-		if(m_glstate.getCull() != m_state.getCull()) {
+-			if(m_state.getCull()) {
+-				glEnable(GL_CULL_FACE);
+-			} else {
+-				glDisable(GL_CULL_FACE);
+-			}
+-		}
+-		
+-		if(m_glstate.getFog() != m_state.getFog()) {
+-			if(m_state.getFog()) {
+-				glEnable(GL_FOG);
+-			} else {
+-				glDisable(GL_FOG);
+-			}
+-		}
+-		
+-		if(m_glstate.getBlendSrc() != m_state.getBlendSrc()
+-		   || m_glstate.getBlendDst() != m_state.getBlendDst()
+-		   || m_glstate.getAlphaCutout() != m_state.getAlphaCutout()) {
+-			
+-			enum TestMode {
+-				TestSS,
+-				TestA2C,
+-				TestStrict,
+-				TestConservative,
+-				TestNone,
+-			};
+-			
+-			bool useSS = m_hasMSAA && hasSampleShading() && config.video.alphaCutoutAntialiasing == int(CrispAlphaCutoutAA);
+-			bool useA2C = m_hasMSAA && config.video.alphaCutoutAntialiasing == int(FuzzyAlphaCutoutAA);
+-			
+-			/* When rendering alpha cutouts with alpha blending enabled we still
+-			* need to 'discard' transparent texels, as blending might not use the src alpha!
+-			* On the other hand, we can't use GL_SAMPLE_ALPHA_TO_COVERAGE when blending
+-			* as that could result in the src alpha being applied twice (e.g. for text).
+-			* So we must toggle between alpha to coverage and alpha test when toggling blending.
+-			*/
+-			BlendingFactor blendSrc = m_state.getBlendSrc();
+-			BlendingFactor blendDst = m_state.getBlendDst();
+-			TestMode alphaTest = TestNone;
+-			if(m_state.getAlphaCutout()) {
+-				arx_assert_msg(blendSrc != BlendInvSrcAlpha && blendDst != BlendSrcAlpha,
+-				               "inverted alpha blending combined with alpha test makes no sense");
+-				if(blendSrc == BlendOne && blendDst == BlendZero) {
+-					alphaTest = useSS ? TestSS : useA2C ? TestA2C : TestStrict;
+-				} else if(blendSrc == BlendOne && blendDst == BlendOne) {
+-					blendSrc = BlendSrcAlpha;
+-					alphaTest = TestConservative; // optimization only, could use TestNone
+-				} else if(blendSrc == BlendSrcAlpha || blendDst == BlendInvSrcAlpha) {
+-					alphaTest = TestConservative;
+-				} else {
+-					alphaTest = useSS ? TestSS : TestStrict;
+-				}
+-			}
+-			
+-			if(m_glsampleShading && alphaTest != TestSS) {
+-				glDisable(GL_SAMPLE_SHADING_ARB);
+-				m_glsampleShading = false;
+-			} else if(!m_glsampleShading && alphaTest == TestSS) {
+-				glEnable(GL_SAMPLE_SHADING_ARB);
+-				m_glsampleShading = true;
+-			}
+-			
+-			if(m_glalphaToCoverage && alphaTest != TestA2C) {
+-				glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+-				m_glalphaToCoverage = false;
+-			} else if(!m_glalphaToCoverage && alphaTest == TestA2C) {
+-				glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+-				m_glalphaToCoverage = true;
+-			}
+-			
+-			if(alphaTest == TestNone) {
+-				if(m_glalphaFunc >= 0.f) {
+-					glAlphaFunc(GL_ALWAYS, 0.f);
+-					m_glalphaFunc = -1.f;
+-				}
+-			} else if(alphaTest == TestConservative || alphaTest == TestA2C) {
+-				if(m_glalphaFunc != 0.f) {
+-					glAlphaFunc(GL_GREATER, 0.f);
+-					m_glalphaFunc = 0.f;
+-				}
+-			} else {
+-				if(m_glalphaFunc != 0.5f) {
+-					glAlphaFunc(GL_GREATER, 0.5f);
+-					m_glalphaFunc = 0.5f;
+-				}
+-			}
+-			
+-			GLenum glblendSrc = arxToGlBlendFactor[blendSrc];
+-			GLenum glblendDst = arxToGlBlendFactor[blendDst];
+-			if(m_glblendSrc != glblendSrc || m_glblendDst != glblendDst) {
+-				applyBlendFunc(glblendSrc, glblendDst);
+-				m_glblendSrc = glblendSrc;
+-				m_glblendDst = glblendDst;
+-			}
+-			
+-		}
+-		
+-		if(m_glstate.getDepthTest() != m_state.getDepthTest()) {
+-			glDepthFunc(m_state.getDepthTest() ? GL_LEQUAL : GL_ALWAYS);
+-		}
+-		
+-		if(m_glstate.getDepthWrite() != m_state.getDepthWrite()) {
+-			glDepthMask(m_state.getDepthWrite() ? GL_TRUE : GL_FALSE);
+-		}
+-		
+-		if(m_glstate.getDepthOffset() != m_state.getDepthOffset()) {
+-			GLfloat depthOffset = -GLfloat(m_state.getDepthOffset());
+-			glPolygonOffset(depthOffset, depthOffset);
+-		}
+-		
+-		m_glstate = m_state;
+-	}
+-	
+-	for(size_t i = 0; i <= maxTextureStage; i++) {
+-		GetTextureStage(i)->apply();
+-	}
+-	
+-}
++/*
++ * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
++ *
++ * This file is part of Arx Libertatis.
++ *
++ * Arx Libertatis is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * Arx Libertatis is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++#include "graphics/opengl/OpenGLRenderer.h"
++#include "graphics/opengl/GLRayScene.h"
++
++#include <cstring>
++#include <algorithm>
++#include <sstream>
++#include <string_view>
++
++#include <glm/gtc/type_ptr.hpp>
++
++#include "platform/Platform.h"
++#include "Configure.h"
++
++#if ARX_HAVE_EPOXY && ARX_PLATFORM == ARX_PLATFORM_WIN32
++#include <epoxy/wgl.h>
++#endif
++
++#include <boost/algorithm/string/predicate.hpp>
++
++#include "core/Application.h"
++#include "core/Config.h"
++#include "gui/Credits.h"
++#include "graphics/opengl/GLDebug.h"
++#include "graphics/opengl/GLTexture.h"
++#include "graphics/opengl/GLTextureStage.h"
++#include "graphics/opengl/GLVertexBuffer.h"
++#include "io/log/Logger.h"
++#include "platform/CrashHandler.h"
++#include "window/RenderWindow.h"
++
++
++OpenGLRenderer::OpenGLRenderer()
++	: maxTextureStage(0)
++	, m_maximumAnisotropy(1.f)
++	, m_maximumSupportedAnisotropy(1.f)
++	, m_glsampleShading(false)
++	, m_glalphaToCoverage(false)
++	, m_glalphaFunc(0.f)
++	, m_glblendSrc(GL_ONE)
++	, m_glblendDst(GL_ZERO)
++	, m_MSAALevel(0)
++	, m_hasMSAA(false)
++	, m_hasTextureNPOT(false)
++	, m_hasSizedTextureFormats(false)
++	, m_hasIntensityTextures(false)
++	, m_hasBGRTextureTransfer(false)
++	, m_hasMapBuffer(false)
++	, m_hasMapBufferRange(false)
++	, m_hasBufferStorage(false)
++	, m_hasBufferUsageStream(false)
++	, m_hasDrawRangeElements(false)
++	, m_hasDrawElementsBaseVertex(false)
++	, m_hasClearDepthf(false)
++	, m_hasVertexFogCoordinate(false)
++	, m_hasSampleShading(false)
++	, m_hasFogx(false)
++	, m_hasFogDistanceMode(false)
++	, m_hasShaderSupport(false)
++	, m_pixelLightingEnabled(false)
++	, m_currentTransform(GL_UnsetTransform)
++	, m_projection(1.f)
++	, m_view(1.f)
++	, m_renderTarget(0)
++	, m_renderTargetSize(0)
++	, m_premultipliedAlphaOutput(false)
++{ }
++
++OpenGLRenderer::~OpenGLRenderer() {
++	
++	if(isInitialized()) {
++		shutdown();
++	}
++	
++	// TODO textures must be destructed before OpenGLRenderer or not at all
++	
++}
++
++void OpenGLRenderer::initialize() {
++	
++	#if ARX_HAVE_EPOXY
++	
++	#if ARX_PLATFORM == ARX_PLATFORM_WIN32
++	epoxy_handle_external_wglMakeCurrent();
++	#endif
++	
++	#elif ARX_HAVE_GLEW
++	
++	if(glewInit() != GLEW_OK) {
++		LogError << "GLEW init failed";
++		return;
++	}
++	
++	const GLubyte * glewVersion = glewGetString(GLEW_VERSION);
++	LogInfo << "Using GLEW " << glewVersion;
++	CrashHandler::setVariable("GLEW version", glewVersion);
++	
++	#endif
++	
++	OpenGLInfo gl;
++	m_hasShaderSupport = !gl.isES() && gl.is(3, 0);
++	
++	LogInfo << "Using OpenGL " << gl.versionString();
++	CrashHandler::setVariable("OpenGL version", gl.versionString());
++	
++	LogInfo << " ├─ Vendor: " << gl.vendor();
++	CrashHandler::setVariable("OpenGL vendor", gl.vendor());
++	
++	LogInfo << " ├─ Device: " << gl.renderer();
++	CrashHandler::setVariable("OpenGL device", gl.renderer());
++	
++	#if defined(GL_CONTEXT_FLAG_DEBUG_BIT) || defined(GL_CONTEXT_FLAG_NO_ERROR_BIT)
++	if(gl.isES() ? gl.is(3, 2) : gl.is(3, 0)) {
++		GLint flags = 0;
++		glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
++		#ifdef GL_CONTEXT_FLAG_DEBUG_BIT
++		if(flags & GL_CONTEXT_FLAG_DEBUG_BIT) {
++			LogInfo << " ├─ Context type: debug";
++		}
++		#endif
++		#ifdef GL_CONTEXT_FLAG_NO_ERROR_BIT
++		if(flags & GL_CONTEXT_FLAG_NO_ERROR_BIT) {
++			LogInfo << " ├─ Context type: no error";
++		}
++		#endif
++	}
++	#endif
++	
++	u64 totalVRAM = 0, freeVRAM = 0;
++	{
++		#ifdef GL_NVX_gpu_memory_info
++		if(gl.has("GL_NVX_gpu_memory_info")) {
++			// Implemented by the NVIDIA blob and radeon drivers in newer Mesa
++			GLint tmp = 0;
++			glGetIntegerv(GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX, &tmp);
++			totalVRAM = u64(tmp) * 1024;
++			glGetIntegerv(GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX, &tmp);
++			freeVRAM = u64(tmp) * 1024;
++		}
++		#endif
++		#if defined(GL_NVX_gpu_memory_info) && defined(GL_ATI_meminfo)
++		else
++		#endif
++		#ifdef GL_ATI_meminfo
++		if(gl.has("GL_ATI_meminfo")) {
++			// Implemented by the AMD blob and radeon drivers in newer Mesa
++			GLint info[4];
++			glGetIntegerv(GL_VBO_FREE_MEMORY_ATI, info);
++			freeVRAM = u64(info[0]) * 1024;
++			glGetIntegerv(GL_TEXTURE_FREE_MEMORY_ATI, info);
++			freeVRAM = std::max(freeVRAM, u64(info[0]) * 1024);
++		}
++		#endif
++		/*
++		 * There is also GLX_MESA_query_renderer but being a GLX extension it's too
++		 * annoying to use here.
++		 */
++	}
++	{
++		std::ostringstream oss;
++		if(totalVRAM == 0 && freeVRAM == 0) {
++			oss << "(unknown)";
++		} else {
++			if(totalVRAM != 0) {
++				oss << (totalVRAM / 1024 / 1024) << " MiB";
++				CrashHandler::setVariable("VRAM size", totalVRAM);
++			}
++			if(totalVRAM != 0 && freeVRAM != 0) {
++				oss << ", ";
++			}
++			if(freeVRAM != 0) {
++				oss << (freeVRAM / 1024 / 1024) << " MiB free";
++				CrashHandler::setVariable("VRAM available", freeVRAM);
++			}
++		}
++		LogInfo << " └─ VRAM: " << oss.str();
++	}
++	
++	if(boost::starts_with(gl.versionString(), "ES-CL ")) {
++		LogError << "OpenGL ES common lite profile detected but arx requires floating point functionality";
++	}
++	
++	{
++		std::ostringstream oss;
++		#if ARX_HAVE_EPOXY
++		oss << "libepoxy\n";
++		#elif ARX_HAVE_GLEW
++		oss << "GLEW " << glewVersion << '\n';
++		#endif
++		const char * start = gl.versionString();
++		while(*start == ' ') {
++			start++;
++		}
++		const char * end = start;
++		while(*end != '\0' && *end != ' ') {
++			end++;
++		}
++		oss << "OpenGL ";
++		oss.write(start, end - start);
++		credits::setLibraryCredits("graphics", oss.str());
++	}
++	
++	gldebug::initialize(gl);
++	
++	if(gl.isES()) {
++		if(!gl.is(1, 0)) {
++			LogError << "OpenGL ES version 1.0 or newer required";
++		}
++	} else {
++		#if ARX_HAVE_EPOXY
++		if(!gl.is(1, 4) || !gl.has("GL_ARB_vertex_buffer_object", 1, 5)) {
++			LogError << "OpenGL version 1.5 or newer or 1.4 + GL_ARB_vertex_buffer_object required";
++		}
++		#else
++		if(!gl.is(1, 5)) {
++			LogError << "OpenGL version 1.5 or newer required";
++		}
++		#endif
++	}
++	
++	if(gl.isES()) {
++		m_hasTextureNPOT = gl.has("GL_OES_texture_npot", 2, 0);
++		if(!m_hasTextureNPOT) {
++			LogWarning << "Missing OpenGL extension GL_OES_texture_npot";
++		}
++		m_hasSizedTextureFormats = gl.has("GL_OES_required_internalformat", 3, 0);
++		m_hasIntensityTextures = false;
++		m_hasBGRTextureTransfer = false;
++	} else {
++		m_hasTextureNPOT = gl.has("GL_ARB_texture_non_power_of_two", 2, 0);
++		if(!m_hasTextureNPOT) {
++			LogWarning << "Missing OpenGL extension GL_ARB_texture_non_power_of_two";
++		}
++		m_hasSizedTextureFormats = true;
++		m_hasIntensityTextures = true;
++		m_hasBGRTextureTransfer = true;
++	}
++	
++	// GL_EXT_texture_filter_anisotropic is available for both OpenGL ES and desktop OpenGL
++	if(gl.has("GL_ARB_texture_filter_anisotropic", 4, 6) || gl.has("GL_EXT_texture_filter_anisotropic")) {
++		GLfloat limit;
++		glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &limit);
++		m_maximumSupportedAnisotropy = limit;
++		setMaxAnisotropy(float(config.video.maxAnisotropicFiltering));
++	} else {
++		m_maximumSupportedAnisotropy = 1.f;
++	}
++	
++	if(gl.isES()) {
++		// OES_draw_elements_base_vertex requires OpenGL ES 2.0
++		// EXT_draw_elements_base_vertex requires OpenGL ES 2.0
++		m_hasDrawElementsBaseVertex = gl.has("GL_OES_draw_elements_base_vertex", 3, 2)
++		                              || gl.has("GL_EXT_draw_elements_base_vertex");
++		m_hasDrawRangeElements = gl.is(3, 0);
++	} else {
++		m_hasDrawElementsBaseVertex = gl.has("GL_ARB_draw_elements_base_vertex", 3, 2);
++		if(!m_hasDrawElementsBaseVertex) {
++			LogWarning << "Missing OpenGL extension GL_ARB_draw_elements_base_vertex";
++		}
++		m_hasDrawRangeElements = true; // Introduced in OpenGL 1.2
++	}
++	
++	if(gl.isES()) {
++		// EXT_map_buffer_range requires OpenGL ES 1.1
++		m_hasMapBufferRange = gl.is(3, 0) || gl.has("GL_EXT_map_buffer_range");
++		if(!m_hasMapBufferRange) {
++			LogWarning << "Missing OpenGL extension GL_EXT_map_buffer_range";
++		}
++		// OES_mapbuffer requires OpenGL ES 1.1
++		m_hasMapBuffer = gl.has("GL_OES_mapbuffer");
++		if(!m_hasMapBuffer) {
++			LogWarning << "Missing OpenGL extension GL_OES_mapbuffer";
++		}
++	} else {
++		// ARB_map_buffer_range requires OpenGL 2.1
++		m_hasMapBufferRange = gl.has("GL_ARB_map_buffer_range", 3, 0);
++		if(!m_hasMapBufferRange) {
++			LogWarning << "Missing OpenGL extension GL_ARB_map_buffer_range";
++		}
++		m_hasMapBuffer = true; // Introduced in OpenGL 1.5
++	}
++	
++	if(gl.isES()) {
++		// EXT_buffer_storage requires OpenGL ES 3.1
++		m_hasBufferStorage = gl.has("GL_EXT_buffer_storage");
++		m_hasBufferUsageStream = gl.is(2, 0);
++	} else {
++		m_hasBufferStorage = gl.has("GL_ARB_buffer_storage", 4, 4);
++		m_hasBufferUsageStream = true; // Introduced in OpenGL 1.5
++	}
++	
++	if(gl.isES()) {
++		m_hasClearDepthf = true;
++	} else {
++		m_hasClearDepthf = gl.has("GL_ARB_ES2_compatibility", 4, 1) || gl.has("GL_OES_single_precision");
++	}
++	
++	// Introduced in OpenGL 1.4, no extension available for OpenGL ES
++	m_hasVertexFogCoordinate = !gl.isES();
++	
++	if(gl.isES()) {
++		m_hasSampleShading = gl.has("GL_OES_sample_shading", 3, 2);
++	} else {
++		#if ARX_HAVE_GLEW
++		// The extension and core version have different entry points
++		m_hasSampleShading = gl.has("GL_ARB_sample_shading");
++		#else
++		m_hasSampleShading = gl.has("GL_ARB_sample_shading", 4, 0);
++		#endif
++	}
++	
++	if(gl.isES()) {
++		m_hasFogx = true;
++		m_hasFogDistanceMode = false;
++	} else {
++		m_hasFogx = false;
++		m_hasFogDistanceMode = gl.has("GL_NV_fog_distance");
++	}
++	
++}
++
++void OpenGLRenderer::beforeResize(bool wasOrIsFullscreen) {
++	
++#if ARX_PLATFORM == ARX_PLATFORM_LINUX || ARX_PLATFORM == ARX_PLATFORM_BSD || ARX_PLATFORM == ARX_PLATFORM_HAIKU
++	// No re-initialization needed
++	ARX_UNUSED(wasOrIsFullscreen);
++#else
++	
++	if(!isInitialized()) {
++		return;
++	}
++	
++	#if ARX_PLATFORM == ARX_PLATFORM_WIN32
++	if(!wasOrIsFullscreen) {
++		return;
++	}
++	#else
++	// By default, always reinit to avoid issues on untested platforms
++	ARX_UNUSED(wasOrIsFullscreen);
++	#endif
++	
++	shutdown();
++	
++#endif
++	
++}
++
++void OpenGLRenderer::afterResize() {
++	if(!isInitialized()) {
++		reinit();
++	}
++}
++
++void OpenGLRenderer::reinit() {
++	
++	arx_assert(!isInitialized());
++	
++	// Synchronize GL state cache
++	
++	m_MSAALevel = 0;
++	{
++		GLint buffers = 0;
++		glGetIntegerv(GL_SAMPLE_BUFFERS, &buffers);
++		if(buffers) {
++			GLint samples = 0;
++			glGetIntegerv(GL_SAMPLES, &samples);
++			m_MSAALevel = samples;
++		}
++	}
++	if(m_MSAALevel > 0) {
++		glDisable(GL_MULTISAMPLE);
++	}
++	m_hasMSAA = false;
++	
++	m_glstate.setCull(false);
++	
++	if(m_hasFogx) {
++		#if ARX_HAVE_EPOXY
++		glFogx(GL_FOG_MODE, GL_LINEAR);
++		#endif
++	} else {
++		glFogi(GL_FOG_MODE, GL_LINEAR);
++		if(m_hasFogDistanceMode) {
++			// TODO Support radial fogs once all vertices are provided in view-space coordinates
++			glFogi(GL_FOG_DISTANCE_MODE_NV, GL_EYE_PLANE);
++		}
++	}
++	m_glstate.setFog(false);
++	
++	m_glsampleShading = false;
++	m_glalphaToCoverage = false;
++	
++	glEnable(GL_ALPHA_TEST);
++	m_glalphaFunc = -1.f;
++	#ifdef GL_VERSION_4_0
++	if(hasSampleShading()) {
++		#if ARX_HAVE_GLEW
++		glMinSampleShadingARB(1.f);
++		#else
++		glMinSampleShading(1.f);
++		#endif
++	}
++	#endif
++	m_glstate.setAlphaCutout(false);
++	
++	glEnable(GL_DEPTH_TEST);
++	glDepthFunc(GL_ALWAYS);
++	m_glstate.setDepthTest(false);
++	
++	m_glstate.setDepthWrite(true);
++	
++	glEnable(GL_POLYGON_OFFSET_FILL);
++	m_glstate.setDepthOffset(0);
++	
++	glEnable(GL_BLEND);
++	m_glstate.setBlend(BlendZero, BlendOne);
++	m_glblendSrc = GL_ONE;
++	m_glblendDst = GL_ZERO;
++	
++	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++	glPixelStorei(GL_PACK_ALIGNMENT, 1);
++	
++	// number of conventional fixed-function texture units
++	GLint texunits = 0;
++	glGetIntegerv(GL_MAX_TEXTURE_UNITS, &texunits);
++	m_TextureStages.resize(texunits);
++	for(size_t i = 0; i < m_TextureStages.size(); ++i) {
++		m_TextureStages[i] = std::make_unique<GLTextureStage>(this, i);
++	}
++	
++	// Clear screen
++	Clear(ColorBuffer | DepthBuffer);
++	
++	glEnableClientState(GL_VERTEX_ARRAY);
++	glEnableClientState(GL_COLOR_ARRAY);
++	glClientActiveTexture(GL_TEXTURE0);
++	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
++	
++	m_currentTransform = GL_UnsetTransform;
++	switchVertexArray(GL_NoArray, 0, 1);
++	
++	onRendererInit();
++	setShaderPipeline(config.video.pipeline != "fixed", config.video.pipeline == "shader");
++	
++}
++
++void OpenGLRenderer::shutdown() {
++	
++	arx_assert(isInitialized());
++	
++	onRendererShutdown();
++	
++	m_reflect.reset();
++	m_lava.reset();
++	m_water.reset();
++	m_post.reset();
++	m_shaders.reset();
++	m_pixelLightingEnabled = false;
++	
++	m_TextureStages.clear();
++	
++	m_maximumAnisotropy = 1.f;
++	m_maximumSupportedAnisotropy = 1.f;
++	
++}
++
++void OpenGLRenderer::enableTransform() {
++	
++	if(m_currentTransform == GL_ModelViewProjectionTransform) {
++		return;
++	}
++
++	// With stereo views, the matrices are loaded for each view in drawViews()
++	if(m_stereoViews.empty()) {
++
++		glMatrixMode(GL_MODELVIEW);
++		glLoadMatrixf(glm::value_ptr(m_view));
++
++		glMatrixMode(GL_PROJECTION);
++		glLoadMatrixf(glm::value_ptr(m_projection));
++
++	}
++
++	if(hasVertexFogCoordinate()) {
++		glFogi(GL_FOG_COORDINATE_SOURCE, GL_FRAGMENT_DEPTH);
++	}
++	
++	m_currentTransform = GL_ModelViewProjectionTransform;
++}
++
++void OpenGLRenderer::disableTransform() {
++	
++	if(m_currentTransform == GL_NoTransform) {
++		return;
++	}
++	
++	// D3D doesn't apply any transform for D3DTLVERTEX
++	// but we still need to change from D3D to OpenGL coordinates
++
++	// With stereo views, the matrices are loaded for each view in drawViews()
++	if(m_stereoViews.empty()) {
++
++		glMatrixMode(GL_MODELVIEW);
++		glLoadIdentity();
++
++		glMatrixMode(GL_PROJECTION);
++		glLoadIdentity();
++
++		// Change coordinate system from [0, width] x [0, height] to [-1, 1] x [-1, 1] and flip the y axis
++		glTranslatef(-1.f, 1.f, 0.f);
++		glScalef(2.f / viewport.width(), -2.f / viewport.height(), 1.f);
++
++		// Change pixel origins
++		glTranslatef(0.5f, 0.5f, 0.f);
++
++	}
++
++	if(hasVertexFogCoordinate()) {
++		glFogi(GL_FOG_COORDINATE_SOURCE, GL_FOG_COORDINATE);
++	}
++	
++	m_currentTransform = GL_NoTransform;
++}
++
++void OpenGLRenderer::SetViewMatrix(const glm::mat4x4 & matView) {
++	
++	if(m_view == matView) {
++		return;
++	}
++	
++	if(m_currentTransform == GL_ModelViewProjectionTransform) {
++		m_currentTransform = GL_UnsetTransform;
++	}
++	
++	m_view = matView;
++	if(m_shaders) {
++		m_shaders->setMatrices(m_view, m_projection);
++	}
++}
++
++void OpenGLRenderer::SetProjectionMatrix(const glm::mat4x4 & matProj) {
++	
++	if(m_projection == matProj) {
++		return;
++	}
++	
++	if(m_currentTransform == GL_ModelViewProjectionTransform) {
++		m_currentTransform = GL_UnsetTransform;
++	}
++	
++	m_projection = matProj;
++	if(m_shaders) {
++		m_shaders->setMatrices(m_view, m_projection);
++	}
++}
++
++void OpenGLRenderer::ReleaseAllTextures() {
++	for(GLTexture & texture : textures) {
++		texture.destroy();
++	}
++}
++
++void OpenGLRenderer::RestoreAllTextures() {
++	for(GLTexture & texture : textures) {
++		texture.restore();
++	}
++}
++
++void OpenGLRenderer::reloadColorKeyTextures() {
++	for(GLTexture & texture : textures) {
++		if(texture.hasColorKey()) {
++			texture.restore();
++		}
++	}
++}
++
++Texture * OpenGLRenderer::createTexture() {
++	GLTexture * texture = new GLTexture(this);
++	textures.push_back(*texture);
++	return texture;
++}
++
++void OpenGLRenderer::SetViewport(const Rect & _viewport) {
++	
++	if(_viewport == viewport) {
++		return;
++	}
++	
++	viewport = _viewport;
++
++	// TODO maybe it's better to always have the viewport cover the whole window and use glScissor instead?
++
++	applyViewport();
++	if(m_shaders) {
++		m_shaders->setViewportSize(float(viewport.width()), float(viewport.height()));
++	}
++
++	if(m_currentTransform == GL_NoTransform) {
++		m_currentTransform = GL_UnsetTransform;
++	}
++}
++
++int OpenGLRenderer::getRenderTargetHeight() const {
++	return m_renderTarget ? m_renderTargetSize.y : mainApp->getWindow()->getSize().y;
++}
++
++void OpenGLRenderer::applyViewport() {
++	glViewport(viewport.left, getRenderTargetHeight() - viewport.bottom, viewport.width(), viewport.height());
++}
++
++void OpenGLRenderer::setRenderTarget(GLuint framebuffer, const Vec2i & size) {
++
++	arx_assert(m_stereoViews.empty());
++
++	if(framebuffer == m_renderTarget && (!framebuffer || size == m_renderTargetSize)) {
++		return;
++	}
++
++	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
++	m_renderTarget = framebuffer;
++	m_renderTargetSize = framebuffer ? size : Vec2i(0);
++
++	// The viewport and scissor rectangle use bottom-left coordinates that depend on the target height
++	applyViewport();
++	if(m_scissor.isValid()) {
++		int height = getRenderTargetHeight();
++		glScissor(m_scissor.left, height - m_scissor.bottom, m_scissor.width(), m_scissor.height());
++	}
++
++}
++
++void OpenGLRenderer::setPremultipliedAlphaOutput(bool enable) {
++
++	if(m_premultipliedAlphaOutput == enable) {
++		return;
++	}
++
++	m_premultipliedAlphaOutput = enable;
++
++	applyBlendFunc(m_glblendSrc, m_glblendDst);
++
++}
++
++void OpenGLRenderer::applyBlendFunc(GLenum src, GLenum dst) {
++
++	if(m_premultipliedAlphaOutput) {
++		/*
++		 * Produce a premultiplied alpha image that can be composited over another one:
++		 * the color channels are blended as usual while the alpha channel accumulates coverage.
++		 * Additive and multiplicative blending do not add coverage.
++		 */
++		bool coverage = dst != GL_ONE && src != GL_ZERO;
++		glBlendFuncSeparate(src, dst, coverage ? GL_ONE : GL_ZERO, coverage ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE);
++	} else {
++		glBlendFunc(src, dst);
++	}
++
++}
++
++void OpenGLRenderer::setStereoViews(std::vector<StereoView> views) {
++
++	bool wasActive = !m_stereoViews.empty();
++	m_stereoViews = std::move(views);
++	bool isActive = !m_stereoViews.empty();
++
++	if(isActive && !wasActive && m_scissor.isValid()) {
++		glDisable(GL_SCISSOR_TEST);
++	} else if(!isActive && wasActive) {
++		if(m_scissor.isValid()) {
++			int height = getRenderTargetHeight();
++			glScissor(m_scissor.left, height - m_scissor.bottom, m_scissor.width(), m_scissor.height());
++			glEnable(GL_SCISSOR_TEST);
++		}
++		applyViewport();
++	}
++
++	// Force the matrices to be reloaded for the next draw call
++	m_currentTransform = GL_UnsetTransform;
++
++}
++
++void OpenGLRenderer::applyStereoView(const StereoView & view, bool transformed) {
++
++	glViewport(view.viewport.left, getRenderTargetHeight() - view.viewport.bottom,
++	           view.viewport.width(), view.viewport.height());
++
++	glMatrixMode(GL_MODELVIEW);
++	if(transformed) {
++		glLoadMatrixf(glm::value_ptr(view.view));
++	} else {
++		glLoadIdentity();
++	}
++
++	glMatrixMode(GL_PROJECTION);
++	glLoadMatrixf(glm::value_ptr(transformed ? view.projection : view.screenToClip));
++
++}
++
++void OpenGLRenderer::SetScissor(const Rect & rect) {
++	
++	if(m_scissor == rect) {
++		return;
++	}
++
++	if(!m_stereoViews.empty()) {
++		// Screen-space scissor rectangles do not map to the stereo views - applied in setStereoViews() once disabled
++		m_scissor = rect;
++		return;
++	}
++
++	if(rect.isValid()) {
++		if(!m_scissor.isValid()) {
++			glEnable(GL_SCISSOR_TEST);
++		}
++		int height = getRenderTargetHeight();
++		glScissor(rect.left, height - rect.bottom, rect.width(), rect.height());
++	} else {
++		if(m_scissor.isValid()) {
++			glDisable(GL_SCISSOR_TEST);
++		}
++	}
++	
++	m_scissor = rect;
++	
++}
++
++void OpenGLRenderer::Clear(BufferFlags bufferFlags, Color clearColor, float clearDepth, size_t nrects, Rect * rect) {
++	
++	GLbitfield buffers = 0;
++	
++	if(bufferFlags & ColorBuffer) {
++		Color4f colorf(clearColor);
++		glClearColor(colorf.r, colorf.g, colorf.b, colorf.a);
++		buffers |= GL_COLOR_BUFFER_BIT;
++	}
++	
++	if(bufferFlags & DepthBuffer) {
++		if(!m_glstate.getDepthWrite()) {
++			// glClear() respects the depth mask
++			glDepthMask(GL_TRUE);
++			m_glstate.setDepthWrite(true);
++		}
++		#ifdef GL_VERSION_4_1
++		if(hasClearDepthf()) {
++			glClearDepthf(clearDepth);
++		}
++		else
++		#endif
++		{
++			// Not available in OpenGL ES
++			glClearDepth(GLclampd(clearDepth));
++		}
++		buffers |= GL_DEPTH_BUFFER_BIT;
++	}
++	
++	if(nrects && !m_stereoViews.empty()) {
++
++		/*
++		 * Screen rectangles do not map to the stereo views, and clearing the whole target instead would erase the
++		 * scene (cinematic borders clear the depth buffer to 0). These are only used for letterboxing.
++		 */
++		return;
++
++	} else if(nrects) {
++
++		Rect scissor = m_scissor;
++		
++		for(size_t i = 0; i < nrects; i++) {
++			
++			SetScissor(rect[i]);
++			
++			glClear(buffers);
++			
++		}
++		
++		SetScissor(scissor);
++		
++	} else {
++
++		// The scissor test is always disabled while stereo views are active
++		bool scissor = m_scissor.isValid() && m_stereoViews.empty();
++
++		if(scissor) {
++			glDisable(GL_SCISSOR_TEST);
++		}
++
++		glClear(buffers);
++
++		if(scissor) {
++			glEnable(GL_SCISSOR_TEST);
++		}
++
++	}
++}
++
++void OpenGLRenderer::SetFogColor(Color color) {
++	Color4f colorf(color);
++	GLfloat fogColor[4] = { colorf.r, colorf.g, colorf.b, colorf.a };
++	glFogfv(GL_FOG_COLOR, fogColor);
++	if(m_shaders) {
++		m_shaders->setFogColor(color);
++	}
++}
++
++void OpenGLRenderer::SetFogParams(float fogStart, float fogEnd) {
++	glFogf(GL_FOG_START, fogStart);
++	glFogf(GL_FOG_END, fogEnd);
++	if(m_shaders) {
++		m_shaders->setFogParams(fogStart, fogEnd);
++	}
++}
++
++void OpenGLRenderer::SetAntialiasing(bool enable) {
++	
++	if(m_MSAALevel <= 0) {
++		return;
++	}
++	
++	if(enable && !config.video.antialiasing) {
++		return;
++	}
++	
++	if(enable == m_hasMSAA) {
++		return;
++	}
++	
++	// The state used for alpha cutouts can differ between msaa and non-msaa.
++	// Clear the old flushed state.
++	if(m_glstate.getAlphaCutout()) {
++		bool alphaCutout = m_state.getAlphaCutout();
++		m_state.setAlphaCutout(false);
++		flushState();
++		m_state.setAlphaCutout(alphaCutout);
++	}
++	
++	// This is mostly useless as multisampling must be enabled/disabled at GL context creation.
++	if(enable) {
++		glEnable(GL_MULTISAMPLE);
++	} else {
++		glDisable(GL_MULTISAMPLE);
++	}
++	m_hasMSAA = enable;
++}
++
++static const GLenum arxToGlFillMode[] = {
++	GL_LINE,  // FillWireframe,
++	GL_FILL,  // FillSolid
++};
++
++void OpenGLRenderer::SetFillMode(FillMode mode) {
++	glPolygonMode(GL_FRONT_AND_BACK, arxToGlFillMode[mode]);
++}
++
++void OpenGLRenderer::setMaxAnisotropy(float value) {
++	
++	float maxAnisotropy = glm::clamp(value, 1.f, m_maximumSupportedAnisotropy);
++	if(m_maximumAnisotropy == maxAnisotropy) {
++		return;
++	}
++	
++	m_maximumAnisotropy = maxAnisotropy;
++	
++	for(GLTexture & texture : textures) {
++		texture.updateMaxAnisotropy();
++	}
++	
++}
++
++Renderer::AlphaCutoutAntialising OpenGLRenderer::getMaxSupportedAlphaCutoutAntialiasing() const {
++	
++	#ifdef GL_VERSION_4_0
++	if(hasSampleShading()) {
++		return CrispAlphaCutoutAA;
++	}
++	#endif
++	
++	return FuzzyAlphaCutoutAA;
++}
++
++template <typename Vertex>
++static std::unique_ptr<VertexBuffer<Vertex>> createVertexBufferImpl(OpenGLRenderer * renderer,
++                                                                    size_t capacity,
++                                                                    Renderer::BufferUsage usage,
++                                                                    std::string_view setting) {
++	
++	bool matched = false;
++	
++	if(renderer->hasMapBufferRange()) {
++		
++		#ifdef GL_ARB_buffer_storage
++		
++		if(renderer->hasBufferStorage()) {
++			
++			if(setting.empty() || setting == "persistent-orphan") {
++				if(usage != Renderer::Static) {
++					return std::make_unique<GLPersistentOrphanVertexBuffer<Vertex>>(renderer, capacity, usage);
++				}
++				matched = true;
++			}
++			if(setting.empty() || setting == "persistent-x3") {
++				if(usage == Renderer::Stream) {
++					return std::make_unique<GLPersistentFenceVertexBuffer<Vertex, 3>>(renderer, capacity, usage, 3);
++				}
++				matched = true;
++			}
++			if(setting.empty() || setting == "persistent-x2") {
++				if(usage == Renderer::Stream) {
++					return std::make_unique<GLPersistentFenceVertexBuffer<Vertex, 3>>(renderer, capacity, usage, 2);
++				}
++				matched = true;
++			}
++			if(setting == "persistent-nosync") {
++				if(usage != Renderer::Static) {
++					return std::make_unique<GLPersistentUnsynchronizedVertexBuffer<Vertex>>(renderer, capacity, usage);
++				}
++				matched = true;
++			}
++			
++		}
++		
++		#endif // GL_ARB_buffer_storage
++		
++		if(setting.empty() || setting == "maprange" || setting == "maprange+subdata") {
++			return std::make_unique<GLMapRangeVertexBuffer<Vertex>>(renderer, capacity, usage);
++		}
++		
++	}
++	
++	if(renderer->hasMapBuffer()) {
++		
++		if(setting.empty() || setting == "map" || setting == "map+subdata") {
++			return std::make_unique<GLMapVertexBuffer<Vertex>>(renderer, capacity, usage);
++		}
++		
++	}
++	
++	if(setting.empty() || setting == "shadow" || setting == "shadow+subdata") {
++		return std::make_unique<GLShadowVertexBuffer<Vertex>>(renderer, capacity, usage);
++	}
++	
++	static bool warned = false;
++	if(!matched && !warned) {
++		LogWarning << "Ignoring unsupported video.buffer_upload setting: " << setting;
++		warned = true;
++	}
++	return createVertexBufferImpl<Vertex>(renderer, capacity, usage, std::string_view());
++}
++
++template <typename Vertex>
++static std::unique_ptr<VertexBuffer<Vertex>> createVertexBufferImpl(OpenGLRenderer * renderer,
++                                                                    size_t capacity,
++                                                                    Renderer::BufferUsage usage) {
++	return createVertexBufferImpl<Vertex>(renderer, capacity, usage, config.video.bufferUpload);
++}
++
++std::unique_ptr<VertexBuffer<TexturedVertex>> OpenGLRenderer::createVertexBufferTL(size_t capacity,
++                                                                                   BufferUsage usage) {
++	return createVertexBufferImpl<TexturedVertex>(this, capacity, usage);
++}
++
++std::unique_ptr<VertexBuffer<SMY_VERTEX>> OpenGLRenderer::createVertexBuffer(size_t capacity,
++                                                                             BufferUsage usage) {
++	return createVertexBufferImpl<SMY_VERTEX>(this, capacity, usage);
++}
++
++std::unique_ptr<VertexBuffer<SMY_VERTEX3>> OpenGLRenderer::createVertexBuffer3(size_t capacity,
++                                                                               BufferUsage usage) {
++	return createVertexBufferImpl<SMY_VERTEX3>(this, capacity, usage);
++}
++
++const GLenum arxToGlPrimitiveType[] = {
++	GL_TRIANGLES, // TriangleList,
++	GL_TRIANGLE_STRIP, // TriangleStrip,
++	GL_TRIANGLE_FAN, // TriangleFan,
++	GL_LINES, // LineList,
++	GL_LINE_STRIP // LineStrip
++};
++
++void OpenGLRenderer::drawIndexed(Primitive primitive, const TexturedVertex * vertices, size_t nvertices, unsigned short * indices, size_t nindices) {
++	
++	beforeDraw<TexturedVertex>();
++	
++	bindBuffer(GL_NONE);
++	
++	setVertexArray(this, vertices, vertices);
++	
++	drawViews([&]() {
++		if(hasDrawRangeElements()) {
++			glDrawRangeElements(arxToGlPrimitiveType[primitive], 0, nvertices - 1, nindices, GL_UNSIGNED_SHORT, indices);
++		} else {
++			glDrawElements(arxToGlPrimitiveType[primitive], nindices, GL_UNSIGNED_SHORT, indices);
++		}
++	});
++
++}
++
++bool OpenGLRenderer::getSnapshot(Image & image) {
++	
++	Vec2i size = mainApp->getWindow()->getSize();
++	
++	image.create(size_t(size.x), size_t(size.y), Image::Format_R8G8B8);
++	
++	glReadPixels(0, 0, size.x, size.y, GL_RGB, GL_UNSIGNED_BYTE, image.getData());
++	
++	image.flipY();
++	
++	return true;
++}
++
++bool OpenGLRenderer::getSnapshot(Image & image, size_t width, size_t height) {
++	
++	// TODO handle scaling on the GPU so we don't need to download the whole image
++	
++	Image fullsize;
++	getSnapshot(fullsize);
++	
++	image.resizeFrom(fullsize, width, height);
++	
++	return true;
++}
++
++static const GLenum arxToGlBlendFactor[] = {
++	GL_ZERO, // BlendZero,
++	GL_ONE, // BlendOne,
++	GL_SRC_COLOR, // BlendSrcColor,
++	GL_SRC_ALPHA, // BlendSrcAlpha,
++	GL_ONE_MINUS_SRC_COLOR, // BlendInvSrcColor,
++	GL_ONE_MINUS_SRC_ALPHA, // BlendInvSrcAlpha,
++	GL_SRC_ALPHA_SATURATE, // BlendSrcAlphaSaturate,
++	GL_DST_COLOR, // BlendDstColor,
++	GL_DST_ALPHA, // BlendDstAlpha,
++	GL_ONE_MINUS_DST_COLOR, // BlendInvDstColor,
++	GL_ONE_MINUS_DST_ALPHA // BlendInvDstAlpha
++};
++
++void OpenGLRenderer::flushState() {
++	
++	if(m_glstate != m_state) {
++		
++		if(m_glstate.getCull() != m_state.getCull()) {
++			if(m_state.getCull()) {
++				glEnable(GL_CULL_FACE);
++			} else {
++				glDisable(GL_CULL_FACE);
++			}
++		}
++		
++		if(m_glstate.getFog() != m_state.getFog()) {
++			if(m_state.getFog()) {
++				glEnable(GL_FOG);
++			} else {
++				glDisable(GL_FOG);
++			}
++		}
++		
++		if(m_glstate.getBlendSrc() != m_state.getBlendSrc()
++		   || m_glstate.getBlendDst() != m_state.getBlendDst()
++		   || m_glstate.getAlphaCutout() != m_state.getAlphaCutout()) {
++			
++			enum TestMode {
++				TestSS,
++				TestA2C,
++				TestStrict,
++				TestConservative,
++				TestNone,
++			};
++			
++			bool useSS = m_hasMSAA && hasSampleShading() && config.video.alphaCutoutAntialiasing == int(CrispAlphaCutoutAA);
++			bool useA2C = m_hasMSAA && config.video.alphaCutoutAntialiasing == int(FuzzyAlphaCutoutAA);
++			
++			/* When rendering alpha cutouts with alpha blending enabled we still
++			* need to 'discard' transparent texels, as blending might not use the src alpha!
++			* On the other hand, we can't use GL_SAMPLE_ALPHA_TO_COVERAGE when blending
++			* as that could result in the src alpha being applied twice (e.g. for text).
++			* So we must toggle between alpha to coverage and alpha test when toggling blending.
++			*/
++			BlendingFactor blendSrc = m_state.getBlendSrc();
++			BlendingFactor blendDst = m_state.getBlendDst();
++			TestMode alphaTest = TestNone;
++			if(m_state.getAlphaCutout()) {
++				arx_assert_msg(blendSrc != BlendInvSrcAlpha && blendDst != BlendSrcAlpha,
++				               "inverted alpha blending combined with alpha test makes no sense");
++				if(blendSrc == BlendOne && blendDst == BlendZero) {
++					alphaTest = useSS ? TestSS : useA2C ? TestA2C : TestStrict;
++				} else if(blendSrc == BlendOne && blendDst == BlendOne) {
++					blendSrc = BlendSrcAlpha;
++					alphaTest = TestConservative; // optimization only, could use TestNone
++				} else if(blendSrc == BlendSrcAlpha || blendDst == BlendInvSrcAlpha) {
++					alphaTest = TestConservative;
++				} else {
++					alphaTest = useSS ? TestSS : TestStrict;
++				}
++			}
++			
++			if(m_glsampleShading && alphaTest != TestSS) {
++				glDisable(GL_SAMPLE_SHADING_ARB);
++				m_glsampleShading = false;
++			} else if(!m_glsampleShading && alphaTest == TestSS) {
++				glEnable(GL_SAMPLE_SHADING_ARB);
++				m_glsampleShading = true;
++			}
++			
++			if(m_glalphaToCoverage && alphaTest != TestA2C) {
++				glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
++				m_glalphaToCoverage = false;
++			} else if(!m_glalphaToCoverage && alphaTest == TestA2C) {
++				glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
++				m_glalphaToCoverage = true;
++			}
++			
++			if(alphaTest == TestNone) {
++				if(m_glalphaFunc >= 0.f) {
++					glAlphaFunc(GL_ALWAYS, 0.f);
++					m_glalphaFunc = -1.f;
++				}
++			} else if(alphaTest == TestConservative || alphaTest == TestA2C) {
++				if(m_glalphaFunc != 0.f) {
++					glAlphaFunc(GL_GREATER, 0.f);
++					m_glalphaFunc = 0.f;
++				}
++			} else {
++				if(m_glalphaFunc != 0.5f) {
++					glAlphaFunc(GL_GREATER, 0.5f);
++					m_glalphaFunc = 0.5f;
++				}
++			}
++			
++			GLenum glblendSrc = arxToGlBlendFactor[blendSrc];
++			GLenum glblendDst = arxToGlBlendFactor[blendDst];
++			if(m_glblendSrc != glblendSrc || m_glblendDst != glblendDst) {
++				applyBlendFunc(glblendSrc, glblendDst);
++				m_glblendSrc = glblendSrc;
++				m_glblendDst = glblendDst;
++			}
++			
++		}
++		
++		if(m_glstate.getDepthTest() != m_state.getDepthTest()) {
++			glDepthFunc(m_state.getDepthTest() ? GL_LEQUAL : GL_ALWAYS);
++		}
++		
++		if(m_glstate.getDepthWrite() != m_state.getDepthWrite()) {
++			glDepthMask(m_state.getDepthWrite() ? GL_TRUE : GL_FALSE);
++		}
++		
++		if(m_glstate.getDepthOffset() != m_state.getDepthOffset()) {
++			GLfloat depthOffset = -GLfloat(m_state.getDepthOffset());
++			glPolygonOffset(depthOffset, depthOffset);
++		}
++		
++		m_glstate = m_state;
++	}
++	
++	for(size_t i = 0; i <= maxTextureStage; i++) {
++		GetTextureStage(i)->apply();
++	}
++
++	if(m_post && m_shaders) {
++		bool opaque = m_state.getBlendSrc() == BlendOne && m_state.getBlendDst() == BlendZero && m_state.getDepthWrite();
++		m_post->setGBufferWrites(opaque && !m_shaders->inExternalPass() && !m_shaders->inShadowPass());
++	}
++	
++}
++
++bool OpenGLRenderer::setShaderPipeline(bool enable, bool verbose) {
++	
++	if(enable == useShaders()) {
++		return enable;
++	}
++	
++	// Forget cached array state while the old mode is still active
++	switchVertexArray(GL_NoArray, 0, 1);
++	m_currentTransform = GL_UnsetTransform;
++	
++	if(!enable) {
++		m_reflect.reset();
++		m_lava.reset();
++		m_water.reset();
++		m_post.reset();
++		m_shaders.reset();
++		setVertexArrayAttribMode(false);
++		for(GLuint attrib = 0; attrib < GLShaderPipeline::AttribCount; attrib++) {
++			glDisableVertexAttribArray(attrib);
++		}
++		glEnableClientState(GL_VERTEX_ARRAY);
++		glEnableClientState(GL_COLOR_ARRAY);
++		glClientActiveTexture(GL_TEXTURE0);
++		glEnableClientState(GL_TEXTURE_COORD_ARRAY);
++		return false;
++	}
++	
++	if(!m_hasShaderSupport) {
++		if(verbose) {
++			LogWarning << "Shader pipeline requested but OpenGL 3.0 is not available";
++		}
++		return false;
++	}
++	
++	m_shaders = std::make_unique<GLShaderPipeline>(this);
++	if(!m_shaders->init()) {
++		LogWarning << "Could not initialize the shader pipeline, falling back to fixed-function rendering";
++		m_shaders.reset();
++		return false;
++	}
++	
++	// Generic attributes replace the conventional client arrays, which must not
++	// stay enabled with null pointers: the driver may still fetch them.
++	glDisableClientState(GL_VERTEX_ARRAY);
++	glDisableClientState(GL_COLOR_ARRAY);
++	glClientActiveTexture(GL_TEXTURE0);
++	glDisableClientState(GL_TEXTURE_COORD_ARRAY);
++	glEnableVertexAttribArray(GLShaderPipeline::AttribPosition);
++	glEnableVertexAttribArray(GLShaderPipeline::AttribColor);
++	glEnableVertexAttribArray(GLShaderPipeline::AttribTexCoord0);
++	setVertexArrayAttribMode(true);
++	m_shaders->setViewportSize(float(viewport.width()), float(viewport.height()));
++	m_shaders->setMatrices(m_view, m_projection);
++	
++	applyGraphicsConfig();
++	
++	return true;
++}
++
++void OpenGLRenderer::applyGraphicsConfig() {
++	
++	bool wantShaders = config.video.pipeline != "fixed";
++	if(wantShaders != useShaders()) {
++		setShaderPipeline(wantShaders, true); // calls back into applyGraphicsConfig() when enabling
++		return;
++	}
++	if(!m_shaders) {
++		return;
++	}
++	
++	m_shaders->setRayTracing(config.video.raytracing);
++	m_shaders->setRayTracingDebug((config.video.postDebug == "rtshadow") ? 1 : (config.video.postDebug == "rtblocker") ? 2 : 0);
++	m_shaders->initShadows(size_t(std::max(config.video.shadows, 0)), config.video.shadowResolution);
++	
++	if(config.video.postprocess) {
++		if(!m_post) {
++			m_post = std::make_unique<GLPostProcess>(m_shaders.get());
++			if(!m_post->init()) {
++				m_post.reset();
++			}
++		} else if(m_post->traced() != (m_shaders->rayTracing() > 0) || m_post->gbuffer() != m_shaders->tracedLighting()) {
++			// The haze program carries the ray tracing code only when the pipeline traces, and
++			// the scene buffer the G-buffer only when the lighting is traced
++			GLPostProcess::Settings settings = m_post->settings();
++			if(m_post->init()) {
++				m_post->settings() = settings;
++			} else {
++				m_post.reset();
++			}
++		}
++		m_shaders->setNormalMapStrength(config.video.normalMaps);
++		m_shaders->setMaterialStrength(config.video.parallaxMapping, config.video.specular);
++		if(m_post) {
++			m_post->settings().bloom = config.video.bloom;
++			m_post->settings().fxaa = config.video.fxaa || config.video.smaa; // FXAA stands in if the SMAA shaders failed
++			m_post->settings().smaa = config.video.smaa;
++			m_post->settings().ao = config.video.ambientOcclusion;
++			m_post->settings().darkness = config.video.darkness;
++			m_post->settings().volumetric = config.video.rayVolume;
++			m_post->settings().volumetricLight = config.video.rayGroundFog;
++			m_post->settings().traceMode = m_shaders->rayTracing();
++			m_post->settings().bounce = config.video.raytracingBounce;
++			m_post->settings().staticMix = config.video.raytracingStaticMix;
++			m_post->settings().debugView = (config.video.postDebug == "ao") ? 1 : (config.video.postDebug == "bloom") ? 2
++			                               : (config.video.postDebug == "haze") ? 3 : (config.video.postDebug == "gi") ? 4
++			                               : (config.video.postDebug == "rtao") ? 5 : (config.video.postDebug == "rtstatic") ? 6 : 0;
++		}
++	} else {
++		m_reflect.reset();
++		m_lava.reset();
++		m_water.reset();
++		m_post.reset();
++	}
++
++	if(config.video.reflections > 0.f && m_post) {
++		bool created = false;
++		if(!m_reflect) {
++			m_reflect = std::make_unique<GLReflect>(m_shaders.get(), m_post.get());
++			created = true;
++		}
++		bool wasTraced = m_reflect->traced();
++		m_reflect->setTraced(config.video.raytracing > 0, config.video.raytracing > 1, config.video.postDebug == "rt");
++		if((created || m_reflect->traced() != wasTraced) && !m_reflect->init()) {
++			m_reflect.reset();
++		}
++		if(m_reflect) {
++			m_reflect->setPost(m_post.get());
++			m_reflect->setStrength(config.video.reflections);
++		}
++	} else {
++		m_reflect.reset();
++	}
++
++	if(config.video.lava > 0.f && m_post) {
++		if(!m_lava) {
++			m_lava = std::make_unique<GLLava>(m_shaders.get(), m_post.get());
++			if(!m_lava->init()) {
++				m_lava.reset();
++			}
++		}
++		if(m_lava) {
++			m_lava->setPost(m_post.get());
++			m_lava->setStrength(config.video.lava);
++		}
++	} else {
++		m_lava.reset();
++	}
++
++	if(config.video.water > 0.f && m_post) {
++		bool created = false;
++		if(!m_water) {
++			m_water = std::make_unique<GLWater>(m_shaders.get(), m_post.get());
++			created = true;
++		}
++		// The program carries the ray tracing code only when the pipeline traces
++		if((created || m_water->traced() != (m_shaders->rayTracing() > 0)) && !m_water->init()) {
++			m_water.reset();
++		}
++		if(m_water) {
++			m_water->setPost(m_post.get());
++			m_water->setStrength(config.video.water);
++			m_water->setReflection(config.video.reflections);
++			m_water->setRipples(config.video.waterRipples);
++}
++	} else {
++		m_water.reset();
++	}
++
++}
++
++bool OpenGLRenderer::beginWater(float time, const Vec3f & cameraPos) {
++	return m_water && m_water->begin(time, cameraPos);
++}
++
++void OpenGLRenderer::endWater() {
++	if(m_water) {
++		m_water->end();
++	}
++}
++
++bool OpenGLRenderer::beginLava(float time, const Vec3f & cameraPos) {
++	return m_lava && m_lava->begin(time, cameraPos);
++}
++
++void OpenGLRenderer::setLavaHaze(bool haze, float raise) {
++	if(m_lava) {
++		m_lava->setHaze(haze, raise);
++	}
++}
++
++void OpenGLRenderer::endLava() {
++	if(m_lava) {
++		m_lava->end();
++	}
++}
++
++bool OpenGLRenderer::beginReflections() {
++	return m_reflect && m_reflect->begin();
++}
++
++void OpenGLRenderer::setReflectionMaterial(Texture * normalMap, const MaterialParams & material) {
++	if(m_reflect) {
++		m_reflect->setMaterial(static_cast<GLTexture *>(normalMap), material);
++	}
++}
++
++void OpenGLRenderer::endReflections() {
++	if(m_reflect) {
++		m_reflect->end();
++	}
++}
++
++bool OpenGLRenderer::reflectionsDrawAllMaterials() const {
++	return m_reflect && m_reflect->drawsAllMaterials();
++}
++
++bool OpenGLRenderer::tracedShadows() const {
++	return m_shaders && m_shaders->tracedShadows();
++}
++
++bool OpenGLRenderer::hasRayTracing() const {
++	return m_hasShaderSupport && GLRayScene::supported();
++}
++
++void OpenGLRenderer::applyShaders() {
++	if(m_shaders) {
++		m_shaders->setPretransformed(m_currentTransform == GL_NoTransform);
++		m_shaders->apply();
++	}
++}
++
++void OpenGLRenderer::setPixelLights(const RendererLight * lights, size_t dynamicCount, size_t count) {
++	if(m_shaders) {
++		m_shaders->setLights(lights, dynamicCount, count);
++	}
++}
++
++void OpenGLRenderer::setPixelLights(const PixelLight * lights, size_t count) {
++	if(!m_shaders || !lights || count == 0) {
++		return;
++	}
++	std::vector<RendererLight> converted;
++	converted.reserve(count);
++	for(size_t i = 0; i < count; i++) {
++		RendererLight light;
++		light.pos = lights[i].position;
++		light.fallstart = lights[i].fallStart;
++		light.fallend = lights[i].fallEnd;
++		light.color = Color3f(lights[i].color.r * lights[i].intensity,
++		                      lights[i].color.g * lights[i].intensity,
++		                      lights[i].color.b * lights[i].intensity);
++		light.owner = -1;
++		light.inView = true;
++		converted.push_back(light);
++	}
++	setPixelLights(converted.data(), count, count);
++}
++
++void OpenGLRenderer::setPixelLighting(bool enable) {
++	m_pixelLightingEnabled = enable;
++	if(m_shaders) {
++		m_shaders->setPixelLighting(enable);
++	}
++}
++
++void OpenGLRenderer::setNormalMap(Texture * normalMap, const MaterialParams & material) {
++	if(m_shaders) {
++		m_shaders->setNormalMap(static_cast<GLTexture *>(normalMap), material);
++	}
++}
++
++void OpenGLRenderer::beginSoftParticles() {
++	if(m_shaders && m_post && config.video.softParticles && m_post->isInScene() && m_post->captureScene(true)) {
++		m_shaders->setSoftDepth(m_post->depthTexture(), m_post->width(), m_post->height());
++	}
++}
++
++void OpenGLRenderer::beginScene() {
++	if(m_shaders) {
++		m_shaders->prepareRayScene();
++	}
++	if(m_post) {
++		Vec2i size = m_renderTarget ? m_renderTargetSize : mainApp->getWindow()->getSize();
++		m_post->begin(size.x, size.y, m_MSAALevel);
++	}
++}
++
++void OpenGLRenderer::endScene() {
++	if(m_shaders) {
++		m_shaders->setSoftDepth(0, 1, 1);
++	}
++	if(m_post) {
++		m_post->end();
++	}
++}
++
++void OpenGLRenderer::renderShadowMaps(ShadowCasterDrawFunc drawCasters) {
++	if(m_shaders) {
++		// The shadow pass changes the GL viewport and scissor, restore ours afterwards
++		Rect savedViewport = viewport;
++		Rect savedScissor = m_scissor;
++		m_shaders->renderShadowMaps(drawCasters);
++		viewport = Rect(0, 0, 0, 0);
++		SetViewport(savedViewport);
++		m_scissor = Rect(0, 0, 0, 0);
++		SetScissor(savedScissor);
++	}
++}
++
++void OpenGLRenderer::reloadShaders() {
++	if(m_shaders) {
++		if(m_shaders->reload()) {
++			LogInfo << "Shaders reloaded";
++		} else {
++			LogWarning << "Shader reload failed, keeping the previous program";
++		}
++	}
++	if(m_post) {
++		GLPostProcess::Settings settings = m_post->settings();
++		if(m_post->init()) {
++			m_post->settings() = settings;
++		} else {
++			LogWarning << "Post-processing shader reload failed, post-processing disabled";
++			m_reflect.reset();
++			m_lava.reset();
++			m_water.reset();
++			m_post.reset();
++		}
++	}
++	if(m_reflect && !m_reflect->init()) {
++		m_reflect.reset();
++	}
++	if(m_water && !m_water->init()) {
++		m_water.reset();
++	}
++	if(m_lava && !m_lava->init()) {
++		m_lava.reset();
++	}
++}
++
+diff --git a/src/graphics/Vertex.h b/src/graphics/Vertex.h
+index 0000000..0000000 100644
+--- a/src/graphics/Vertex.h
++++ b/src/graphics/Vertex.h
+@@ -1,138 +1,143 @@
+-/*
+- * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
+- *
+- * This file is part of Arx Libertatis.
+- *
+- * Arx Libertatis is free software: you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License as published by
+- * the Free Software Foundation, either version 3 of the License, or
+- * (at your option) any later version.
+- *
+- * Arx Libertatis is distributed in the hope that it will be useful,
+- * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
+- *
+- * You should have received a copy of the GNU General Public License
+- * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
+- */
+-/* Based on:
+-===========================================================================
+-ARX FATALIS GPL Source Code
+-Copyright (C) 1999-2010 Arkane Studios SA, a ZeniMax Media company.
+-
+-This file is part of the Arx Fatalis GPL Source Code ('Arx Fatalis Source Code'). 
+-
+-Arx Fatalis Source Code is free software: you can redistribute it and/or modify it under the terms of the GNU General Public 
+-License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+-
+-Arx Fatalis Source Code is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
+-warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+-
+-You should have received a copy of the GNU General Public License along with Arx Fatalis Source Code.  If not, see 
+-<http://www.gnu.org/licenses/>.
+-
+-In addition, the Arx Fatalis Source Code is also subject to certain additional terms. You should have received a copy of these 
+-additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Arx 
+-Fatalis Source Code. If not, please request a copy in writing from Arkane Studios at the address below.
+-
+-If you have questions concerning this license or the applicable additional terms, you may contact in writing Arkane Studios, c/o 
+-ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+-===========================================================================
+-*/
+-
+-#ifndef ARX_GRAPHICS_VERTEX_H
+-#define ARX_GRAPHICS_VERTEX_H
+-
+-#include "graphics/Color.h"
+-#include "math/Vector.h"
+-#include "platform/Platform.h"
+-
+-
+-struct TexturedVertexUntransformed {
+-	
+-	Vec3f p = Vec3f(0.f);
+-	ColorRGBA color;
+-	Vec2f uv = Vec2f(0.f);
+-	
+-	constexpr TexturedVertexUntransformed() arx_noexcept_default
+-	
+-	constexpr TexturedVertexUntransformed(const Vec3f & _p, ColorRGBA _color, Vec2f _uv) noexcept
+-		: p(_p)
+-		, color(_color)
+-		, uv(_uv)
+-	{ }
+-	
+-};
+-
+-struct TexturedVertex {
+-	
+-	Vec3f p = Vec3f(0.f);
+-	float w = 1.f;
+-	
+-	ColorRGBA color;
+-	
+-	Vec2f uv = Vec2f(0.f);
+-	
+-	//! Position in the previous frame (same space as p and w) for motion vectors, unused if w <= 0
+-	Vec4f prevP = Vec4f(0.f);
+-	
+-	//! World space normal of models for per-pixel highlights, zero if not used
+-	Vec3f normal = Vec3f(0.f);
+-	
+-	//! Segments per edge << 3 | straight edges (bit k = corner k to k + 1) for renderers that tessellate models,
+-	//! see Renderer::supportsModelTessellation(), 0 if not tessellated
+-	u32 tessellation = 0;
+-	
+-	constexpr TexturedVertex() arx_noexcept_default
+-	
+-	constexpr TexturedVertex(const Vec3f & _p, float _w, ColorRGBA _color, Vec2f _uv) noexcept
+-		: p(_p)
+-		, w(_w)
+-		, color(_color)
+-		, uv(_uv)
+-	{ }
+-	
+-	constexpr TexturedVertex(const Vec4f & _p, ColorRGBA _color, Vec2f _uv) noexcept
+-		: p(_p)
+-		, w(_p.w)
+-		, color(_color)
+-		, uv(_uv)
+-	{ }
+-	
+-};
+-
+-template <class Vertex>
+-class VertexBuffer;
+-
+-struct SMY_VERTEX {
+-	
+-	Vec3f p = Vec3f(0.f);
+-	ColorRGBA color;
+-	Vec2f uv = Vec2f(0.f);
+-	Vec3f normal = Vec3f(0.f); //!< Zero if the vertex is not affected by per-pixel lighting
+-	
+-	constexpr SMY_VERTEX() arx_noexcept_default
+-	
+-};
+-
+-struct SMY_VERTEX3 {
+-	
+-	Vec3f p = Vec3f(0.f);
+-	ColorRGBA color;
+-	Vec2f uv[3] = { Vec2f(0.f), Vec2f(0.f), Vec2f(0.f) };
+-	
+-	constexpr SMY_VERTEX3() arx_noexcept_default
+-	
+-};
+-
+-struct EERIE_VERTEX {
+-	
+-	Vec3f v = Vec3f(0.f);
+-	Vec3f norm = Vec3f(0.f);
+-	
+-	constexpr EERIE_VERTEX() arx_noexcept_default
+-	
+-};
+-
+-#endif // ARX_GRAPHICS_VERTEX_H
++/*
++ * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
++ *
++ * This file is part of Arx Libertatis.
++ *
++ * Arx Libertatis is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * Arx Libertatis is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
++ */
++/* Based on:
++===========================================================================
++ARX FATALIS GPL Source Code
++Copyright (C) 1999-2010 Arkane Studios SA, a ZeniMax Media company.
++
++This file is part of the Arx Fatalis GPL Source Code ('Arx Fatalis Source Code'). 
++
++Arx Fatalis Source Code is free software: you can redistribute it and/or modify it under the terms of the GNU General Public 
++License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
++
++Arx Fatalis Source Code is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
++warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License along with Arx Fatalis Source Code.  If not, see 
++<http://www.gnu.org/licenses/>.
++
++In addition, the Arx Fatalis Source Code is also subject to certain additional terms. You should have received a copy of these 
++additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Arx 
++Fatalis Source Code. If not, please request a copy in writing from Arkane Studios at the address below.
++
++If you have questions concerning this license or the applicable additional terms, you may contact in writing Arkane Studios, c/o 
++ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
++===========================================================================
++*/
++
++#ifndef ARX_GRAPHICS_VERTEX_H
++#define ARX_GRAPHICS_VERTEX_H
++
++#include "graphics/Color.h"
++#include "math/Vector.h"
++#include "platform/Platform.h"
++
++
++struct TexturedVertexUntransformed {
++	
++	Vec3f p = Vec3f(0.f);
++	ColorRGBA color;
++	Vec2f uv = Vec2f(0.f);
++	
++	constexpr TexturedVertexUntransformed() arx_noexcept_default
++	
++	constexpr TexturedVertexUntransformed(const Vec3f & _p, ColorRGBA _color, Vec2f _uv) noexcept
++		: p(_p)
++		, color(_color)
++		, uv(_uv)
++	{ }
++	
++};
++
++struct TexturedVertex {
++	
++	Vec3f p = Vec3f(0.f);
++	float w = 1.f;
++	
++	ColorRGBA color;
++	
++	Vec2f uv = Vec2f(0.f);
++	
++	//! Position in the previous frame (same space as p and w) for motion vectors, unused if w <= 0
++	Vec4f prevP = Vec4f(0.f);
++	
++	//! World position for shader lighting and ray-traced shadows.
++	Vec3f worldPos = Vec3f(0.f);
++	//! World space normal; diffuse is the fourth component consumed by the shader pipeline.
++	Vec3f normal = Vec3f(0.f);
++	float diffuse = 0.f;
++	//! Entity index for self-shadow exclusion, -1 for level geometry.
++	float caster = -1.f;
++	
++	//! Segments per edge << 3 | straight edges (bit k = corner k to k + 1) for renderers that tessellate models,
++	//! see Renderer::supportsModelTessellation(), 0 if not tessellated
++	u32 tessellation = 0;
++	
++	constexpr TexturedVertex() arx_noexcept_default
++	
++	constexpr TexturedVertex(const Vec3f & _p, float _w, ColorRGBA _color, Vec2f _uv) noexcept
++		: p(_p)
++		, w(_w)
++		, color(_color)
++		, uv(_uv)
++	{ }
++	
++	constexpr TexturedVertex(const Vec4f & _p, ColorRGBA _color, Vec2f _uv) noexcept
++		: p(_p)
++		, w(_p.w)
++		, color(_color)
++		, uv(_uv)
++	{ }
++	
++};
++
++template <class Vertex>
++class VertexBuffer;
++
++struct SMY_VERTEX {
++	
++	Vec3f p = Vec3f(0.f);
++	ColorRGBA color;
++	Vec2f uv = Vec2f(0.f);
++	Vec3f normal = Vec3f(0.f); //!< Zero if the vertex is not affected by per-pixel lighting
++	
++	constexpr SMY_VERTEX() arx_noexcept_default
++	
++};
++
++struct SMY_VERTEX3 {
++	
++	Vec3f p = Vec3f(0.f);
++	ColorRGBA color;
++	Vec2f uv[3] = { Vec2f(0.f), Vec2f(0.f), Vec2f(0.f) };
++	
++	constexpr SMY_VERTEX3() arx_noexcept_default
++	
++};
++
++struct EERIE_VERTEX {
++	
++	Vec3f v = Vec3f(0.f);
++	Vec3f norm = Vec3f(0.f);
++	
++	constexpr EERIE_VERTEX() arx_noexcept_default
++	
++};
++
++#endif // ARX_GRAPHICS_VERTEX_H
+diff --git a/src/graphics/opengl/GLVertexBuffer.h b/src/graphics/opengl/GLVertexBuffer.h
+index 0000000..0000000 100644
+--- a/src/graphics/opengl/GLVertexBuffer.h
++++ b/src/graphics/opengl/GLVertexBuffer.h
+@@ -1,724 +1,753 @@
+-/*
+- * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
+- *
+- * This file is part of Arx Libertatis.
+- *
+- * Arx Libertatis is free software: you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License as published by
+- * the Free Software Foundation, either version 3 of the License, or
+- * (at your option) any later version.
+- *
+- * Arx Libertatis is distributed in the hope that it will be useful,
+- * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
+- *
+- * You should have received a copy of the GNU General Public License
+- * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
+- */
+-
+-#ifndef ARX_GRAPHICS_OPENGL_GLVERTEXBUFFER_H
+-#define ARX_GRAPHICS_OPENGL_GLVERTEXBUFFER_H
+-
+-#include <algorithm>
+-#include <cstring>
+-#include <vector>
+-#include <limits>
+-
+-#include "graphics/VertexBuffer.h"
+-#include "graphics/Vertex.h"
+-#include "graphics/Math.h"
+-#include "graphics/opengl/OpenGLRenderer.h"
+-#include "graphics/opengl/OpenGLUtil.h"
+-
+-#include "io/log/Logger.h"
+-
+-template <class Vertex>
+-static void setVertexArray(OpenGLRenderer * renderer, const Vertex * vertices, const void * ref);
+-
+-// cached vertex array definitions
+-enum GLArrayClientState {
+-	GL_NoArray,
+-	GL_TexturedVertex,
+-	GL_SMY_VERTEX,
+-	GL_SMY_VERTEX3
+-};
+-
+-void bindBuffer(GLuint buffer);
+-void unbindBuffer(GLuint buffer);
+-void setVertexArrayTexCoord(int index, const void * coord, size_t stride);
+-bool switchVertexArray(GLArrayClientState type, const void * ref, int texcount);
+-void clearVertexArray(const void * ref);
+-
+-template <>
+-inline void setVertexArray(OpenGLRenderer * renderer, const TexturedVertex * vertices, const void * ref) {
+-	
+-	ARX_UNUSED(vertices);
+-
+-	if(!switchVertexArray(GL_TexturedVertex, ref, 1)) {
+-		return;
+-	}
+-	
+-	glVertexPointer(4, GL_FLOAT, sizeof(*vertices), &vertices->p);
+-	
+-	if(renderer->hasVertexFogCoordinate()) {
+-		// Use clip.w == view.z as the fog depth to match other vertex types
+-		// TODO remove GL_FOG_COORDINATE_* uses once vertices are provided in view-space coordinates
+-		glEnableClientState(GL_FOG_COORDINATE_ARRAY);
+-		glFogCoordPointer(GL_FLOAT, sizeof(*vertices), &vertices->w);
+-	}
+-	
+-	glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(*vertices), &vertices->color);
+-	
+-	setVertexArrayTexCoord(0, &vertices->uv, sizeof(*vertices));
+-}
+-
+-template <>
+-inline void setVertexArray(OpenGLRenderer * renderer, const SMY_VERTEX * vertices, const void * ref) {
+-	
+-	if(!switchVertexArray(GL_SMY_VERTEX, ref, 1)) {
+-		return;
+-	}
+-	
+-	glVertexPointer(3, GL_FLOAT, sizeof(*vertices), &vertices->p.x);
+-	
+-	if(renderer->hasVertexFogCoordinate()) {
+-		glDisableClientState(GL_FOG_COORDINATE_ARRAY);
+-	}
+-	
+-	glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(*vertices), &vertices->color);
+-	
+-	setVertexArrayTexCoord(0, &vertices->uv, sizeof(*vertices));
+-}
+-
+-template <>
+-inline void setVertexArray(OpenGLRenderer * renderer, const SMY_VERTEX3 * vertices, const void * ref) {
+-	
+-	if(!switchVertexArray(GL_SMY_VERTEX3, ref, 3)) {
+-		return;
+-	}
+-	
+-	glVertexPointer(3, GL_FLOAT, sizeof(*vertices), &vertices->p.x);
+-	
+-	if(renderer->hasVertexFogCoordinate()) {
+-		glDisableClientState(GL_FOG_COORDINATE_ARRAY);
+-	};
+-	
+-	glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(*vertices), &vertices->color);
+-	
+-	setVertexArrayTexCoord(0, &vertices->uv[0], sizeof(*vertices));
+-	setVertexArrayTexCoord(1, &vertices->uv[1], sizeof(*vertices));
+-	setVertexArrayTexCoord(2, &vertices->uv[2], sizeof(*vertices));
+-}
+-
+-extern const GLenum arxToGlPrimitiveType[];
+-
+-extern std::vector<GLushort> glShortIndexBuffer;
+-extern std::vector<GLuint> glIntIndexBuffer;
+-
+-template <class Vertex>
+-class BaseGLVertexBuffer : public VertexBuffer<Vertex> {
+-	
+-	typedef VertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	using Base::capacity;
+-	
+-	BaseGLVertexBuffer(const BaseGLVertexBuffer &) = delete;
+-	BaseGLVertexBuffer & operator=(const BaseGLVertexBuffer &) = delete;
+-	
+-	BaseGLVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
+-		: Base(size)
+-		, m_renderer(renderer)
+-		, m_buffer(GL_NONE)
+-		, m_offset(0)
+-		, m_usage(usage)
+-	{
+-		glGenBuffers(1, &m_buffer);
+-		arx_assert(m_buffer != GL_NONE);
+-	}
+-	
+-	void draw(Renderer::Primitive primitive, size_t count, size_t offset) const override {
+-		
+-		arx_assert(offset < capacity());
+-		arx_assert(offset + count <= capacity());
+-		
+-		m_renderer->beforeDraw<Vertex>();
+-		
+-		bindBuffer(m_buffer);
+-		
+-		setVertexArray<Vertex>(m_renderer, nullptr, this);
+-		
+-		m_renderer->drawViews([&]() {
+-			glDrawArrays(arxToGlPrimitiveType[primitive], m_offset + offset, count);
+-		});
+-		
+-	}
+-	
+-	void drawIndexed(Renderer::Primitive primitive, size_t count, size_t offset,
+-	                 const unsigned short * indices, size_t nbindices) const override {
+-		
+-		arx_assert(offset < capacity());
+-		arx_assert(offset + count <= capacity());
+-		arx_assert(indices != nullptr);
+-		
+-		offset += m_offset;
+-		
+-		m_renderer->beforeDraw<Vertex>();
+-		
+-		bindBuffer(m_buffer);
+-		
+-		setVertexArray<Vertex>(m_renderer, nullptr, this);
+-		
+-		GLenum mode = arxToGlPrimitiveType[primitive];
+-		GLenum type = GL_UNSIGNED_SHORT;
+-		const void * data = indices;
+-		
+-		if(m_renderer->hasDrawElementsBaseVertex()) {
+-			
+-			m_renderer->drawViews([&]() {
+-				if(m_renderer->hasDrawRangeElements()) {
+-					#if !ARX_HAVE_GLEW
+-					glDrawRangeElementsBaseVertex(mode, 0, count - 1, nbindices, type, data, offset);
+-					#else
+-					glDrawRangeElementsBaseVertex(mode, 0, count - 1, nbindices, type, const_cast<void *>(data), offset);
+-					#endif
+-				} else {
+-					#if !ARX_HAVE_GLEW
+-					glDrawElementsBaseVertex(mode, nbindices, type, data, offset);
+-					#else
+-					glDrawElementsBaseVertex(mode, nbindices, type, const_cast<void *>(data), offset);
+-					#endif
+-				}
+-			});
+-			
+-		} else {
+-			
+-			if(offset != 0) {
+-				if(offset + count - 1 <= std::numeric_limits<GLushort>::max()) {
+-					glShortIndexBuffer.resize(std::max(glShortIndexBuffer.size(), nbindices));
+-					for(size_t i = 0; i < nbindices; i++) {
+-						glShortIndexBuffer[i] = GLushort(indices[i] + offset);
+-					}
+-					type = GL_UNSIGNED_SHORT;
+-					data = glShortIndexBuffer.data();
+-				} else {
+-					glIntIndexBuffer.resize(std::max(glIntIndexBuffer.size(), nbindices));
+-					for(size_t i = 0; i < nbindices; i++) {
+-						glIntIndexBuffer[i] = GLuint(indices[i] + offset);
+-					}
+-					type = GL_UNSIGNED_INT;
+-					data = glIntIndexBuffer.data();
+-				}
+-			}
+-			
+-			m_renderer->drawViews([&]() {
+-				if(m_renderer->hasDrawRangeElements()) {
+-					glDrawRangeElements(mode, offset, offset + count - 1, nbindices, type, data);
+-				} else {
+-					glDrawElements(mode, nbindices, type, data);
+-				}
+-			});
+-			
+-		}
+-		
+-	}
+-	
+-	~BaseGLVertexBuffer() override {
+-		clearVertexArray(this);
+-		unbindBuffer(m_buffer);
+-		glDeleteBuffers(1, &m_buffer);
+-	}
+-	
+-protected:
+-	
+-	OpenGLRenderer * m_renderer;
+-	GLuint m_buffer;
+-	size_t m_offset;
+-	Renderer::BufferUsage m_usage;
+-	
+-};
+-
+-template <class Vertex>
+-class GLVertexBuffer : public BaseGLVertexBuffer<Vertex> {
+-	
+-	typedef BaseGLVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	using Base::capacity;
+-	
+-	GLVertexBuffer(const GLVertexBuffer &) = delete;
+-	GLVertexBuffer & operator=(const GLVertexBuffer &) = delete;
+-	
+-	GLVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
+-		: Base(renderer, size, usage)
+-		, m_initialized(false)
+-	{ }
+-	
+-	void setData(const Vertex * vertices, size_t count, size_t offset, BufferFlags flags) override {
+-		
+-		arx_assert(offset < capacity());
+-		arx_assert(offset + count <= capacity());
+-		
+-		bindBuffer(m_buffer);
+-		
+-		if(offset == 0 && count == capacity()) {
+-			initialize(vertices);
+-			return;
+-		}
+-		
+-		if(!m_initialized || (flags & DiscardBuffer)) {
+-			// Orphan buffer to avoid waiting if the GL is still using the old contents
+-			initialize();
+-		}
+-		
+-		if(count != 0) {
+-			size_t obytes = offset * sizeof(Vertex);
+-			size_t nbytes = count * sizeof(Vertex);
+-			glBufferSubData(GL_ARRAY_BUFFER, obytes, nbytes, vertices);
+-		}
+-		
+-	}
+-	
+-protected:
+-	
+-	void initialize(const Vertex * data = nullptr) {
+-		arx_assert(!m_initialized || m_usage != Renderer::Static);
+-		arx_assert(data || m_usage != Renderer::Static);
+-		#ifdef GL_ARB_buffer_storage
+-		if(m_usage == Renderer::Static && m_renderer->hasBufferStorage()) {
+-			glBufferStorage(GL_ARRAY_BUFFER, capacity() * sizeof(Vertex), data, 0);
+-		}
+-		else
+-		#endif
+-		{
+-			GLenum usage = m_usage == Renderer::Static ? GL_STATIC_DRAW : GL_DYNAMIC_DRAW;
+-			if(m_usage == Renderer::Stream && m_renderer->hasBufferUsageStream()) {
+-				usage = GL_STREAM_DRAW;
+-			}
+-			glBufferData(GL_ARRAY_BUFFER, capacity() * sizeof(Vertex), data, usage);
+-		}
+-		m_initialized = true;
+-	}
+-	
+-	using Base::m_renderer;
+-	using Base::m_buffer;
+-	using Base::m_usage;
+-	bool m_initialized;
+-	
+-};
+-
+-template <class Vertex>
+-class GLShadowVertexBuffer final : public GLVertexBuffer<Vertex> {
+-	
+-	typedef GLVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	using Base::capacity;
+-	
+-	GLShadowVertexBuffer(const GLShadowVertexBuffer &) = delete;
+-	GLShadowVertexBuffer & operator=(const GLShadowVertexBuffer &) = delete;
+-	
+-	GLShadowVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
+-		: Base(renderer, size, usage)
+-		, m_lockedFlags(0)
+-		, m_lockedOffset(0)
+-		, m_lockedCount(0)
+-	{ }
+-	
+-	void setData(const Vertex * vertices, size_t count, size_t offset, BufferFlags flags) override {
+-		
+-		if(m_usage == Renderer::Dynamic) {
+-			m_shadow.resize(capacity());
+-			std::memcpy(m_shadow.data() + offset, vertices, count * sizeof(Vertex));
+-		}
+-		
+-		Base::setData(vertices, count, offset, flags);
+-	}
+-	
+-	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
+-		
+-		m_shadow.resize(capacity());
+-		
+-		arx_assert(offset < capacity());
+-		
+-		m_lockedFlags = flags;
+-		m_lockedOffset = offset;
+-		m_lockedCount = std::min(count, capacity() - offset);
+-		
+-		return m_shadow.data() + offset;
+-	}
+-	
+-	void unlock() override {
+-		Base::setData(m_shadow.data() + m_lockedOffset, m_lockedCount, m_lockedOffset, m_lockedFlags);
+-	}
+-	
+-protected:
+-	
+-	using Base::m_usage;
+-	using Base::m_initialized;
+-	
+-	std::vector<Vertex> m_shadow;
+-	BufferFlags m_lockedFlags;
+-	size_t m_lockedOffset;
+-	size_t m_lockedCount;
+-	
+-};
+-
+-template <class Vertex>
+-class GLMapVertexBuffer : public GLVertexBuffer<Vertex> {
+-	
+-	typedef GLVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	using Base::capacity;
+-	
+-	GLMapVertexBuffer(const GLMapVertexBuffer &) = delete;
+-	GLMapVertexBuffer & operator=(const GLMapVertexBuffer &) = delete;
+-	
+-	GLMapVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
+-		: Base(renderer, size, usage)
+-	{ }
+-	
+-	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
+-		ARX_UNUSED(count);
+-		
+-		arx_assert(offset < capacity());
+-		
+-		bindBuffer(m_buffer);
+-		
+-		if(!m_initialized || (flags & DiscardBuffer)) {
+-			// Orphan buffer to avoid waiting if the GL is still using the old contents
+-			initialize();
+-		}
+-		
+-		void * buf = glMapBuffer(GL_ARRAY_BUFFER, GL_WRITE_ONLY);
+-		if(!buf) {
+-			LogError << "Could not map vertex buffer!";
+-		}
+-		
+-		return reinterpret_cast<Vertex *>(buf) + offset;
+-	}
+-	
+-	void unlock() override {
+-		
+-		bindBuffer(m_buffer);
+-		
+-		GLboolean ret = glUnmapBuffer(GL_ARRAY_BUFFER);
+-		if(ret == GL_FALSE) {
+-			LogWarning << "Vertex buffer invalidated";
+-		}
+-		
+-	}
+-	
+-protected:
+-	
+-	using Base::initialize;
+-	
+-	using Base::m_buffer;
+-	using Base::m_initialized;
+-	
+-};
+-
+-template <class Vertex>
+-class GLMapRangeVertexBuffer final : public GLMapVertexBuffer<Vertex> {
+-	
+-	typedef GLMapVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	using Base::capacity;
+-	
+-	GLMapRangeVertexBuffer(const GLMapRangeVertexBuffer &) = delete;
+-	GLMapRangeVertexBuffer & operator=(const GLMapRangeVertexBuffer &) = delete;
+-	
+-	GLMapRangeVertexBuffer(OpenGLRenderer * renderer, size_t size,
+-	                       Renderer::BufferUsage usage)
+-		: Base(renderer, size, usage)
+-	{ }
+-	
+-	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
+-		
+-		arx_assert(offset < capacity());
+-		
+-		bindBuffer(m_buffer);
+-		
+-		if(!m_initialized) {
+-			initialize();
+-		}
+-		
+-		GLbitfield glflags = GL_MAP_WRITE_BIT;
+-		
+-		if(flags & DiscardBuffer) {
+-			glflags |= GL_MAP_INVALIDATE_BUFFER_BIT;
+-		}
+-		if(flags & DiscardRange) {
+-			glflags |= GL_MAP_INVALIDATE_RANGE_BIT;
+-		}
+-		if(flags & NoOverwrite) {
+-			glflags |= GL_MAP_UNSYNCHRONIZED_BIT;
+-		}
+-		
+-		size_t obytes = offset * sizeof(Vertex);
+-		size_t nbytes = std::min(count, capacity() - offset) * sizeof(Vertex);
+-		
+-		void * buf = glMapBufferRange(GL_ARRAY_BUFFER, obytes, nbytes, glflags);
+-		if(!buf) {
+-			LogError << "Could not map vertex buffer!";
+-		}
+-		
+-		return reinterpret_cast<Vertex *>(buf);
+-	}
+-	
+-protected:
+-	
+-	using Base::initialize;
+-	
+-	using Base::m_buffer;
+-	using Base::m_initialized;
+-	
+-};
+-
+-#ifdef GL_ARB_buffer_storage
+-
+-template <class Vertex>
+-class BaseGLPersistentVertexBuffer : public BaseGLVertexBuffer<Vertex> {
+-	
+-	typedef BaseGLVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	using Base::capacity;
+-	
+-	BaseGLPersistentVertexBuffer(const BaseGLPersistentVertexBuffer &) = delete;
+-	BaseGLPersistentVertexBuffer & operator=(const BaseGLPersistentVertexBuffer &) = delete;
+-	
+-	BaseGLPersistentVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage,
+-	                             size_t multiplier = 1)
+-		: Base(renderer, size, usage)
+-		, m_multiplier(multiplier)
+-		, m_mapping(nullptr)
+-	{
+-		
+-		bindBuffer(m_buffer);
+-		m_mapping = create();
+-		
+-	}
+-	
+-protected:
+-	
+-	size_t size() const { return capacity() * sizeof(Vertex) * m_multiplier; }
+-	
+-	Vertex * map(GLbitfield flags) const {
+-		flags |= GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
+-		return reinterpret_cast<Vertex *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, size(), flags));
+-	}
+-	
+-	Vertex * create() const {
+-		
+-		arx_assert(m_usage != Renderer::Static);
+-		GLbitfield flags = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
+-		if(m_usage == Renderer::Stream) {
+-			flags |= GL_CLIENT_STORAGE_BIT;
+-		}
+-		glBufferStorage(GL_ARRAY_BUFFER, size(), nullptr, flags);
+-		
+-		return map(GL_MAP_UNSYNCHRONIZED_BIT);
+-	}
+-	
+-	virtual void discardBuffer() = 0;
+-	
+-	void syncPersistent(BufferFlags flags) {
+-		
+-		if(flags & DiscardBuffer) {
+-			discardBuffer();
+-		} else if(!(flags & NoOverwrite)) {
+-			LogWarning << "Blocking buffer upload, use DiscardBuffer or NoOverwrite!";
+-			glFinish();
+-		}
+-		
+-	}
+-	
+-public:
+-	
+-	void setData(const Vertex * vertices, size_t count, size_t offset, BufferFlags flags) override {
+-		
+-		arx_assert(offset < capacity());
+-		arx_assert(offset + count <= capacity());
+-		
+-		syncPersistent(flags);
+-		
+-		if(count > 0) {
+-			std::memcpy(m_mapping + m_offset + offset, vertices, count * sizeof(Vertex));
+-		}
+-		
+-	}
+-	
+-	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
+-		ARX_UNUSED(count);
+-		
+-		arx_assert(offset < capacity());
+-		
+-		syncPersistent(flags);
+-		
+-		return m_mapping + m_offset + offset;
+-	}
+-	
+-	void unlock() override { }
+-	
+-	~BaseGLPersistentVertexBuffer() override {
+-		
+-		if(m_mapping) {
+-			bindBuffer(m_buffer);
+-			GLboolean ret = glUnmapBuffer(GL_ARRAY_BUFFER);
+-			if(ret == GL_FALSE) {
+-				LogWarning << "Persistently mapped vertex buffer invalidated";
+-			}
+-		}
+-		
+-	}
+-	
+-protected:
+-	
+-	using Base::m_buffer;
+-	using Base::m_offset;
+-	using Base::m_usage;
+-	
+-	size_t m_multiplier;
+-	
+-	Vertex * m_mapping;
+-	
+-};
+-
+-template <class Vertex>
+-class GLPersistentUnsynchronizedVertexBuffer final : public BaseGLPersistentVertexBuffer<Vertex> {
+-	
+-	typedef BaseGLPersistentVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	GLPersistentUnsynchronizedVertexBuffer(const GLPersistentUnsynchronizedVertexBuffer &) = delete;
+-	GLPersistentUnsynchronizedVertexBuffer & operator=(const GLPersistentUnsynchronizedVertexBuffer &) = delete;
+-	
+-	GLPersistentUnsynchronizedVertexBuffer(OpenGLRenderer * renderer, size_t size,
+-	                                       Renderer::BufferUsage usage)
+-		: Base(renderer, size, usage)
+-	{ }
+-	
+-	void discardBuffer() override {
+-		// Assume the GL already rendered far enough
+-	}
+-	
+-protected:
+-	
+-	using Base::map;
+-	
+-	using Base::m_buffer;
+-	using Base::m_mapping;
+-	
+-};
+-
+-template <class Vertex>
+-class GLPersistentOrphanVertexBuffer final : public BaseGLPersistentVertexBuffer<Vertex> {
+-	
+-	typedef BaseGLPersistentVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	GLPersistentOrphanVertexBuffer(const GLPersistentOrphanVertexBuffer &) = delete;
+-	GLPersistentOrphanVertexBuffer & operator=(const GLPersistentOrphanVertexBuffer &) = delete;
+-	
+-	GLPersistentOrphanVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
+-		: Base(renderer, size, usage)
+-	{ }
+-	
+-	void discardBuffer() override {
+-		
+-		bindBuffer(m_buffer);
+-		glUnmapBuffer(GL_ARRAY_BUFFER);
+-		m_mapping = map(GL_MAP_INVALIDATE_BUFFER_BIT);
+-		
+-	}
+-	
+-protected:
+-	
+-	using Base::map;
+-	
+-	using Base::m_buffer;
+-	using Base::m_mapping;
+-	
+-};
+-
+-template <class Vertex, size_t MaxFences>
+-class GLPersistentFenceVertexBuffer final : public BaseGLPersistentVertexBuffer<Vertex> {
+-	
+-	typedef BaseGLPersistentVertexBuffer<Vertex> Base;
+-	
+-public:
+-	
+-	using Base::capacity;
+-	
+-	GLPersistentFenceVertexBuffer(const GLPersistentFenceVertexBuffer &) = delete;
+-	GLPersistentFenceVertexBuffer & operator=(const GLPersistentFenceVertexBuffer &) = delete;
+-	
+-	GLPersistentFenceVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage,
+-	                              size_t fenceCount)
+-		: Base(renderer, size, usage, fenceCount)
+-		, m_position(0)
+-	{
+-		
+-		arx_assert(m_multiplier <= MaxFences);
+-		for(size_t i = 0; i < m_multiplier; i++) {
+-			m_fences[i] = 0;
+-		}
+-		
+-	}
+-	
+-	void discardBuffer() override {
+-		
+-		// Create a fence for the current buffer
+-		arx_assert(!m_fences[m_position]);
+-		m_fences[m_position] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+-		
+-		// Switch to the next buffer and wait for its fence
+-		m_position = (m_position + 1) % m_multiplier;
+-		if(m_fences[m_position]) {
+-			GLenum ret = GL_UNSIGNALED;
+-			while(ret != GL_ALREADY_SIGNALED && ret != GL_CONDITION_SATISFIED) {
+-				ret = glClientWaitSync(m_fences[m_position], GL_SYNC_FLUSH_COMMANDS_BIT, 1);
+-			}
+-			glDeleteSync(m_fences[m_position]);
+-			m_fences[m_position] = 0;
+-		}
+-		
+-		m_offset = m_position * capacity();
+-		
+-	}
+-	
+-	~GLPersistentFenceVertexBuffer() override {
+-		
+-		for(size_t i = 0; i < m_multiplier; i++) {
+-			if(m_fences[i]) {
+-				glDeleteSync(m_fences[i]);
+-			}
+-		}
+-		
+-	}
+-	
+-protected:
+-	
+-	using Base::m_offset;
+-	using Base::m_multiplier;
+-	
+-	size_t m_position;
+-	GLsync m_fences[MaxFences];
+-	
+-};
+-
+-#endif // GL_ARB_buffer_storage
+-
+-#endif // ARX_GRAPHICS_OPENGL_GLVERTEXBUFFER_H
++/*
++ * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
++ *
++ * This file is part of Arx Libertatis.
++ *
++ * Arx Libertatis is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * Arx Libertatis is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++#ifndef ARX_GRAPHICS_OPENGL_GLVERTEXBUFFER_H
++#define ARX_GRAPHICS_OPENGL_GLVERTEXBUFFER_H
++
++#include <algorithm>
++#include <cstring>
++#include <vector>
++#include <limits>
++
++#include "graphics/VertexBuffer.h"
++#include "graphics/Vertex.h"
++#include "graphics/Math.h"
++#include "graphics/opengl/OpenGLRenderer.h"
++#include "graphics/opengl/OpenGLUtil.h"
++
++#include "io/log/Logger.h"
++
++template <class Vertex>
++static void setVertexArray(OpenGLRenderer * renderer, const Vertex * vertices, const void * ref);
++
++// cached vertex array definitions
++enum GLArrayClientState {
++	GL_NoArray,
++	GL_TexturedVertex,
++	GL_SMY_VERTEX,
++	GL_SMY_VERTEX3
++};
++
++void bindBuffer(GLuint buffer);
++void unbindBuffer(GLuint buffer);
++void setVertexArrayTexCoord(int index, const void * coord, size_t stride);
++// Shader-pipeline generic attributes.
++void setVertexArrayAttribMode(bool attribs);
++void setVertexArrayLighting(const void * normal, int normalSize, const void * worldPos, size_t stride,
++                            const void * caster = nullptr);
++bool switchVertexArray(GLArrayClientState type, const void * ref, int texcount);
++void clearVertexArray(const void * ref);
++
++template <>
++inline void setVertexArray(OpenGLRenderer * renderer, const TexturedVertex * vertices, const void * ref) {
++	
++	ARX_UNUSED(vertices);
++
++	if(!switchVertexArray(GL_TexturedVertex, ref, 1)) {
++		return;
++	}
++	
++	if(renderer->useShaders()) {
++		glVertexAttribPointer(GLShaderPipeline::AttribPosition, 4, GL_FLOAT, GL_FALSE, sizeof(*vertices), &vertices->p);
++		glVertexAttribPointer(GLShaderPipeline::AttribColor, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(*vertices), &vertices->color);
++		setVertexArrayTexCoord(0, &vertices->uv, sizeof(*vertices));
++		setVertexArrayLighting(&vertices->normal, 4, &vertices->worldPos, sizeof(*vertices), &vertices->caster);
++		return;
++	}
++	
++	glVertexPointer(4, GL_FLOAT, sizeof(*vertices), &vertices->p);
++	
++	if(renderer->hasVertexFogCoordinate()) {
++		// Use clip.w == view.z as the fog depth to match other vertex types
++		// TODO remove GL_FOG_COORDINATE_* uses once vertices are provided in view-space coordinates
++		glEnableClientState(GL_FOG_COORDINATE_ARRAY);
++		glFogCoordPointer(GL_FLOAT, sizeof(*vertices), &vertices->w);
++	}
++	
++	glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(*vertices), &vertices->color);
++	
++	setVertexArrayTexCoord(0, &vertices->uv, sizeof(*vertices));
++}
++
++template <>
++inline void setVertexArray(OpenGLRenderer * renderer, const SMY_VERTEX * vertices, const void * ref) {
++	
++	if(!switchVertexArray(GL_SMY_VERTEX, ref, 1)) {
++		return;
++	}
++	
++	if(renderer->useShaders()) {
++		glVertexAttribPointer(GLShaderPipeline::AttribPosition, 3, GL_FLOAT, GL_FALSE, sizeof(*vertices), &vertices->p.x);
++		glVertexAttribPointer(GLShaderPipeline::AttribColor, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(*vertices), &vertices->color);
++		setVertexArrayTexCoord(0, &vertices->uv, sizeof(*vertices));
++		setVertexArrayLighting(&vertices->normal, 3, nullptr, sizeof(*vertices));
++		return;
++	}
++	
++	if(renderer->useShaders()) {
++		glVertexAttribPointer(GLShaderPipeline::AttribPosition, 3, GL_FLOAT, GL_FALSE, sizeof(*vertices), &vertices->p.x);
++		glVertexAttribPointer(GLShaderPipeline::AttribColor, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(*vertices), &vertices->color);
++		setVertexArrayTexCoord(0, &vertices->uv[0], sizeof(*vertices));
++		setVertexArrayTexCoord(1, &vertices->uv[1], sizeof(*vertices));
++		setVertexArrayTexCoord(2, &vertices->uv[2], sizeof(*vertices));
++		return;
++	}
++	
++	glVertexPointer(3, GL_FLOAT, sizeof(*vertices), &vertices->p.x);
++	
++	if(renderer->hasVertexFogCoordinate()) {
++		glDisableClientState(GL_FOG_COORDINATE_ARRAY);
++	}
++	
++	glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(*vertices), &vertices->color);
++	
++	setVertexArrayTexCoord(0, &vertices->uv, sizeof(*vertices));
++}
++
++template <>
++inline void setVertexArray(OpenGLRenderer * renderer, const SMY_VERTEX3 * vertices, const void * ref) {
++	
++	if(!switchVertexArray(GL_SMY_VERTEX3, ref, 3)) {
++		return;
++	}
++	
++	glVertexPointer(3, GL_FLOAT, sizeof(*vertices), &vertices->p.x);
++	
++	if(renderer->hasVertexFogCoordinate()) {
++		glDisableClientState(GL_FOG_COORDINATE_ARRAY);
++	};
++	
++	glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(*vertices), &vertices->color);
++	
++	setVertexArrayTexCoord(0, &vertices->uv[0], sizeof(*vertices));
++	setVertexArrayTexCoord(1, &vertices->uv[1], sizeof(*vertices));
++	setVertexArrayTexCoord(2, &vertices->uv[2], sizeof(*vertices));
++}
++
++extern const GLenum arxToGlPrimitiveType[];
++
++extern std::vector<GLushort> glShortIndexBuffer;
++extern std::vector<GLuint> glIntIndexBuffer;
++
++template <class Vertex>
++class BaseGLVertexBuffer : public VertexBuffer<Vertex> {
++	
++	typedef VertexBuffer<Vertex> Base;
++	
++public:
++	
++	using Base::capacity;
++	
++	BaseGLVertexBuffer(const BaseGLVertexBuffer &) = delete;
++	BaseGLVertexBuffer & operator=(const BaseGLVertexBuffer &) = delete;
++	
++	BaseGLVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
++		: Base(size)
++		, m_renderer(renderer)
++		, m_buffer(GL_NONE)
++		, m_offset(0)
++		, m_usage(usage)
++	{
++		glGenBuffers(1, &m_buffer);
++		arx_assert(m_buffer != GL_NONE);
++	}
++	
++	void draw(Renderer::Primitive primitive, size_t count, size_t offset) const override {
++		
++		arx_assert(offset < capacity());
++		arx_assert(offset + count <= capacity());
++		
++		m_renderer->beforeDraw<Vertex>();
++		
++		bindBuffer(m_buffer);
++		
++		setVertexArray<Vertex>(m_renderer, nullptr, this);
++		
++		m_renderer->drawViews([&]() {
++			glDrawArrays(arxToGlPrimitiveType[primitive], m_offset + offset, count);
++		});
++		
++	}
++	
++	void drawIndexed(Renderer::Primitive primitive, size_t count, size_t offset,
++	                 const unsigned short * indices, size_t nbindices) const override {
++		
++		arx_assert(offset < capacity());
++		arx_assert(offset + count <= capacity());
++		arx_assert(indices != nullptr);
++		
++		offset += m_offset;
++		
++		m_renderer->beforeDraw<Vertex>();
++		
++		bindBuffer(m_buffer);
++		
++		setVertexArray<Vertex>(m_renderer, nullptr, this);
++		
++		GLenum mode = arxToGlPrimitiveType[primitive];
++		GLenum type = GL_UNSIGNED_SHORT;
++		const void * data = indices;
++		
++		if(m_renderer->hasDrawElementsBaseVertex()) {
++			
++			m_renderer->drawViews([&]() {
++				if(m_renderer->hasDrawRangeElements()) {
++					#if !ARX_HAVE_GLEW
++					glDrawRangeElementsBaseVertex(mode, 0, count - 1, nbindices, type, data, offset);
++					#else
++					glDrawRangeElementsBaseVertex(mode, 0, count - 1, nbindices, type, const_cast<void *>(data), offset);
++					#endif
++				} else {
++					#if !ARX_HAVE_GLEW
++					glDrawElementsBaseVertex(mode, nbindices, type, data, offset);
++					#else
++					glDrawElementsBaseVertex(mode, nbindices, type, const_cast<void *>(data), offset);
++					#endif
++				}
++			});
++			
++		} else {
++			
++			if(offset != 0) {
++				if(offset + count - 1 <= std::numeric_limits<GLushort>::max()) {
++					glShortIndexBuffer.resize(std::max(glShortIndexBuffer.size(), nbindices));
++					for(size_t i = 0; i < nbindices; i++) {
++						glShortIndexBuffer[i] = GLushort(indices[i] + offset);
++					}
++					type = GL_UNSIGNED_SHORT;
++					data = glShortIndexBuffer.data();
++				} else {
++					glIntIndexBuffer.resize(std::max(glIntIndexBuffer.size(), nbindices));
++					for(size_t i = 0; i < nbindices; i++) {
++						glIntIndexBuffer[i] = GLuint(indices[i] + offset);
++					}
++					type = GL_UNSIGNED_INT;
++					data = glIntIndexBuffer.data();
++				}
++			}
++			
++			m_renderer->drawViews([&]() {
++				if(m_renderer->hasDrawRangeElements()) {
++					glDrawRangeElements(mode, offset, offset + count - 1, nbindices, type, data);
++				} else {
++					glDrawElements(mode, nbindices, type, data);
++				}
++			});
++			
++		}
++		
++	}
++	
++	~BaseGLVertexBuffer() override {
++		clearVertexArray(this);
++		unbindBuffer(m_buffer);
++		glDeleteBuffers(1, &m_buffer);
++	}
++	
++protected:
++	
++	OpenGLRenderer * m_renderer;
++	GLuint m_buffer;
++	size_t m_offset;
++	Renderer::BufferUsage m_usage;
++	
++};
++
++template <class Vertex>
++class GLVertexBuffer : public BaseGLVertexBuffer<Vertex> {
++	
++	typedef BaseGLVertexBuffer<Vertex> Base;
++	
++public:
++	
++	using Base::capacity;
++	
++	GLVertexBuffer(const GLVertexBuffer &) = delete;
++	GLVertexBuffer & operator=(const GLVertexBuffer &) = delete;
++	
++	GLVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
++		: Base(renderer, size, usage)
++		, m_initialized(false)
++	{ }
++	
++	void setData(const Vertex * vertices, size_t count, size_t offset, BufferFlags flags) override {
++		
++		arx_assert(offset < capacity());
++		arx_assert(offset + count <= capacity());
++		
++		bindBuffer(m_buffer);
++		
++		if(offset == 0 && count == capacity()) {
++			initialize(vertices);
++			return;
++		}
++		
++		if(!m_initialized || (flags & DiscardBuffer)) {
++			// Orphan buffer to avoid waiting if the GL is still using the old contents
++			initialize();
++		}
++		
++		if(count != 0) {
++			size_t obytes = offset * sizeof(Vertex);
++			size_t nbytes = count * sizeof(Vertex);
++			glBufferSubData(GL_ARRAY_BUFFER, obytes, nbytes, vertices);
++		}
++		
++	}
++	
++protected:
++	
++	void initialize(const Vertex * data = nullptr) {
++		arx_assert(!m_initialized || m_usage != Renderer::Static);
++		arx_assert(data || m_usage != Renderer::Static);
++		#ifdef GL_ARB_buffer_storage
++		if(m_usage == Renderer::Static && m_renderer->hasBufferStorage()) {
++			glBufferStorage(GL_ARRAY_BUFFER, capacity() * sizeof(Vertex), data, 0);
++		}
++		else
++		#endif
++		{
++			GLenum usage = m_usage == Renderer::Static ? GL_STATIC_DRAW : GL_DYNAMIC_DRAW;
++			if(m_usage == Renderer::Stream && m_renderer->hasBufferUsageStream()) {
++				usage = GL_STREAM_DRAW;
++			}
++			glBufferData(GL_ARRAY_BUFFER, capacity() * sizeof(Vertex), data, usage);
++		}
++		m_initialized = true;
++	}
++	
++	using Base::m_renderer;
++	using Base::m_buffer;
++	using Base::m_usage;
++	bool m_initialized;
++	
++};
++
++template <class Vertex>
++class GLShadowVertexBuffer final : public GLVertexBuffer<Vertex> {
++	
++	typedef GLVertexBuffer<Vertex> Base;
++	
++public:
++	
++	using Base::capacity;
++	
++	GLShadowVertexBuffer(const GLShadowVertexBuffer &) = delete;
++	GLShadowVertexBuffer & operator=(const GLShadowVertexBuffer &) = delete;
++	
++	GLShadowVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
++		: Base(renderer, size, usage)
++		, m_lockedFlags(0)
++		, m_lockedOffset(0)
++		, m_lockedCount(0)
++	{ }
++	
++	void setData(const Vertex * vertices, size_t count, size_t offset, BufferFlags flags) override {
++		
++		if(m_usage == Renderer::Dynamic) {
++			m_shadow.resize(capacity());
++			std::memcpy(m_shadow.data() + offset, vertices, count * sizeof(Vertex));
++		}
++		
++		Base::setData(vertices, count, offset, flags);
++	}
++	
++	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
++		
++		m_shadow.resize(capacity());
++		
++		arx_assert(offset < capacity());
++		
++		m_lockedFlags = flags;
++		m_lockedOffset = offset;
++		m_lockedCount = std::min(count, capacity() - offset);
++		
++		return m_shadow.data() + offset;
++	}
++	
++	void unlock() override {
++		Base::setData(m_shadow.data() + m_lockedOffset, m_lockedCount, m_lockedOffset, m_lockedFlags);
++	}
++	
++protected:
++	
++	using Base::m_usage;
++	using Base::m_initialized;
++	
++	std::vector<Vertex> m_shadow;
++	BufferFlags m_lockedFlags;
++	size_t m_lockedOffset;
++	size_t m_lockedCount;
++	
++};
++
++template <class Vertex>
++class GLMapVertexBuffer : public GLVertexBuffer<Vertex> {
++	
++	typedef GLVertexBuffer<Vertex> Base;
++	
++public:
++	
++	using Base::capacity;
++	
++	GLMapVertexBuffer(const GLMapVertexBuffer &) = delete;
++	GLMapVertexBuffer & operator=(const GLMapVertexBuffer &) = delete;
++	
++	GLMapVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
++		: Base(renderer, size, usage)
++	{ }
++	
++	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
++		ARX_UNUSED(count);
++		
++		arx_assert(offset < capacity());
++		
++		bindBuffer(m_buffer);
++		
++		if(!m_initialized || (flags & DiscardBuffer)) {
++			// Orphan buffer to avoid waiting if the GL is still using the old contents
++			initialize();
++		}
++		
++		void * buf = glMapBuffer(GL_ARRAY_BUFFER, GL_WRITE_ONLY);
++		if(!buf) {
++			LogError << "Could not map vertex buffer!";
++		}
++		
++		return reinterpret_cast<Vertex *>(buf) + offset;
++	}
++	
++	void unlock() override {
++		
++		bindBuffer(m_buffer);
++		
++		GLboolean ret = glUnmapBuffer(GL_ARRAY_BUFFER);
++		if(ret == GL_FALSE) {
++			LogWarning << "Vertex buffer invalidated";
++		}
++		
++	}
++	
++protected:
++	
++	using Base::initialize;
++	
++	using Base::m_buffer;
++	using Base::m_initialized;
++	
++};
++
++template <class Vertex>
++class GLMapRangeVertexBuffer final : public GLMapVertexBuffer<Vertex> {
++	
++	typedef GLMapVertexBuffer<Vertex> Base;
++	
++public:
++	
++	using Base::capacity;
++	
++	GLMapRangeVertexBuffer(const GLMapRangeVertexBuffer &) = delete;
++	GLMapRangeVertexBuffer & operator=(const GLMapRangeVertexBuffer &) = delete;
++	
++	GLMapRangeVertexBuffer(OpenGLRenderer * renderer, size_t size,
++	                       Renderer::BufferUsage usage)
++		: Base(renderer, size, usage)
++	{ }
++	
++	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
++		
++		arx_assert(offset < capacity());
++		
++		bindBuffer(m_buffer);
++		
++		if(!m_initialized) {
++			initialize();
++		}
++		
++		GLbitfield glflags = GL_MAP_WRITE_BIT;
++		
++		if(flags & DiscardBuffer) {
++			glflags |= GL_MAP_INVALIDATE_BUFFER_BIT;
++		}
++		if(flags & DiscardRange) {
++			glflags |= GL_MAP_INVALIDATE_RANGE_BIT;
++		}
++		if(flags & NoOverwrite) {
++			glflags |= GL_MAP_UNSYNCHRONIZED_BIT;
++		}
++		
++		size_t obytes = offset * sizeof(Vertex);
++		size_t nbytes = std::min(count, capacity() - offset) * sizeof(Vertex);
++		
++		void * buf = glMapBufferRange(GL_ARRAY_BUFFER, obytes, nbytes, glflags);
++		if(!buf) {
++			LogError << "Could not map vertex buffer!";
++		}
++		
++		return reinterpret_cast<Vertex *>(buf);
++	}
++	
++protected:
++	
++	using Base::initialize;
++	
++	using Base::m_buffer;
++	using Base::m_initialized;
++	
++};
++
++#ifdef GL_ARB_buffer_storage
++
++template <class Vertex>
++class BaseGLPersistentVertexBuffer : public BaseGLVertexBuffer<Vertex> {
++	
++	typedef BaseGLVertexBuffer<Vertex> Base;
++	
++public:
++	
++	using Base::capacity;
++	
++	BaseGLPersistentVertexBuffer(const BaseGLPersistentVertexBuffer &) = delete;
++	BaseGLPersistentVertexBuffer & operator=(const BaseGLPersistentVertexBuffer &) = delete;
++	
++	BaseGLPersistentVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage,
++	                             size_t multiplier = 1)
++		: Base(renderer, size, usage)
++		, m_multiplier(multiplier)
++		, m_mapping(nullptr)
++	{
++		
++		bindBuffer(m_buffer);
++		m_mapping = create();
++		
++	}
++	
++protected:
++	
++	size_t size() const { return capacity() * sizeof(Vertex) * m_multiplier; }
++	
++	Vertex * map(GLbitfield flags) const {
++		flags |= GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
++		return reinterpret_cast<Vertex *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, size(), flags));
++	}
++	
++	Vertex * create() const {
++		
++		arx_assert(m_usage != Renderer::Static);
++		GLbitfield flags = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
++		if(m_usage == Renderer::Stream) {
++			flags |= GL_CLIENT_STORAGE_BIT;
++		}
++		glBufferStorage(GL_ARRAY_BUFFER, size(), nullptr, flags);
++		
++		return map(GL_MAP_UNSYNCHRONIZED_BIT);
++	}
++	
++	virtual void discardBuffer() = 0;
++	
++	void syncPersistent(BufferFlags flags) {
++		
++		if(flags & DiscardBuffer) {
++			discardBuffer();
++		} else if(!(flags & NoOverwrite)) {
++			LogWarning << "Blocking buffer upload, use DiscardBuffer or NoOverwrite!";
++			glFinish();
++		}
++		
++	}
++	
++public:
++	
++	void setData(const Vertex * vertices, size_t count, size_t offset, BufferFlags flags) override {
++		
++		arx_assert(offset < capacity());
++		arx_assert(offset + count <= capacity());
++		
++		syncPersistent(flags);
++		
++		if(count > 0) {
++			std::memcpy(m_mapping + m_offset + offset, vertices, count * sizeof(Vertex));
++		}
++		
++	}
++	
++	Vertex * lock(BufferFlags flags, size_t offset, size_t count) override {
++		ARX_UNUSED(count);
++		
++		arx_assert(offset < capacity());
++		
++		syncPersistent(flags);
++		
++		return m_mapping + m_offset + offset;
++	}
++	
++	void unlock() override { }
++	
++	~BaseGLPersistentVertexBuffer() override {
++		
++		if(m_mapping) {
++			bindBuffer(m_buffer);
++			GLboolean ret = glUnmapBuffer(GL_ARRAY_BUFFER);
++			if(ret == GL_FALSE) {
++				LogWarning << "Persistently mapped vertex buffer invalidated";
++			}
++		}
++		
++	}
++	
++protected:
++	
++	using Base::m_buffer;
++	using Base::m_offset;
++	using Base::m_usage;
++	
++	size_t m_multiplier;
++	
++	Vertex * m_mapping;
++	
++};
++
++template <class Vertex>
++class GLPersistentUnsynchronizedVertexBuffer final : public BaseGLPersistentVertexBuffer<Vertex> {
++	
++	typedef BaseGLPersistentVertexBuffer<Vertex> Base;
++	
++public:
++	
++	GLPersistentUnsynchronizedVertexBuffer(const GLPersistentUnsynchronizedVertexBuffer &) = delete;
++	GLPersistentUnsynchronizedVertexBuffer & operator=(const GLPersistentUnsynchronizedVertexBuffer &) = delete;
++	
++	GLPersistentUnsynchronizedVertexBuffer(OpenGLRenderer * renderer, size_t size,
++	                                       Renderer::BufferUsage usage)
++		: Base(renderer, size, usage)
++	{ }
++	
++	void discardBuffer() override {
++		// Assume the GL already rendered far enough
++	}
++	
++protected:
++	
++	using Base::map;
++	
++	using Base::m_buffer;
++	using Base::m_mapping;
++	
++};
++
++template <class Vertex>
++class GLPersistentOrphanVertexBuffer final : public BaseGLPersistentVertexBuffer<Vertex> {
++	
++	typedef BaseGLPersistentVertexBuffer<Vertex> Base;
++	
++public:
++	
++	GLPersistentOrphanVertexBuffer(const GLPersistentOrphanVertexBuffer &) = delete;
++	GLPersistentOrphanVertexBuffer & operator=(const GLPersistentOrphanVertexBuffer &) = delete;
++	
++	GLPersistentOrphanVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage)
++		: Base(renderer, size, usage)
++	{ }
++	
++	void discardBuffer() override {
++		
++		bindBuffer(m_buffer);
++		glUnmapBuffer(GL_ARRAY_BUFFER);
++		m_mapping = map(GL_MAP_INVALIDATE_BUFFER_BIT);
++		
++	}
++	
++protected:
++	
++	using Base::map;
++	
++	using Base::m_buffer;
++	using Base::m_mapping;
++	
++};
++
++template <class Vertex, size_t MaxFences>
++class GLPersistentFenceVertexBuffer final : public BaseGLPersistentVertexBuffer<Vertex> {
++	
++	typedef BaseGLPersistentVertexBuffer<Vertex> Base;
++	
++public:
++	
++	using Base::capacity;
++	
++	GLPersistentFenceVertexBuffer(const GLPersistentFenceVertexBuffer &) = delete;
++	GLPersistentFenceVertexBuffer & operator=(const GLPersistentFenceVertexBuffer &) = delete;
++	
++	GLPersistentFenceVertexBuffer(OpenGLRenderer * renderer, size_t size, Renderer::BufferUsage usage,
++	                              size_t fenceCount)
++		: Base(renderer, size, usage, fenceCount)
++		, m_position(0)
++	{
++		
++		arx_assert(m_multiplier <= MaxFences);
++		for(size_t i = 0; i < m_multiplier; i++) {
++			m_fences[i] = 0;
++		}
++		
++	}
++	
++	void discardBuffer() override {
++		
++		// Create a fence for the current buffer
++		arx_assert(!m_fences[m_position]);
++		m_fences[m_position] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
++		
++		// Switch to the next buffer and wait for its fence
++		m_position = (m_position + 1) % m_multiplier;
++		if(m_fences[m_position]) {
++			GLenum ret = GL_UNSIGNALED;
++			while(ret != GL_ALREADY_SIGNALED && ret != GL_CONDITION_SATISFIED) {
++				ret = glClientWaitSync(m_fences[m_position], GL_SYNC_FLUSH_COMMANDS_BIT, 1);
++			}
++			glDeleteSync(m_fences[m_position]);
++			m_fences[m_position] = 0;
++		}
++		
++		m_offset = m_position * capacity();
++		
++	}
++	
++	~GLPersistentFenceVertexBuffer() override {
++		
++		for(size_t i = 0; i < m_multiplier; i++) {
++			if(m_fences[i]) {
++				glDeleteSync(m_fences[i]);
++			}
++		}
++		
++	}
++	
++protected:
++	
++	using Base::m_offset;
++	using Base::m_multiplier;
++	
++	size_t m_position;
++	GLsync m_fences[MaxFences];
++	
++};
++
++#endif // GL_ARB_buffer_storage
++
++#endif // ARX_GRAPHICS_OPENGL_GLVERTEXBUFFER_H
+diff --git a/src/graphics/opengl/GLVertexBuffer.cpp b/src/graphics/opengl/GLVertexBuffer.cpp
+index 0000000..0000000 100644
+--- a/src/graphics/opengl/GLVertexBuffer.cpp
++++ b/src/graphics/opengl/GLVertexBuffer.cpp
+@@ -1,78 +1,145 @@
+-/*
+- * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
+- *
+- * This file is part of Arx Libertatis.
+- *
+- * Arx Libertatis is free software: you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License as published by
+- * the Free Software Foundation, either version 3 of the License, or
+- * (at your option) any later version.
+- *
+- * Arx Libertatis is distributed in the hope that it will be useful,
+- * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
+- *
+- * You should have received a copy of the GNU General Public License
+- * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
+- */
+-
+-#include "graphics/opengl/GLVertexBuffer.h"
+-
+-static GLArrayClientState glArrayClientState = GL_NoArray;
+-static const void * glArrayClientStateRef = nullptr;
+-static int glArrayClientStateTexCount = 1;
+-static GLuint glBoundBuffer = GL_NONE;
+-
+-std::vector<GLushort> glShortIndexBuffer;
+-std::vector<GLuint> glIntIndexBuffer;
+-
+-void setVertexArrayTexCoord(int index, const void * coord, size_t stride) {
+-	
+-	glClientActiveTexture(GL_TEXTURE0 + index);
+-	if(index > 0) {
+-		glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+-	}
+-	glTexCoordPointer(2, GL_FLOAT, stride, coord);
+-	
+-}
+-
+-bool switchVertexArray(GLArrayClientState type, const void * ref, int texcount) {
+-
+-	if(glArrayClientState == type && glArrayClientStateRef == ref) {
+-		return false;
+-	}
+-
+-	if(glArrayClientState != type) {
+-		arx_assert(texcount >= 1);
+-		for(int i = texcount; i < glArrayClientStateTexCount; i++) {
+-			glClientActiveTexture(GL_TEXTURE0 + i);
+-			glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+-		}
+-		glArrayClientStateTexCount = texcount;
+-	}
+-
+-	glArrayClientState = type;
+-	glArrayClientStateRef = ref;
+-
+-	return true;
+-}
+-
+-void clearVertexArray(const void * ref) {
+-	if(glArrayClientStateRef == ref) {
+-		glArrayClientStateRef = nullptr;
+-	}
+-}
+-
+-void bindBuffer(GLuint buffer) {
+-	if(buffer != glBoundBuffer) {
+-		glBoundBuffer = buffer;
+-		glBindBuffer(GL_ARRAY_BUFFER, glBoundBuffer);
+-	}
+-}
+-
+-void unbindBuffer(GLuint buffer) {
+-	if(buffer == glBoundBuffer) {
+-		bindBuffer(GL_NONE);
+-	}
+-}
++/*
++ * Copyright 2011-2022 Arx Libertatis Team (see the AUTHORS file)
++ *
++ * This file is part of Arx Libertatis.
++ *
++ * Arx Libertatis is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * Arx Libertatis is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with Arx Libertatis.  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++#include "graphics/opengl/GLVertexBuffer.h"
++
++static GLArrayClientState glArrayClientState = GL_NoArray;
++static const void * glArrayClientStateRef = nullptr;
++static int glArrayClientStateTexCount = 1;
++static GLuint glBoundBuffer = GL_NONE;
++static bool glArrayAttribMode = false;
++
++std::vector<GLushort> glShortIndexBuffer;
++std::vector<GLuint> glIntIndexBuffer;
++
++void setVertexArrayAttribMode(bool attribs) {
++	glArrayAttribMode = attribs;
++}
++
++void setVertexArrayLighting(const void * normal, int normalSize, const void * worldPos, size_t stride,
++                            const void * caster) {
++	
++	static bool normalEnabled = false;
++	static bool worldPosEnabled = false;
++	static bool casterEnabled = false;
++	
++	if(!glArrayAttribMode) {
++		return;
++	}
++	
++	if(normal) {
++		if(!normalEnabled) {
++			glEnableVertexAttribArray(GLShaderPipeline::AttribNormal);
++			normalEnabled = true;
++		}
++		glVertexAttribPointer(GLShaderPipeline::AttribNormal, normalSize, GL_FLOAT, GL_FALSE, GLsizei(stride), normal);
++	} else if(normalEnabled) {
++		glDisableVertexAttribArray(GLShaderPipeline::AttribNormal);
++		normalEnabled = false;
++	}
++	
++	if(worldPos) {
++		if(!worldPosEnabled) {
++			glEnableVertexAttribArray(GLShaderPipeline::AttribWorldPos);
++			worldPosEnabled = true;
++		}
++		glVertexAttribPointer(GLShaderPipeline::AttribWorldPos, 3, GL_FLOAT, GL_FALSE, GLsizei(stride), worldPos);
++	} else if(worldPosEnabled) {
++		glDisableVertexAttribArray(GLShaderPipeline::AttribWorldPos);
++		worldPosEnabled = false;
++	}
++	
++	if(caster) {
++		if(!casterEnabled) {
++			glEnableVertexAttribArray(GLShaderPipeline::AttribCaster);
++			casterEnabled = true;
++		}
++		glVertexAttribPointer(GLShaderPipeline::AttribCaster, 1, GL_FLOAT, GL_FALSE, GLsizei(stride), caster);
++	} else if(casterEnabled) {
++		glDisableVertexAttribArray(GLShaderPipeline::AttribCaster);
++		casterEnabled = false;
++	}
++	
++}
++
++void setVertexArrayTexCoord(int index, const void * coord, size_t stride) {
++	
++	if(glArrayAttribMode) {
++		GLuint attrib = GLShaderPipeline::AttribTexCoord0 + GLuint(index);
++		if(index > 0) {
++			glEnableVertexAttribArray(attrib);
++		}
++		glVertexAttribPointer(attrib, 2, GL_FLOAT, GL_FALSE, GLsizei(stride), coord);
++		return;
++	}
++	
++	glClientActiveTexture(GL_TEXTURE0 + index);
++	if(index > 0) {
++		glEnableClientState(GL_TEXTURE_COORD_ARRAY);
++	}
++	glTexCoordPointer(2, GL_FLOAT, stride, coord);
++	
++}
++
++bool switchVertexArray(GLArrayClientState type, const void * ref, int texcount) {
++
++	if(glArrayClientState == type && glArrayClientStateRef == ref) {
++		return false;
++	}
++
++	if(glArrayClientState != type) {
++		arx_assert(texcount >= 1);
++		if(type == GL_SMY_VERTEX3 || type == GL_NoArray) {
++			setVertexArrayLighting(nullptr, 0, nullptr, 0);
++		}
++		for(int i = texcount; i < glArrayClientStateTexCount; i++) {
++			if(glArrayAttribMode) {
++				glDisableVertexAttribArray(GLShaderPipeline::AttribTexCoord0 + GLuint(i));
++				continue;
++			}
++			glClientActiveTexture(GL_TEXTURE0 + i);
++			glDisableClientState(GL_TEXTURE_COORD_ARRAY);
++		}
++		glArrayClientStateTexCount = texcount;
++	}
++
++	glArrayClientState = type;
++	glArrayClientStateRef = ref;
++
++	return true;
++}
++
++void clearVertexArray(const void * ref) {
++	if(glArrayClientStateRef == ref) {
++		glArrayClientStateRef = nullptr;
++	}
++}
++
++void bindBuffer(GLuint buffer) {
++	if(buffer != glBoundBuffer) {
++		glBoundBuffer = buffer;
++		glBindBuffer(GL_ARRAY_BUFFER, glBoundBuffer);
++	}
++}
++
++void unbindBuffer(GLuint buffer) {
++	if(buffer == glBoundBuffer) {
++		bindBuffer(GL_NONE);
++	}
++}
