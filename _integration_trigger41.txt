@@ -1,0 +1,1 @@
+Phase-two compile retry: qualify Debris Layers/BodyKind through physics::detail; move DrawDetachedObject to file scope; preserve breakable fragments until level unload; add exact UI/preset/system-count assertions. Current Windows job uses GCC13.2 MinGW and SDL2 2.30.9.
