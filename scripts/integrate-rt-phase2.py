@@ -181,6 +181,8 @@ if "volumetricLight = 1.f" not in s:
 if 'volumetricLight = "volumetric_light"' not in s:
     s = s.replace('\trayGroundFog = "ray_ground_fog",\n',
                   '\trayGroundFog = "ray_ground_fog",\n\tvolumetricLight = "volumetric_light",\n\tdarkness = "darkness",\n', 1)
+if 'volumetricLight = "volumetric_light"' not in s or 'darkness = "darkness"' not in s:
+    raise SystemExit("CONFIG_MOOD_KEY_MAPPING_MISSING")
 if "writer.writeKey(Key::volumetricLight" not in s:
     s = s.replace("\twriter.writeKey(Key::rayGroundFog, video.rayGroundFog);\n",
                   "\twriter.writeKey(Key::rayGroundFog, video.rayGroundFog);\n"
