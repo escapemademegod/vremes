@@ -168,6 +168,14 @@ ensure_after("src/physics/PhysicsWorld.cpp",
              "\tupdateCloths();\n",
              "\tupdateDebris();\n")
 
+# Adapt the ArxCoop recovery timer to b7's DurationType zero constructor.
+p = b7 / "src/physics/Ragdoll.cpp"
+s = p.read_text()
+s = s.replace("GameDuration::zero()", "GameDuration{}")
+p.write_text(s)
+if "GameDuration::zero()" in s:
+    raise SystemExit("RAGDOLL_DURATION_ZERO_ADAPTATION_FAILED")
+
 # --- Persistent Mood / volumetric light controls. ---
 p = b7 / "src/core/Config.h"
 s = p.read_text()
