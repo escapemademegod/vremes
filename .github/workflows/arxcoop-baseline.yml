@@ -1,13 +1,10 @@
-name: ArxCoop pinned Linux OpenGL baseline
-
+name: ArxCoop pinned Linux OpenGL baseline (no coop, no unity)
 on:
   push:
     branches:
-      - build/arxcoop-baseline
-
+      - build/arxcoop-baseline-no-coop
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -18,7 +15,6 @@ jobs:
         with:
           persist-credentials: false
           path: workflow-repo
-
       - name: Checkout exact ArxCoop source
         uses: actions/checkout@v4
         with:
@@ -26,16 +22,29 @@ jobs:
           ref: 7a2a7a46918518de2275fa56970b60362a08127a
           persist-credentials: false
           path: source
-
-      - name: Record source identity
+      - name: Record source identity and apply baseline-only CMake option
         shell: bash
         run: |
           set -euo pipefail
           cd source
           test "$(git rev-parse HEAD)" = "7a2a7a46918518de2275fa56970b60362a08127a"
           git rev-parse HEAD | tee ../source-commit.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("CMakeLists.txt")
+          s = p.read_text()
+          start = "set(COOP_SOURCES\n"
+          end = "\tsrc/coop/ThirdPerson.cpp\n)"
+          assert s.count(start) == 1, "COOP_SOURCES start marker mismatch"
+          assert s.count(end) == 1, "COOP_SOURCES end marker mismatch"
+          s = s.replace(start, 'option(BUILD_COOP "Build coop multiplayer sources" OFF)\nif(BUILD_COOP)\n' + start, 1)
+          s = s.replace(end, end + '\nelse()\n\tset(COOP_SOURCES)\nendif()', 1)
+          p.write_text(s)
+          print("CMAKE_PATCH=PASS")
+          print("BUILD_COOP_DEFAULT=OFF")
+          PY
+          git diff -- CMakeLists.txt | tee ../cmake-baseline.patch
           git status --short
-
       - name: Install Linux OpenGL build dependencies
         shell: bash
         run: |
@@ -50,15 +59,17 @@ jobs:
             libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxinerama-dev libxkbcommon-dev libwayland-dev \
             libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev
-
-      - name: CMake configure ArxCoop baseline
+      - name: CMake configure ArxCoop without coop and unity
         id: configure
         shell: bash
         run: |
           set -uo pipefail
           cmake -S source -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCONTINUOUS_INTEGRATION=1 \
+            -DCONTINUOUS_INTEGRATION=OFF \
+            -DUNITY_BUILD=OFF \
+            -DBUILD_COOP=OFF \
+            -DWERROR=OFF \
             -DICON_TYPE=none \
             -DBUILD_TESTS=OFF \
             -DBUILD_PROFILER=OFF \
@@ -68,10 +79,25 @@ jobs:
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
           echo "CONFIGURE_EXIT_CODE=$rc"
           exit "$rc"
-
+      - name: Verify generated build excludes coop and unity
+        if: ${ steps.configure.outputs.exit_code == '0' }
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -E '^(UNITY_BUILD|BUILD_COOP):BOOL=' build/CMakeCache.txt
+          if grep -R -E 'src/coop/(Puppets|SpellBar|Spray)\.cpp' build/build.ninja; then
+            echo "ERROR: coop source present in build graph"
+            exit 1
+          fi
+          if grep -E 'UNITY_BUILD:BOOL=ON|BUILD_COOP:BOOL=ON' build/CMakeCache.txt; then
+            echo "ERROR: unity or coop enabled"
+            exit 1
+          fi
+          echo "COOP_EXCLUDED_FROM_BUILD_GRAPH=PASS"
+          echo "UNITY_BUILD=OFF"
       - name: Ninja build ArxCoop baseline
         id: build
-        if: ${{ steps.configure.outputs.exit_code == '0' }}
+        if: ${ steps.configure.outputs.exit_code == '0' }
         shell: bash
         run: |
           set -uo pipefail
@@ -86,20 +112,20 @@ jobs:
               echo "Build succeeded but no game executable was found"
               exit 1
             fi
-            cp "$binary" artifacts/arxcoop
-            stat artifacts/arxcoop
-            file artifacts/arxcoop
-            sha256sum artifacts/arxcoop
+            cp "$binary" artifacts/arxcoop-no-coop
+            stat artifacts/arxcoop-no-coop
+            file artifacts/arxcoop-no-coop
+            sha256sum artifacts/arxcoop-no-coop
           fi
           exit "$rc"
-
-      - name: Upload logs and executable
+      - name: Upload logs, patch and executable
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: arxcoop-baseline-${{ github.run_id }}
+          name: arxcoop-no-coop-${ github.run_id }
           path: |
             source-commit.txt
+            cmake-baseline.patch
             configure.log
             build.log
             artifacts/
