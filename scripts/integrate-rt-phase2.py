@@ -51,8 +51,9 @@ s = p.read_text()
 s = s.replace('#include "physics/Debris.h"\n', '#include "physics/Debris.h"\n\n#include "Configure.h"\n', 1)
 s = s.replace('#include "physics/PhysicsInternal.h"', '#include "physics/JoltWorld.h"\n#include "physics/PhysicsWorld.h"', 1)
 s = s.replace("LayerMoving", "Layers::Moving")
+s = s.replace("Layers::Moving", "detail::Layers::Moving")
 s = s.replace("makeUserData(KindDebris, io.index().handleData())", "bodyUserData(BodyKind::Debris, io.index())")
-s = s.replace("bodyUserData(BodyKind::Debris, io.index())", "detail::bodyUserData(BodyKind::Debris, io.index())")
+s = s.replace("bodyUserData(BodyKind::Debris, io.index())", "detail::bodyUserData(detail::BodyKind::Debris, io.index())")
 s = re.sub(r"(?<![\w:])toJolt\(", "detail::toJolt(", s)
 s = re.sub(r"(?<![\w:])fromJolt\(", "detail::fromJolt(", s)
 # Adapt the ArxCoop PhysicsInternal API to b7's one existing Jolt world.
@@ -159,10 +160,14 @@ void DrawDetachedObject(EERIE_3DOBJ * eobj, const Vec3f & pos) {
 }
 
 """
-if "void DrawDetachedObject(" not in (b7 / "src/animation/AnimationRender.cpp").read_text():
-    ensure_after("src/animation/AnimationRender.cpp",
-                 "void EERIEDrawAnimQuatRender(EERIE_3DOBJ * eobj, const Vec3f & pos, Entity * io, float invisibility) {\n",
-                 draw_fn)
+p = b7 / "src/animation/AnimationRender.cpp"
+s = p.read_text()
+if "void DrawDetachedObject(" not in s:
+    anchor = "void EERIEDrawAnimQuatRender(EERIE_3DOBJ * eobj, const Vec3f & pos, Entity * io, float invisibility) {\\n"
+    if s.count(anchor) != 1:
+        raise SystemExit("ANIMATION_RENDER_DRAW_ANCHOR")
+    s = s.replace(anchor, draw_fn + anchor, 1)
+    p.write_text(s)
 ensure_after("src/animation/AnimationRender.h",
              "void EERIEDrawAnimQuatUpdate(EERIE_3DOBJ * eobj,\n",
              "")
