@@ -1,0 +1,1 @@
+Retry after GL texture and config compatibility patches.
