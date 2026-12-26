@@ -1453,6 +1453,7 @@ jobs:
               done
             done
             sha256sum cache-state/windows/arx.exe cache-state/windows/*.dll 2>/dev/null | tee windows-binary.sha256
+            stat -c '%s' cache-state/windows/arx.exe | tee windows-binary-size.txt
           fi
           exit 0
 
@@ -1486,7 +1487,7 @@ jobs:
           cp -f windows-sdl2-configure.log windows-sdl2-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-configure.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-build.log cache-state/windows/ 2>/dev/null || :
-          cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 cache-state/windows/ 2>/dev/null || :
+          cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 windows-binary-size.txt cache-state/windows/ 2>/dev/null || :
           cp -f windows-configure.exit windows-build.exit cache-state/windows/ 2>/dev/null || :
           printf '%s\n' "$WINLIBS_VERSION" > cache-state/windows/gcc-version.txt
           printf '%s\n' "$WINLIBS_ARCHIVE_SHA256" > cache-state/windows/toolchain.sha256
@@ -1580,6 +1581,7 @@ jobs:
             windows-runtime.log
             windows-binary-type.log
             windows-binary.sha256
+            windows-binary-size.txt
             cache-state/windows/
           if-no-files-found: warn
           retention-days: 30
