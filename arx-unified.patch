@@ -36519,12 +36519,12 @@ index 0000000..0000000 100644
 +	src/graphics/opengl/GLRayScene.cpp
  	src/graphics/opengl/GLVertexBuffer.cpp
  	src/graphics/opengl/OpenGLRenderer.cpp
-@@ -1212,4 +1222,4 @@
+@@ -1212,4 +1220,4 @@
  	src/physics/Physics.cpp
  	src/physics/PhysicsWorld.cpp
  	src/physics/Ragdoll.cpp
  )
-@@ -1268,5 +1279,6 @@
+@@ -1268,5 +1276,6 @@
  	src/scene/Object.cpp
  	src/scene/Rooms.cpp
  	src/scene/Scene.cpp
