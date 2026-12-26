@@ -2,14 +2,15 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 0000000..0000000 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1066,5 +1066,6 @@
+@@ -1066,5 +1066,7 @@
  	src/graphics/texture/PackedTexture.cpp
  	src/graphics/texture/Texture.cpp
  	src/graphics/texture/TextureMaterial.cpp
 +	src/graphics/texture/NormalMap.cpp
  	src/graphics/texture/TextureStage.cpp
++	src/graphics/effects/WaterRipples.cpp
  )
-@@ -1072,8 +1073,15 @@
+@@ -1072,8 +1074,16 @@
  set(GRAPHICS_OPENGL_SOURCES
  	src/graphics/opengl/GLDebug.cpp
  	src/graphics/opengl/GLTexture.cpp
@@ -18,12 +19,13 @@ index 0000000..0000000 100644
 +	src/graphics/opengl/GLShadowMaps.cpp
 +	src/graphics/opengl/GLPostProcess.cpp
 +	src/graphics/opengl/GLWater.cpp
++	src/graphics/opengl/GLRipples.cpp
 +	src/graphics/opengl/GLLava.cpp
 +	src/graphics/opengl/GLReflect.cpp
 +	src/graphics/opengl/GLRayScene.cpp
  	src/graphics/opengl/GLVertexBuffer.cpp
  	src/graphics/opengl/OpenGLRenderer.cpp
-@@ -1268,5 +1276,6 @@
+@@ -1268,5 +1278,6 @@
  	src/scene/Object.cpp
  	src/scene/Rooms.cpp
  	src/scene/Scene.cpp
