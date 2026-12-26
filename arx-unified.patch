@@ -36631,3 +36631,12 @@ index 0000000..0000000 100644
 +	[[nodiscard]] virtual bool hasRayTracing() const { return false; }
  
  	//! A point light that casts dynamic shadows, with the same falloff as a \ref PixelLight
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0000000..0000000 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@
+ 	src/physics/PhysicsWorld.cpp
+ 	src/physics/Ragdoll.cpp
+-	src/physics/Cloth.cpp
+ )
