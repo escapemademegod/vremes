@@ -138,16 +138,16 @@ jobs:
           p = Path("CMakeLists.txt")
           s = p.read_text()
           import re
-          needle = "\\tsrc/graphics/d3d11/D3D11RayTracer.cpp\\n"
+          needle = "\tsrc/graphics/d3d11/D3D11RayTracer.cpp\n"
           n1 = s.count(needle)
           s = s.replace(needle, "")
           start = s.find("# Ray tracing needs newer Direct3D 12 headers than MinGW ships")
           n2 = 0
           if start >= 0:
-              end = s.find("\\nendif()", start)
+              end = s.find("\nendif()", start)
               if end < 0:
                   raise SystemExit("DIRECTX_RT_BLOCK_UNTERMINATED")
-              s = s[:start] + s[end + len("\\nendif()"):]
+              s = s[:start] + s[end + len("\nendif()"):]
               n2 = 1
           forbidden = ("D3D11RayTracer", "D3D11RayTracingShader", "D3D11RayVolumeShader", "raytracing.hlsl")
           leftovers = [x for x in forbidden if x in s]
@@ -166,7 +166,7 @@ jobs:
           for f in D3D11RayTracer.cpp D3D11RayTracer.h D3D11RayTracingShader.h D3D11RayVolumeShader.h raytracing.hlsl; do
             test ! -e "src/graphics/d3d11/$f" || { echo "D3D11_RT_FILE_REMAINS=$f"; exit 33; }
           done
-          if grep -nE 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\\.hlsl|DIRECTX_HEADERS_DIR' CMakeLists.txt; then
+          if grep -nE 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing[.]hlsl|DIRECTX_HEADERS_DIR' CMakeLists.txt; then
             echo "D3D11_RT_CMAKE_REFERENCE_REMAINS"
             exit 34
           fi
