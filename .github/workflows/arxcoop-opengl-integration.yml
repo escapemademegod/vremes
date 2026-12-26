@@ -6,7 +6,6 @@ on:
       - build/arxcoop-opengl-physics-integration
     paths:
       - '_integration_trigger*.txt'
-      - '.github/workflows/arxcoop-opengl-integration.yml'
   workflow_dispatch:
 
 permissions:
@@ -230,8 +229,8 @@ jobs:
           echo "BUILD_EXIT_CODE=$rc"
           if [ "$rc" -eq 0 ]; then
             mkdir -p artifacts
-            binary="$(find build -type f -executable \\( -name 'main' -o -name 'arx' -o -name 'ArxLibertatis' \\) -print -quit)"
-            test -n "$binary" || { echo "GAME_BINARY_NOT_FOUND"; exit 2; }
+            binary="build/arx"
+            test -x "$binary" || { echo "GAME_BINARY_NOT_FOUND: expected $binary"; find build -maxdepth 3 -type f -executable -print; exit 2; }
             cp "$binary" artifacts/
             file artifacts/*
             stat artifacts/*
