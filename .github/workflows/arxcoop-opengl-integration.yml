@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - build/arxcoop-opengl-physics-integration
+    paths:
+      - '_integration_trigger*.txt'
 
 permissions:
   contents: read
