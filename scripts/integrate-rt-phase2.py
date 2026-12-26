@@ -210,6 +210,12 @@ p.write_text(s)
 
 p = b7 / "src/graphics/opengl/GLPostProcess.cpp"
 s = p.read_text()
+if "m_uVolumeGroundFog(-1)" not in s:
+    s = s.replace("\t, m_uVolumeLightScale(-1)\n", "\t, m_uVolumeLightScale(-1)\n\t, m_uVolumeGroundFog(-1)\n", 1)
+p.write_text(s)
+
+p = b7 / "src/graphics/opengl/GLPostProcess.cpp"
+s = p.read_text()
 if "m_uVolumeGroundFog = glGetUniformLocation" not in s:
     s = s.replace("\tm_uVolumeLightScale = glGetUniformLocation(m_volumeProgram, \"u_lightScale\");\n",
                   "\tm_uVolumeLightScale = glGetUniformLocation(m_volumeProgram, \"u_lightScale\");\n"
@@ -397,8 +403,9 @@ public:
 		auto addRtSlider = [this](std::string_view label, float & value, SliderWidget *& member) {
 			auto slider = std::make_unique<SliderWidget>(sliderSize(), hFontMenu, label);
 			slider->setValue(std::clamp(int(value * 10.f + 0.5f), 0, 10));
-			slider->valueChanged = [this, &value](int pos) {
-				value = float(std::clamp(pos, 0, 10)) * 0.1f;
+			float * valuePtr = &value;
+			slider->valueChanged = [this, valuePtr](int pos) {
+				*valuePtr = float(std::clamp(pos, 0, 10)) * 0.1f;
 				if(m_preset) m_preset->setValue(5);
 				apply();
 			};
