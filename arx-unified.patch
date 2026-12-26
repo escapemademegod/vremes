@@ -36531,14 +36531,17 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 0000000..0000000 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@
+@@ -1066,5 +1066,7 @@
+ 	src/graphics/texture/PackedTexture.cpp
  	src/graphics/texture/Texture.cpp
  	src/graphics/texture/TextureMaterial.cpp
 +	src/graphics/texture/NormalMap.cpp
  	src/graphics/texture/TextureStage.cpp
 +	src/graphics/effects/WaterRipples.cpp
  )
-@@
+@@ -1072,7 +1072,15 @@
+ set(GRAPHICS_OPENGL_SOURCES
+ 	src/graphics/opengl/GLDebug.cpp
  	src/graphics/opengl/GLTexture.cpp
  	src/graphics/opengl/GLTextureStage.cpp
 +	src/graphics/opengl/GLShaderPipeline.cpp
@@ -36551,12 +36554,14 @@ index 0000000..0000000 100644
 +	src/graphics/opengl/GLRayScene.cpp
  	src/graphics/opengl/GLVertexBuffer.cpp
  	src/graphics/opengl/OpenGLRenderer.cpp
-@@
+@@ -1212,4 +1212,5 @@
+ 	src/physics/Physics.cpp
  	src/physics/PhysicsWorld.cpp
  	src/physics/Ragdoll.cpp
 +	src/physics/Cloth.cpp
  )
-@@
+@@ -1268,5 +1268,6 @@
+ 	src/scene/Object.cpp
  	src/scene/Rooms.cpp
  	src/scene/Scene.cpp
 +	src/scene/RayScene.cpp
