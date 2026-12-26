@@ -236,6 +236,7 @@ jobs:
                         '#include "physics/Cloth.h"\n\n#include "Configure.h"')
           s = s.replace('#include "physics/PhysicsInternal.h"',
                         '#include "physics/JoltWorld.h"\n#include "physics/PhysicsWorld.h"')
+          s = s.replace("#ifdef ARX_HAVE_JOLT", "#if ARX_HAVE_JOLT")
           s = s.replace("namespace physics {\n\nnamespace {",
                         "namespace physics {\n\nusing namespace detail;\n\nnamespace {", 1)
           s = s.replace("LayerMoving", "Layers::Moving")
