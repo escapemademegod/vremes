@@ -36636,10 +36636,7 @@ diff --git a/src/graphics/opengl/OpenGLRenderer.h b/src/graphics/opengl/OpenGLRe
 index 0000000..0000000 100644
 --- a/src/graphics/opengl/OpenGLRenderer.h
 +++ b/src/graphics/opengl/OpenGLRenderer.h
-@@ -94,3 +94,4 @@
- 	GLTextureStage * GetTextureStage(size_t textureStage) {
- 		return reinterpret_cast<GLTextureStage *>(Renderer::GetTextureStage(textureStage));
- 	}
+@@ -96,0 +97,1 @@
 +	void forgetTextureBindings();
 diff --git a/src/graphics/opengl/OpenGLRenderer.cpp b/src/graphics/opengl/OpenGLRenderer.cpp
 index 0000000..0000000 100644
@@ -36655,7 +36652,6 @@ diff --git a/src/core/Config.h b/src/core/Config.h
 index 0000000..0000000 100644
 --- a/src/core/Config.h
 +++ b/src/core/Config.h
-@@ -158,1 +158,3 @@
- 		bool pixelLighting;
+@@ -162,0 +166,2 @@
 +		float water = 1.f;
 +		bool waterRipples = true;
