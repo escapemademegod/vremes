@@ -981,6 +981,24 @@ jobs:
             libwayland-dev libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev \
             inkscape imagemagick optipng
 
+      - name: Build and install pinned Jolt Physics 5.5.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v5.5.0 https://github.com/jrouwe/JoltPhysics.git jolt-source
+          cmake -S jolt-source/Build -B jolt-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/jolt-install" \
+            -DINTERPROCEDURAL_OPTIMIZATION=OFF -DENABLE_ALL_WARNINGS=OFF \
+            -DTARGET_HELLO_WORLD=OFF -DTARGET_UNIT_TESTS=OFF \
+            -DTARGET_PERFORMANCE_TEST=OFF -DTARGET_SAMPLES=OFF -DTARGET_VIEWER=OFF \
+            -DDEBUG_RENDERER_IN_DEBUG_AND_RELEASE=OFF -DPROFILER_IN_DEBUG_AND_RELEASE=OFF
+          cmake --build jolt-build --target install --parallel 2
+          find "$RUNNER_TEMP/jolt-install" -iname '*JoltConfig.cmake' -o -iname 'JoltConfig.cmake'
+          test -d "$RUNNER_TEMP/jolt-install/lib/cmake/Jolt" || find "$RUNNER_TEMP/jolt-install" -type d -path '*/cmake/Jolt' -print
+          echo "JOLT_VERSION=5.5.0"
+          echo "JOLT_INSTALL=$RUNNER_TEMP/jolt-install"
+
       - name: Configure b7 OpenGL only
         id: configure
         shell: bash
@@ -988,7 +1006,9 @@ jobs:
           set -uo pipefail
           cmake -S source-b7 -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DUSE_OPENGL=ON -DUSE_D3D11=OFF -DUSE_OPENXR=OFF -DUSE_DLSS=OFF \
+            -DUSE_OPENGL=ON -DUSE_D3D11=OFF -DUSE_OPENXR=OFF -DUSE_DLSS=OFF -DUSE_LTO=OFF \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/jolt-install" \
+            -DJolt_DIR="$RUNNER_TEMP/jolt-install/lib/cmake/Jolt" \
             2>&1 | tee configure.log
           rc=${PIPESTATUS[0]}
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
@@ -1045,6 +1065,7 @@ jobs:
           [ -f integration.log ] && cp integration.log cache-payload/integration.log || :
           cp patch-main/arx-unified.patch cache-payload/patches/
           cp patch-repo/arxcoop-rt-code.patch patch-repo/arxcoop-rt-shaders.patch patch-repo/arxcoop-rt-smaa.patch patch-repo/arxcoop-rt-adaptation.patch patch-repo/arxcoop-openglrenderer.patch cache-payload/patches/
+          cp patch-repo/scripts/integrate-rt-phase2.py cache-payload/patches/
           [ -f configure.log ] && tail -n 250 configure.log > cache-payload/logs/configure.tail.log || : > cache-payload/logs/configure.tail.log
           [ -f build.log ] && tail -n 350 build.log > cache-payload/logs/build.tail.log || : > cache-payload/logs/build.tail.log
           [ -f integration-final.patch ] && cp integration-final.patch cache-payload/ || :
@@ -1052,6 +1073,8 @@ jobs:
           [ -f diff-stat.txt ] && cp diff-stat.txt cache-payload/ || :
           [ -f configure.log ] && cp configure.log cache-payload/configure.log || :
           [ -f build.log ] && cp build.log cache-payload/build.log || :
+          [ -f configure.exit ] && cp configure.exit cache-payload/configure.exit || :
+          [ -f build.exit ] && cp build.exit cache-payload/build.exit || :
           [ -d artifacts ] && cp -a artifacts cache-payload/ || :
           if [ -d source-b7 ]; then
             raw_size=$(du -sb source-b7 | awk '{print $1}')
