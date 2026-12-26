@@ -1,0 +1,300 @@
+Checking patch data/graph/shaders/post_blur.frag...
+Checking patch data/graph/shaders/post_extract.frag...
+Checking patch data/graph/shaders/post_final.frag...
+Checking patch data/graph/shaders/post_ssao.frag...
+Checking patch data/graph/shaders/post_trace.frag...
+Checking patch data/graph/shaders/post_trace_blur.frag...
+Checking patch data/graph/shaders/post_volume.frag...
+Checking patch data/graph/shaders/reflect.frag...
+Checking patch data/graph/shaders/reflect.vert...
+Checking patch data/graph/shaders/reflect_rt.frag...
+Checking patch data/graph/shaders/reflect_rt.vert...
+Checking patch data/graph/shaders/ripple_update.frag...
+Checking patch data/graph/shaders/rt_common.glsl...
+Checking patch data/graph/shaders/shadow.frag...
+Checking patch data/graph/shaders/shadow.vert...
+Checking patch data/graph/shaders/smaa.glsl...
+Checking patch data/graph/shaders/smaa_blend.frag...
+Checking patch data/graph/shaders/smaa_blend.vert...
+Checking patch data/graph/shaders/smaa_edge.frag...
+Checking patch data/graph/shaders/smaa_edge.vert...
+Checking patch data/graph/shaders/smaa_weight.frag...
+Checking patch data/graph/shaders/smaa_weight.vert...
+Checking patch data/graph/shaders/water.frag...
+Checking patch data/graph/shaders/water.vert...
+Applied patch data/graph/shaders/lava.frag cleanly.
+Applied patch data/graph/shaders/lava.vert cleanly.
+Applied patch data/graph/shaders/legacy.frag cleanly.
+Applied patch data/graph/shaders/legacy.vert cleanly.
+Applied patch data/graph/shaders/post.vert cleanly.
+Applied patch data/graph/shaders/post_blur.frag cleanly.
+Applied patch data/graph/shaders/post_extract.frag cleanly.
+Applied patch data/graph/shaders/post_final.frag cleanly.
+Applied patch data/graph/shaders/post_ssao.frag cleanly.
+Applied patch data/graph/shaders/post_trace.frag cleanly.
+Applied patch data/graph/shaders/post_trace_blur.frag cleanly.
+Applied patch data/graph/shaders/post_volume.frag cleanly.
+Applied patch data/graph/shaders/reflect.frag cleanly.
+Applied patch data/graph/shaders/reflect.vert cleanly.
+Applied patch data/graph/shaders/reflect_rt.frag cleanly.
+Applied patch data/graph/shaders/reflect_rt.vert cleanly.
+Applied patch data/graph/shaders/ripple_update.frag cleanly.
+Applied patch data/graph/shaders/rt_common.glsl cleanly.
+Applied patch data/graph/shaders/shadow.frag cleanly.
+Applied patch data/graph/shaders/shadow.vert cleanly.
+Applied patch data/graph/shaders/smaa.glsl cleanly.
+Applied patch data/graph/shaders/smaa_blend.frag cleanly.
+Applied patch data/graph/shaders/smaa_blend.vert cleanly.
+Applied patch data/graph/shaders/smaa_edge.frag cleanly.
+Applied patch data/graph/shaders/smaa_edge.vert cleanly.
+Applied patch data/graph/shaders/smaa_weight.frag cleanly.
+Applied patch data/graph/shaders/smaa_weight.vert cleanly.
+Applied patch data/graph/shaders/water.frag cleanly.
+Applied patch data/graph/shaders/water.vert cleanly.
+Checking patch src/graphics/opengl/smaa/AreaTex.h...
+Checking patch src/graphics/opengl/smaa/SearchTex.h...
+Applied patch src/graphics/opengl/smaa/AreaTex.h cleanly.
+Applied patch src/graphics/opengl/smaa/SearchTex.h cleanly.
+Checking patch CMakeLists.txt...
+Hunk #3 succeeded at 1279 (offset 1 line).
+Checking patch src/graphics/Renderer.h...
+Hunk #3 succeeded at 550 (offset 19 lines).
+Checking patch src/graphics/opengl/GLTextureStage.h...
+Applied patch CMakeLists.txt cleanly.
+Applied patch src/graphics/Renderer.h cleanly.
+Applied patch src/graphics/opengl/GLTextureStage.h cleanly.
+Skipped patch 'src/core/Config.h'.
+Checking patch src/graphics/opengl/OpenGLRenderer.h...
+Checking patch src/graphics/opengl/OpenGLRenderer.cpp...
+Checking patch src/graphics/Vertex.h...
+Checking patch src/graphics/opengl/GLVertexBuffer.h...
+Checking patch src/graphics/opengl/GLVertexBuffer.cpp...
+Applied patch src/graphics/opengl/OpenGLRenderer.h cleanly.
+Applied patch src/graphics/opengl/OpenGLRenderer.cpp cleanly.
+Applied patch src/graphics/Vertex.h cleanly.
+Applied patch src/graphics/opengl/GLVertexBuffer.h cleanly.
+Applied patch src/graphics/opengl/GLVertexBuffer.cpp cleanly.
+CONFIG_RT_FIELDS_MERGED=PASS
+D3D11_RT_CMAKE_REMOVAL=PASS source_entries_removed=1 directx_rt_blocks_removed=1
+CLOTH_COPY_ADAPT_HOOKS=PASS
+CLOTH_PHYSICS_SYSTEM=physics::detail::system (existing b7 world only)
+CLOTH_INTEGRATION=APPLIED
+RAGDOLL_DEATHBLOW_KNOCKDOWN_RECOVERY_SAVE_RESTORE=APPLIED
+RAGDOLL_COOP_MIRRORING=EXCLUDED
+INTEGRATION_PATCH_EXIT_CODE=0
+ CMakeLists.txt                                     |    21 +-
+ arx-unified.patch                                  |  9138 +++++++++++
+ .../xtext_default_001_arxlibertatis.ini            |    35 +
+ .../xtext_russian_001_arxlibertatis.ini            |   135 +-
+ data/graph/shaders/lava.frag                       |   109 +
+ data/graph/shaders/lava.vert                       |    33 +
+ data/graph/shaders/legacy.frag                     |   437 +
+ data/graph/shaders/legacy.vert                     |    56 +
+ data/graph/shaders/post.vert                       |    11 +
+ data/graph/shaders/post_blur.frag                  |    20 +
+ data/graph/shaders/post_extract.frag               |    16 +
+ data/graph/shaders/post_final.frag                 |   294 +
+ data/graph/shaders/post_ssao.frag                  |   105 +
+ data/graph/shaders/post_trace.frag                 |   242 +
+ data/graph/shaders/post_trace_blur.frag            |    48 +
+ data/graph/shaders/post_volume.frag                |   215 +
+ data/graph/shaders/reflect.frag                    |   178 +
+ data/graph/shaders/reflect.vert                    |    27 +
+ data/graph/shaders/reflect_rt.frag                 |   222 +
+ data/graph/shaders/reflect_rt.vert                 |    25 +
+ data/graph/shaders/ripple_update.frag              |    58 +
+ data/graph/shaders/rt_common.glsl                  |   199 +
+ data/graph/shaders/shadow.frag                     |    42 +
+ data/graph/shaders/shadow.vert                     |    25 +
+ data/graph/shaders/smaa.glsl                       |   723 +
+ data/graph/shaders/smaa_blend.frag                 |    13 +
+ data/graph/shaders/smaa_blend.vert                 |    11 +
+ data/graph/shaders/smaa_edge.frag                  |    11 +
+ data/graph/shaders/smaa_edge.vert                  |    12 +
+ data/graph/shaders/smaa_weight.frag                |    15 +
+ data/graph/shaders/smaa_weight.vert                |    12 +
+ data/graph/shaders/water.frag                      |   345 +
+ data/graph/shaders/water.vert                      |    28 +
+ src/animation/AnimationRender.cpp                  |    75 +-
+ src/core/ArxGame.cpp                               |    26 +
+ src/core/Config.cpp                                |    38 +
+ src/core/Config.h                                  |    24 +
+ src/game/Damage.cpp                                |    44 +
+ src/game/Equipment.cpp                             |     2 +
+ src/game/NPC.cpp                                   |     2 +
+ src/game/Player.cpp                                |   276 +-
+ src/game/Player.h                                  |     5 +
+ src/game/magic/Precast.cpp                         |    71 +-
+ src/game/magic/Precast.h                           |     3 +
+ src/game/magic/SpellRecognition.cpp                |     5 +-
+ src/game/npc/Dismemberment.cpp                     |     1 +
+ src/graphics/Renderer.h                            |    61 +
+ src/graphics/Vertex.h                              |     7 +-
+ src/graphics/d3d11/D3D11Renderer.cpp               |   214 +-
+ src/graphics/d3d11/D3D11Renderer.h                 |    26 +
+ src/graphics/d3d11/D3D11Shaders.h                  |     6 +-
+ src/graphics/data/Mesh.cpp                         |    41 +
+ src/graphics/effects/WaterRipples.cpp              |    76 +
+ src/graphics/effects/WaterRipples.h                |    54 +
+ src/graphics/font/Font.cpp                         |     4 +-
+ src/graphics/opengl/GLLava.cpp                     |   149 +
+ src/graphics/opengl/GLLava.h                       |    84 +
+ src/graphics/opengl/GLPostProcess.cpp              |  1001 ++
+ src/graphics/opengl/GLPostProcess.h                |   212 +
+ src/graphics/opengl/GLRayScene.cpp                 |   202 +
+ src/graphics/opengl/GLRayScene.h                   |    72 +
+ src/graphics/opengl/GLReflect.cpp                  |   207 +
+ src/graphics/opengl/GLReflect.h                    |   111 +
+ src/graphics/opengl/GLRipples.cpp                  |   246 +
+ src/graphics/opengl/GLRipples.h                    |    88 +
+ src/graphics/opengl/GLShaderPipeline.cpp           |   812 +
+ src/graphics/opengl/GLShaderPipeline.h             |   279 +
+ src/graphics/opengl/GLShaderSources.h              |  3599 +++++
+ src/graphics/opengl/GLShadowMaps.cpp               |   136 +
+ src/graphics/opengl/GLShadowMaps.h                 |    73 +
+ src/graphics/opengl/GLTextureStage.h               |     4 +
+ src/graphics/opengl/GLVertexBuffer.cpp             |    67 +
+ src/graphics/opengl/GLVertexBuffer.h               |    29 +
+ src/graphics/opengl/GLWater.cpp                    |   225 +
+ src/graphics/opengl/GLWater.h                      |   101 +
+ src/graphics/opengl/OpenGLRenderer.cpp             |   373 +
+ src/graphics/opengl/OpenGLRenderer.h               |    45 +-
+ src/graphics/opengl/smaa/AreaTex.h                 | 14980 +++++++++++++++++++
+ src/graphics/opengl/smaa/SearchTex.h               |   132 +
+ src/graphics/texture/Material.h                    |    34 +
+ src/graphics/texture/NormalMap.cpp                 |   207 +
+ src/graphics/texture/NormalMap.h                   |    45 +
+ src/graphics/texture/Texture.cpp                   |    38 +
+ src/graphics/texture/Texture.h                     |     4 +
+ src/gui/Hud.cpp                                    |     3 +
+ src/gui/Interface.cpp                              |    63 +-
+ src/gui/Interface.h                                |     3 +
+ src/gui/MainMenu.cpp                               |    50 +-
+ src/gui/Menu.cpp                                   |    12 +-
+ src/gui/hud/SecondaryInventory.cpp                 |     6 +
+ src/gui/hud/SecondaryInventory.h                   |     2 +
+ src/gui/widget/CycleTextWidget.cpp                 |     4 +-
+ src/gui/widget/SliderWidget.cpp                    |     4 +-
+ src/physics/Cloth.cpp                              |   614 +
+ src/physics/Cloth.h                                |    63 +
+ src/physics/Collisions.cpp                         |     2 +
+ src/physics/JoltWorld.h                            |     4 +
+ src/physics/PhysicsWorld.cpp                       |     6 +-
+ src/physics/Ragdoll.cpp                            |   289 +-
+ src/physics/Ragdoll.h                              |    20 +
+ src/platform/WindowsUtils.h                        |     9 +
+ src/scene/ChangeLevel.cpp                          |    34 +-
+ src/scene/Light.cpp                                |     1 +
+ src/scene/LoadLevel.cpp                            |     5 +-
+ src/scene/RayScene.cpp                             |   330 +
+ src/scene/RayScene.h                               |    76 +
+ src/scene/Scene.cpp                                |     2 +
+ 107 files changed, 38987 insertions(+), 92 deletions(-)
+CMakeLists.txt
+arx-unified.patch
+data/core/localisation/xtext_default_001_arxlibertatis.ini
+data/core/localisation/xtext_russian_001_arxlibertatis.ini
+data/graph/shaders/lava.frag
+data/graph/shaders/lava.vert
+data/graph/shaders/legacy.frag
+data/graph/shaders/legacy.vert
+data/graph/shaders/post.vert
+data/graph/shaders/post_blur.frag
+data/graph/shaders/post_extract.frag
+data/graph/shaders/post_final.frag
+data/graph/shaders/post_ssao.frag
+data/graph/shaders/post_trace.frag
+data/graph/shaders/post_trace_blur.frag
+data/graph/shaders/post_volume.frag
+data/graph/shaders/reflect.frag
+data/graph/shaders/reflect.vert
+data/graph/shaders/reflect_rt.frag
+data/graph/shaders/reflect_rt.vert
+data/graph/shaders/ripple_update.frag
+data/graph/shaders/rt_common.glsl
+data/graph/shaders/shadow.frag
+data/graph/shaders/shadow.vert
+data/graph/shaders/smaa.glsl
+data/graph/shaders/smaa_blend.frag
+data/graph/shaders/smaa_blend.vert
+data/graph/shaders/smaa_edge.frag
+data/graph/shaders/smaa_edge.vert
+data/graph/shaders/smaa_weight.frag
+data/graph/shaders/smaa_weight.vert
+data/graph/shaders/water.frag
+data/graph/shaders/water.vert
+src/animation/AnimationRender.cpp
+src/core/ArxGame.cpp
+src/core/Config.cpp
+src/core/Config.h
+src/game/Damage.cpp
+src/game/Equipment.cpp
+src/game/NPC.cpp
+src/game/Player.cpp
+src/game/Player.h
+src/game/magic/Precast.cpp
+src/game/magic/Precast.h
+src/game/magic/SpellRecognition.cpp
+src/game/npc/Dismemberment.cpp
+src/graphics/Renderer.h
+src/graphics/Vertex.h
+src/graphics/d3d11/D3D11Renderer.cpp
+src/graphics/d3d11/D3D11Renderer.h
+src/graphics/d3d11/D3D11Shaders.h
+src/graphics/data/Mesh.cpp
+src/graphics/effects/WaterRipples.cpp
+src/graphics/effects/WaterRipples.h
+src/graphics/font/Font.cpp
+src/graphics/opengl/GLLava.cpp
+src/graphics/opengl/GLLava.h
+src/graphics/opengl/GLPostProcess.cpp
+src/graphics/opengl/GLPostProcess.h
+src/graphics/opengl/GLRayScene.cpp
+src/graphics/opengl/GLRayScene.h
+src/graphics/opengl/GLReflect.cpp
+src/graphics/opengl/GLReflect.h
+src/graphics/opengl/GLRipples.cpp
+src/graphics/opengl/GLRipples.h
+src/graphics/opengl/GLShaderPipeline.cpp
+src/graphics/opengl/GLShaderPipeline.h
+src/graphics/opengl/GLShaderSources.h
+src/graphics/opengl/GLShadowMaps.cpp
+src/graphics/opengl/GLShadowMaps.h
+src/graphics/opengl/GLTextureStage.h
+src/graphics/opengl/GLVertexBuffer.cpp
+src/graphics/opengl/GLVertexBuffer.h
+src/graphics/opengl/GLWater.cpp
+src/graphics/opengl/GLWater.h
+src/graphics/opengl/OpenGLRenderer.cpp
+src/graphics/opengl/OpenGLRenderer.h
+src/graphics/opengl/smaa/AreaTex.h
+src/graphics/opengl/smaa/SearchTex.h
+src/graphics/texture/Material.h
+src/graphics/texture/NormalMap.cpp
+src/graphics/texture/NormalMap.h
+src/graphics/texture/Texture.cpp
+src/graphics/texture/Texture.h
+src/gui/Hud.cpp
+src/gui/Interface.cpp
+src/gui/Interface.h
+src/gui/MainMenu.cpp
+src/gui/Menu.cpp
+src/gui/hud/SecondaryInventory.cpp
+src/gui/hud/SecondaryInventory.h
+src/gui/widget/CycleTextWidget.cpp
+src/gui/widget/SliderWidget.cpp
+src/physics/Cloth.cpp
+src/physics/Cloth.h
+src/physics/Collisions.cpp
+src/physics/JoltWorld.h
+src/physics/PhysicsWorld.cpp
+src/physics/Ragdoll.cpp
+src/physics/Ragdoll.h
+src/platform/WindowsUtils.h
+src/scene/ChangeLevel.cpp
+src/scene/Light.cpp
+src/scene/LoadLevel.cpp
+src/scene/RayScene.cpp
+src/scene/RayScene.h
+src/scene/Scene.cpp
+16f1ae64a5aeda17ffa86a0f3b612e9f0374288121b80813616672e2d847a377  ../integration-final.patch

@@ -1,0 +1,22 @@
+# Unified RT/physics integration state
+
+- Stage: OpenGL RT + Cloth + local Ragdoll features: configure/build PASS
+- b7 base: 0b7babcac0e24231b1473eb0f2868bd8881c6875
+- ArxCoop source: 7a2a7a46918518de2275fa56970b60362a08127a
+- arx-unified.patch SHA256: 04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5
+- workflow run_id: 52021498171
+- integration patch exit: 0
+- configure exit: 0
+- build exit: 0
+- Overall code status: DONE at compile/integration level; runtime NOT_VERIFIED
+- OpenGL RT classes and shaders: DONE (compile verified when build exit is 0)
+- D3D11 RT: removed from source and CMake; excluded from configured Ninja graph
+- Cloth.cpp/.h: DONE at compile level; wired to the existing b7 physics::detail::system()
+- Ragdoll DeathBlow impulse: DONE at compile level
+- Ragdoll knockdown/recovery: DONE at compile level
+- Ragdoll save/restore sidecar: DONE at compile level; SaveBlock integration, no coop mirroring
+- Second JPH::PhysicsSystem: NOT_CREATED
+- Windows EXE: NOT_BUILT (this run is Linux only)
+- Cache contents: final diff, changed-file list, full/tail logs, patch inputs and manifest; Linux binary is attached to the Actions artifact and its SHA256 is recorded in manifest.sha256; source tree tar omitted when larger than threshold
+- Next step: Run Windows MinGW-w64 build, then in-game validation of RT, cloth simulation, DeathBlow, knockdown/recovery and save/restore.
+- Exact blocker: No configure/build blocker. Runtime behavior, Windows MinGW build and visual verification remain untested.

@@ -1,0 +1,250 @@
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/convert (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/mogrify (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:831 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/convert (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/mogrify (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:831 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:430 (_add_icon_size)
+  data/CMakeLists.txt:122 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:430 (_add_icon_size)
+  data/CMakeLists.txt:122 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+
+Configuration:
+ - Build type: Release (unity build)
+ - Filesystem backend: POSIX
+ - Renderer: OpenGL (libepoxy), OpenGL ES (libepoxy)
+ - Audio features: EFX, HRTF
+ - Windowing: SDL 2
+ - Features: POSIX crash handler
+ - Tools: savetool, unpak
+
+-- Configuring done (14.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/vremes/vremes/build

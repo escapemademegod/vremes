@@ -1,0 +1,477 @@
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for _LIBCPP_VERSION
+-- Looking for _LIBCPP_VERSION - not found
+-- Checking linker flag: -fuse-ld=gold
+-- Checking compiler flag: -flto=auto
+-- Checking linker flag: -fuse-linker-plugin
+-- Checking linker flag: -Wl,--gc-sections
+-- Checking linker flag: -Wl,--icf=all
+-- Checking compiler flag: -fmerge-all-constants
+-- Checking compiler flag: -fomit-frame-pointer
+-- Checking compiler flag: -Wall
+-- Checking compiler flag: -Wextra
+-- Checking compiler flag: -Warray-bounds=2
+-- Checking compiler flag: -Wcast-qual
+-- Checking compiler flag: -Wcatch-value=3
+-- Checking compiler flag: -Wdocumentation - unsupported
+-- Checking compiler flag: -Wdouble-promotion
+-- Checking compiler flag: -Wduplicated-cond
+-- Checking compiler flag: -Wextra-semi
+-- Checking compiler flag: -Wformat=2
+-- Checking compiler flag: -Wheader-guard - unsupported
+-- Checking compiler flag: -Winit-self
+-- Checking compiler flag: -Wkeyword-macro - unsupported
+-- Checking compiler flag: -Wlogical-op
+-- Checking compiler flag: -Wmissing-declarations
+-- Checking compiler flag: -Wnoexcept
+-- Checking compiler flag: -Woverflow
+-- Checking compiler flag: -Woverloaded-virtual
+-- Checking compiler flag: -Wpessimizing-move
+-- Checking compiler flag: -Wpointer-arith
+-- Checking compiler flag: -Wredundant-decls
+-- Checking compiler flag: -Wreserved-id-macro - unsupported
+-- Checking compiler flag: -Wshift-overflow
+-- Checking compiler flag: -Wstrict-null-sentinel
+-- Checking compiler flag: -Wstringop-overflow=2
+-- Checking compiler flag: -Wundef
+-- Checking compiler flag: -Wunused-const-variable=1
+-- Checking compiler flag: -Wunused-macros
+-- Checking compiler flag: -Wvla
+-- Checking compiler flag: -Wliteral-conversion - unsupported
+-- Checking compiler flag: -Wbool-conversion - unsupported
+-- Checking compiler flag: -Wfloat-conversion
+-- Checking compiler flag: -Wstring-conversion - unsupported
+-- Checking compiler flag: -Wenum-conversion
+-- Checking compiler flag: -Wsuggest-override
+-- Checking compiler flag: -Wsign-promo
+-- Checking compiler flag: -Wold-style-cast
+-- Checking compiler flag: -Wshadow
+-- Checking compiler flag: -Wduplicated-branches
+-- Checking linker flag: -Wl,--no-undefined
+-- Checking compiler flag: -Wmaybe-uninitialized
+-- Checking compiler flag: -Wno-maybe-uninitialized
+-- Checking compiler flag: -Wdangling-reference
+-- Checking compiler flag: -Wno-dangling-reference
+-- Checking compiler flag: -Wp,-U_GLIBCXX_ASSERTIONS
+-- Checking compiler flag: -fno-rtti
+-- Checking linker flag: -Wl,--as-needed
+-- Checking compiler flag: -g2
+-- Checking compiler flag: -ffast-math
+-- Found Python: /usr/bin/python3.12 (found version "3.12.3") found components: Interpreter
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found ZLIB: /usr/lib/x86_64-linux-gnu/libz.so (found version "1.3")
+-- Checking ZLIB: /usr/lib/x86_64-linux-gnu/libz.so
+-- Found Freetype: /usr/lib/x86_64-linux-gnu/libfreetype.so (found version "2.13.2")
+-- Checking Freetype: /usr/lib/x86_64-linux-gnu/libfreetype.so
+-- Checking for module 'epoxy'
+--   Found epoxy, version 1.5.10
+-- Found Epoxy: /usr/lib/x86_64-linux-gnu/libepoxy.so
+-- Checking Epoxy: /usr/lib/x86_64-linux-gnu/libepoxy.so
+-- Could NOT find Jolt (missing: Jolt_DIR)
+-- Found OpenAL: /usr/lib/x86_64-linux-gnu/libopenal.so
+-- Found OpenALEFX: /usr/include/AL
+-- Checking OpenAL: /usr/lib/x86_64-linux-gnu/libopenal.so
+-- Checking for module 'sdl2'
+--   Found sdl2, version 2.30.0
+-- Found SDL2: /usr/lib/x86_64-linux-gnu/libSDL2.so (found version "2.30.0")
+-- Checking SDL2: /usr/lib/x86_64-linux-gnu/libSDL2.so
+-- Found GLM: /usr/include/glm (found suitable version "0.9.9.8", minimum required is "0.9.9.7")
+-- Could NOT find Qt (missing: Qt_LIBRARY HAVE_QT) (Required is at least version "4.7")
+-- Looking for SDL_VIDEO_DRIVER_X11
+-- Looking for SDL_VIDEO_DRIVER_X11 - found
+-- Looking for SDL_VIDEO_DRIVER_WAYLAND
+-- Looking for SDL_VIDEO_DRIVER_WAYLAND - found
+-- Looking for SDL_HINT_VIDEO_X11_FORCE_EGL
+-- Looking for SDL_HINT_VIDEO_X11_FORCE_EGL - found
+-- Looking for include file epoxy/glx.h
+-- Looking for include file epoxy/glx.h - found
+-- Looking for include file epoxy/egl.h
+-- Looking for include file epoxy/egl.h - found
+-- Checking compiler flag: -std=c++20
+-- Checking compiler flag: -pedantic
+-- Checking C++17 feature: std::from_chars(int)
+-- Checking C++20 feature: noexcept = default
+-- Checking compiler flag: -fmacro-prefix-map=/home/runner/work/vremes/vremes/source-b7/=
+-- Checking compiler flag: -fmacro-prefix-map=/home/runner/work/vremes/vremes/build/=build/
+-- Checking compiler flag: -fvisibility=hidden
+-- Checking compiler flag: -fvisibility-inlines-hidden
+-- Looking for __GLIBC__
+-- Looking for __GLIBC__ - found
+-- Checking compiler builtin: __attribute__((always_inline))
+-- Checking compiler builtin: __attribute__((format(printf, i, j)))
+-- Checking compiler builtin: __builtin_trap
+-- Checking compiler builtin: __builtin_unreachable
+-- Checking compiler builtin: __builtin_expect
+-- Checking compiler builtin: __attribute__((optimize("-fno-finite-math-only")))
+-- Looking for dlsym
+-- Looking for dlsym - found
+-- Looking for nanosleep
+-- Looking for nanosleep - found
+-- Looking for pthread_setname_np
+-- Looking for pthread_setname_np - found
+-- Looking for prctl
+-- Looking for prctl - found
+-- Looking for uname
+-- Looking for uname - found
+-- Looking for getrusage
+-- Looking for getrusage - found
+-- Looking for getexecname
+-- Looking for getexecname - not found
+-- Looking for setenv
+-- Looking for setenv - found
+-- Looking for unsetenv
+-- Looking for unsetenv - found
+-- Looking for __get_cpuid
+-- Looking for __get_cpuid - found
+-- Looking for __get_cpuid_max
+-- Looking for __get_cpuid_max - found
+-- Looking for include file xmmintrin.h
+-- Looking for include file xmmintrin.h - found
+-- Looking for include file pmmintrin.h
+-- Looking for include file pmmintrin.h - found
+-- Checking compiler builtin: __builtin_ia32_fxsave
+-- Looking for open
+-- Looking for open - found
+-- Looking for O_CLOEXEC
+-- Looking for O_CLOEXEC - found
+-- Looking for fcntl
+-- Looking for fcntl - found
+-- Looking for chdir
+-- Looking for chdir - found
+-- Looking for fork
+-- Looking for fork - found
+-- Looking for readlink
+-- Looking for readlink - found
+-- Looking for dup2
+-- Looking for dup2 - found
+-- Looking for pipe2
+-- Looking for pipe2 - found
+-- Looking for read
+-- Looking for read - found
+-- Looking for close
+-- Looking for close - found
+-- Looking for setpgid
+-- Looking for setpgid - found
+-- Looking for execvp
+-- Looking for execvp - found
+-- Looking for posix_spawnp
+-- Looking for posix_spawnp - found
+-- Looking for environ
+-- Looking for environ - found
+-- Looking for isatty
+-- Looking for isatty - found
+-- Looking for waitpid
+-- Looking for waitpid - found
+-- Looking for sched_getscheduler
+-- Looking for sched_getscheduler - found
+-- Looking for kill
+-- Looking for kill - found
+-- Looking for backtrace
+-- Looking for backtrace - found
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for getpid
+-- Looking for getpid - found
+-- Looking for getgid
+-- Looking for getgid - found
+-- Looking for getuid
+-- Looking for getuid - found
+-- Looking for sysconf
+-- Looking for sysconf - found
+-- Looking for confstr
+-- Looking for confstr - found
+-- Looking for sigaction
+-- Looking for sigaction - found
+-- Looking for setrlimit
+-- Looking for setrlimit - found
+-- Checking compiler builtin: __builtin_bswap16
+-- Checking compiler builtin: __builtin_bswap32
+-- Checking compiler builtin: __builtin_bswap64
+-- Looking for sys/stat.h
+-- Looking for sys/stat.h - found
+-- Looking for sys/errno.h
+-- Looking for sys/errno.h - found
+-- Looking for dirent.h
+-- Looking for dirent.h - found
+-- Looking for dirfd
+-- Looking for dirfd - found
+-- Looking for fstatat
+-- Looking for fstatat - found
+-- Looking for AT_SYMLINK_NOFOLLOW
+-- Looking for AT_SYMLINK_NOFOLLOW - found
+-- Looking for readdir
+-- Looking for readdir - found
+-- Looking for _PC_CASE_SENSITIVE
+-- Looking for _PC_CASE_SENSITIVE - not found
+-- Looking for getcwd
+-- Looking for getcwd - found
+-- Looking for ALC_SOFT_HRTF
+-- Looking for ALC_SOFT_HRTF - found
+-- Found Inkscape: /usr/bin/inkscape
+-- Found OptiPNG: /usr/bin/optipng
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/convert (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/mogrify (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:831 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/convert (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:868 (_optimize_icon)
+  cmake/Icons.cmake:393 (_add_icon_size)
+  data/CMakeLists.txt:110 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+-- Found ImageMagick: /usr/bin/mogrify (found version "6.9.12-98")
+CMake Warning (dev) at cmake/Icons.cmake:831 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:430 (_add_icon_size)
+  data/CMakeLists.txt:122 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+CMake Warning (dev) at cmake/Icons.cmake:684 (add_custom_command):
+  The following keywords are not supported when using APPEND with
+  add_custom_command(OUTPUT): VERBATIM.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+Call Stack (most recent call first):
+  cmake/Icons.cmake:842 (_optimize_icon)
+  cmake/Icons.cmake:430 (_add_icon_size)
+  data/CMakeLists.txt:122 (add_icon)
+  CMakeLists.txt:1628 (include)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+
+Configuration:
+ - Build type: Release (unity build)
+ - Filesystem backend: POSIX
+ - Renderer: OpenGL (libepoxy), OpenGL ES (libepoxy)
+ - Audio features: EFX, HRTF
+ - Windowing: SDL 2
+ - Features: POSIX crash handler
+ - Tools: savetool, unpak
+
+-- Configuring done (14.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/vremes/vremes/build
