@@ -1,0 +1,149 @@
+name: b7 OpenGL-only integration baseline
+
+on:
+  push:
+    branches:
+      - build/arxcoop-opengl-physics-integration
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout patch repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: patch-repo
+
+      - name: Checkout pinned b7 source
+        uses: actions/checkout@v4
+        with:
+          repository: cmpayc/ArxLibertatisVR
+          ref: 0b7babcac0e24231b1473eb0f2868bd8881c6875
+          persist-credentials: false
+          path: source
+
+      - name: Verify and apply Unified b7 patch, remove D3D11 RT
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp patch-repo/arx-unified.patch source/arx-unified.patch
+          cd source
+          sha256sum arx-unified.patch
+          echo "04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5  arx-unified.patch" | sha256sum -c -
+          patch --batch --forward -p1 < arx-unified.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("CMakeLists.txt")
+          s = p.read_text()
+          needle = "\tsrc/graphics/d3d11/D3D11RayTracer.cpp\n"
+          assert s.count(needle) == 1, "D3D11RayTracer CMake entry not found exactly once"
+          s = s.replace(needle, "", 1)
+          block = """# Ray tracing needs newer Direct3D 12 headers than MinGW ships
+          if(DIRECTX_HEADERS_DIR)
+          \tset_source_files_properties(src/graphics/d3d11/D3D11RayTracer.cpp PROPERTIES
+          \t\tINCLUDE_DIRECTORIES "@@DOLLAR${{DIRECTX_HEADERS_DIR}"
+          \t\tCOMPILE_DEFINITIONS "__REQUIRED_RPCNDR_H_VERSION__=475"
+          \t)
+          endif()
+          """
+          assert block in s, "D3D11 RT header workaround block not found"
+          s = s.replace(block, "", 1)
+          p.write_text(s)
+          print("D3D11_RT_CMAKE_REMOVAL=PASS")
+          PY
+          rm -f \
+            src/graphics/d3d11/D3D11RayTracer.cpp \
+            src/graphics/d3d11/D3D11RayTracer.h \
+            src/graphics/d3d11/D3D11RayTracingShader.h \
+            src/graphics/d3d11/D3D11RayVolumeShader.h \
+            src/graphics/d3d11/raytracing.hlsl
+          test ! -e src/graphics/d3d11/D3D11RayTracer.cpp
+          test ! -e src/graphics/d3d11/D3D11RayTracingShader.h
+          test ! -e src/graphics/d3d11/D3D11RayVolumeShader.h
+          test ! -e src/graphics/d3d11/raytracing.hlsl
+          git diff -- CMakeLists.txt | tee ../d3d11-rt-removal.patch
+          echo "USE_OPENXR=OFF; USE_DLSS=OFF; USE_D3D11=OFF; USE_OPENGL=ON"
+
+      - name: Install Linux OpenGL build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config git patch \
+            libfreetype-dev libpng-dev zlib1g-dev libbz2-dev \
+            libboost-dev libglm-dev \
+            libsdl2-dev libopenal-dev libepoxy-dev libgl-dev libglu1-mesa-dev \
+            libvulkan-dev libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxinerama-dev libxkbcommon-dev libwayland-dev inkscape imagemagick optipng \
+            libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev
+
+      - name: Configure b7 OpenGL-only
+        id: configure
+        shell: bash
+        run: |
+          set -uo pipefail
+          cmake -S source -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DUSE_OPENGL=ON \
+            -DUSE_D3D11=OFF \
+            -DUSE_OPENXR=OFF \
+            -DUSE_DLSS=OFF 2>&1 | tee configure.log
+          rc=@@DOLLAR${{PIPESTATUS[0]}
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "CONFIGURE_EXIT_CODE=$rc"
+          exit "$rc"
+
+      - name: Verify OpenGL-only configuration
+        if: ${{ steps.configure.outputs.exit_code == '0' }
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -E 'USE_(OPENGL|D3D11|OPENXR|DLSS):BOOL=' build/CMakeCache.txt
+          if grep -E 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing.hlsl' build/build.ninja; then
+            echo "D3D11 RT still appears in build graph"
+            exit 1
+          fi
+          echo "D3D11_RT_EXCLUDED=PASS"
+
+      - name: Build b7 OpenGL-only
+        id: build
+        if: ${{ steps.configure.outputs.exit_code == '0' }
+        shell: bash
+        run: |
+          set -uo pipefail
+          ninja -C build -v 2>&1 | tee build.log
+          rc=@@DOLLAR${{PIPESTATUS[0]}
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "BUILD_EXIT_CODE=$rc"
+          if [ "$rc" -eq 0 ]; then
+            mkdir -p artifacts
+            binary="$(find build -type f -executable \( -name 'main' -o -name 'arx' -o -name 'ArxLibertatis' \) -print -quit)"
+            if [ -z "$binary" ]; then
+              echo "Build succeeded but expected game executable was not found"
+              exit 1
+            fi
+            cp "$binary" artifacts/
+            stat artifacts/*
+            file artifacts/*
+            sha256sum artifacts/*
+          fi
+          exit "$rc"
+
+      - name: Upload logs, removal patch and binary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b7-opengl-only-${{ github.run_id }
+          path: |
+            configure.log
+            build.log
+            d3d11-rt-removal.patch
+            artifacts/
+          if-no-files-found: warn
+          retention-days: 14
