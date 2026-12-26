@@ -38,13 +38,17 @@ jobs:
           test -s cache-prev/manifest.sha256
           cat cache-prev/STATE.md
           (cd cache-prev && sha256sum -c --ignore-missing manifest.sha256)
-          missing="$(cd cache-prev && awk '{print $2}' manifest.sha256 | while read -r f; do [ -f "$f" ] || echo "$f"; done)"
+          missing="$(cd cache-prev && awk '{print $2}' manifest.sha256 | while read -r f; do f="${f#./}"; [ -f "$f" ] || echo "$f"; done)"
           if [ -n "$missing" ] && [ "$missing" != "artifacts/arx" ]; then
             echo "UNEXPECTED_MISSING_CACHE_FILES=$missing"
             exit 51
           fi
-          grep -Fq '  artifacts/arx' cache-prev/manifest.sha256
-          echo "PREVIOUS_CACHE_STATE_MANIFEST=PASS (cached files verified; executable hash recorded in manifest)"
+          if grep -Fq 'artifacts/arx' cache-prev/manifest.sha256; then
+            echo "PREVIOUS_CACHE_BINARY_HASH=RECORDED"
+          else
+            echo "PREVIOUS_CACHE_BINARY_HASH=NOT_PRESENT_IN_OLDER_CACHE"
+          fi
+          echo "PREVIOUS_CACHE_STATE_MANIFEST=PASS (all present cache files verified)"
 
       - name: Checkout arx-unified.patch from vremes main
         uses: actions/checkout@v4
