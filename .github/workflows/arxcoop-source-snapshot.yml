@@ -1,0 +1,42 @@
+name: Export ArxCoop source snapshot
+
+on:
+  push:
+    branches:
+      - toolchain-transfer
+    paths:
+      - .github/workflows/arxcoop-source-snapshot.yml
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact ArxCoop source commit
+        uses: actions/checkout@v4
+        with:
+          repository: Parricidium/ArxCoop
+          ref: 7a2a7a46918518de2275fa56970b60362a08127a
+          path: source
+          lfs: true
+          persist-credentials: false
+
+      - name: Create source archive and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar --exclude=.git -czf ArxCoop-7a2a7a46918518de2275fa56970b60362a08127a.tar.gz -C source .
+          sha256sum ArxCoop-7a2a7a46918518de2275fa56970b60362a08127a.tar.gz
+          tar -tzf ArxCoop-7a2a7a46918518de2275fa56970b60362a08127a.tar.gz > source-file-list.txt
+          wc -l source-file-list.txt
+          head -40 source-file-list.txt
+
+      - name: Upload full source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: arxcoop-source-snapshot-7a2a7a4
+          path: ArxCoop-7a2a7a46918518de2275fa56970b60362a08127a.tar.gz
+          if-no-files-found: error
+          retention-days: 2
