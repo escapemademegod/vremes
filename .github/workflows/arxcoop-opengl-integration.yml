@@ -1432,7 +1432,16 @@ jobs:
             cp "$exe" cache-state/windows/arx.exe
             WINBIN="$(cygpath -m "$WINLIBS_BIN")"
             "$WINBIN/objdump.exe" -f "$exe" | tee windows-binary-type.log
-            sha256sum "$exe" | tee windows-binary.sha256
+            WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
+            DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
+            UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
+            for dll in $("$WINBIN_POSIX/objdump.exe" -p "$exe" | sed -n 's/.*DLL Name: //p'); do
+              for root in "$WINBIN_POSIX" "$DEPS_PREFIX_POSIX/bin" "$UCRT_PREFIX_POSIX/bin"; do
+                candidate="$(find "$root" -maxdepth 1 -type f -iname "$dll" -print -quit 2>/dev/null || true)"
+                if [ -n "$candidate" ]; then cp -n "$candidate" cache-state/windows/; break; fi
+              done
+            done
+            sha256sum cache-state/windows/arx.exe cache-state/windows/*.dll 2>/dev/null | tee windows-binary.sha256
           fi
           exit 0
 
@@ -1444,6 +1453,10 @@ jobs:
         run: |
           set -uo pipefail
           exe="cache-state/windows/arx.exe"
+          WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
+          DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
+          UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
+          export PATH="$PWD/cache-state/windows:$DEPS_PREFIX_POSIX/bin:$UCRT_PREFIX_POSIX/bin:$WINBIN_POSIX:$PATH"
           set +e
           "$exe" --help > windows-runtime.log 2>&1
           rc=$?
@@ -1477,7 +1490,7 @@ jobs:
             echo "- Windows Ninja build exit: ${{ steps.build.outputs.exit_code || 'not-run' }}"
             echo "- Runtime help exit: ${{ steps.runtime.outputs.exit_code || 'not-run' }}; level load/RT/cloth/ragdoll runtime NOT_VERIFIED (no game data)."
             if [ "${{ steps.build.outputs.exit_code || 'not-run' }}" = "0" ]; then
-              echo "- Windows EXE: cache-state/windows/arx.exe; SHA256 recorded in windows-binary.sha256."
+              echo "- Windows EXE bundle: cache-state/windows/arx.exe plus imported runtime DLLs; SHA256 recorded in windows-binary.sha256."
             else
               echo "- Windows EXE: NOT_BUILT; see windows-build.log and windows-configure.log."
             fi
