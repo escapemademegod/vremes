@@ -541,7 +541,8 @@ checks = {
     "mood-independent-of-presets": "config.video.darkness" not in (b7 / "src/gui/MainMenu.cpp").read_text().split("static void applyPreset", 1)[1].split("public:", 1)[0],
     "off-does-not-force-fixed-pipeline": 'config.video.pipeline = "fixed"' not in (b7 / "src/gui/MainMenu.cpp").read_text(),
     "breakables-persist-until-level-unload": "RestBeforeRemoval = GameDuration::max()" in (b7 / "src/physics/Debris.cpp").read_text() and "MaxLifetime = GameDuration::max()" in (b7 / "src/physics/Debris.cpp").read_text(),
-    "single-jolt-system": "JPH::PhysicsSystem" in (b7 / "src/physics/PhysicsWorld.cpp").read_text()
+    "single-jolt-system": sum(len(re.findall(r"\\bJPH::PhysicsSystem\\s+system\\b", p.read_text())) for p in (b7 / "src/physics").rglob("*.cpp")) == 1
+       and sum(len(re.findall(r"\\bnew\\s+JPH::PhysicsSystem\\b|make_unique<\\s*JPH::PhysicsSystem\\s*>", p.read_text())) for p in (b7 / "src/physics").rglob("*.cpp")) == 0
 }
 for k,v in checks.items():
     print(f"PHASE2_{k.upper().replace('-', '_')}={'PASS' if v else 'FAIL'}")
