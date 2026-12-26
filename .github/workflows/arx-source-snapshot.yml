@@ -29,7 +29,8 @@ jobs:
           set -euo pipefail
           tar --exclude=.git -czf ArxLibertatisVR-0b7babcac0e24231b1473eb0f2868bd8881c6875.tar.gz -C source .
           sha256sum ArxLibertatisVR-0b7babcac0e24231b1473eb0f2868bd8881c6875.tar.gz
-          tar -tzf ArxLibertatisVR-0b7babcac0e24231b1473eb0f2868bd8881c6875.tar.gz | head -40
+          tar -tzf ArxLibertatisVR-0b7babcac0e24231b1473eb0f2868bd8881c6875.tar.gz > source-file-list.txt
+          head -40 source-file-list.txt
 
       - name: Upload full source snapshot
         uses: actions/upload-artifact@v4
