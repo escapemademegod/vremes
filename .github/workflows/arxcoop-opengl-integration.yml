@@ -34,7 +34,7 @@ jobs:
           cp patch-repo/arx-unified.patch source/arx-unified.patch
           cd source
           sha256sum arx-unified.patch
-          patch --batch --forward -p1 < arx-unified.patch
+          git apply --reject --whitespace=nowarn arx-unified.patch
           python3 - <<'PY'
           from pathlib import Path
           p = Path("CMakeLists.txt")
