@@ -39,7 +39,7 @@ jobs:
           assert s.count(end) == 1, "COOP_SOURCES end marker mismatch"
           s = s.replace(start, 'option(BUILD_COOP "Build coop multiplayer sources" OFF)\nif(BUILD_COOP)\n' + start, 1)
           s = s.replace(end, end + '\nelse()\n\tset(COOP_SOURCES)\nendif()', 1)
-          needle = "# Add executables\\n\\nadd_executable_shared(arx"
+          needle = "# Add executables\n\nadd_executable_shared(arx"
           assert s.count(needle) == 1, "arx executable insertion point mismatch"
           target = """# Add executables
 
@@ -121,15 +121,15 @@ jobs:
           echo "BUILD_EXIT_CODE=$rc"
           if [ "$rc" -eq 0 ]; then
             mkdir -p artifacts
-            binary="$(find build -type f -executable \( -name 'arx' -o -name 'ArxLibertatis' -o -name 'main' \) -print -quit)"
+            binary="$(find build -type f -name 'libarx-no-coop-baseline.a' -print -quit)"
             if [ -z "$binary" ]; then
-              echo "Build succeeded but no game executable was found"
+              echo "Build succeeded but static baseline archive was not found"
               exit 1
             fi
-            cp "$binary" artifacts/arxcoop-no-coop
-            stat artifacts/arxcoop-no-coop
-            file artifacts/arxcoop-no-coop
-            sha256sum artifacts/arxcoop-no-coop
+            cp "$binary" artifacts/libarx-no-coop-baseline.a
+            stat artifacts/libarx-no-coop-baseline.a
+            file artifacts/libarx-no-coop-baseline.a
+            sha256sum artifacts/libarx-no-coop-baseline.a
           fi
           exit "$rc"
       - name: Upload logs, patch and executable
