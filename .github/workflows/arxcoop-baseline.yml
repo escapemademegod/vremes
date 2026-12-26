@@ -65,7 +65,7 @@ jobs:
         run: |
           set -uo pipefail
           cmake -S source -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \\
+            -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DCONTINUOUS_INTEGRATION=OFF \
             -DUNITY_BUILD=OFF \
