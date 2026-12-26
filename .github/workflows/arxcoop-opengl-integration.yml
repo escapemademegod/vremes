@@ -778,7 +778,10 @@ jobs:
           }
 
           """
-          edit("src/physics/Ragdoll.cpp", anchor, save_api + anchor)
+          p = Path("src/physics/Ragdoll.cpp"); s = p.read_text()
+          if s.count(anchor) != 2: raise SystemExit("RAGDOLL_CLEAR_ANCHOR_COUNT_UNEXPECTED")
+          s = s.replace(anchor, save_api + anchor, 1)
+          p.write_text(s)
 
           # Clear recovery/pending-hit state when a level is unloaded.
           old = """void clearRagdolls() {
