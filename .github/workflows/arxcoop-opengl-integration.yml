@@ -1515,7 +1515,7 @@ jobs:
             win_row_evidence="Exact blocker and exit codes in windows-configure.log / windows-build.log"
           fi
           awk -v s="$win_row_status" -v e="$win_row_evidence" '
-            /^\\| Windows MinGW-w64 EXE \\|/ { print "| Windows MinGW-w64 EXE | " s " | " e " |"; next }
+            index($0, "| Windows MinGW-w64 EXE |") == 1 { print "| Windows MinGW-w64 EXE | " s " | " e " |"; next }
             { print }
           ' cache-state/STATE.md > cache-state/STATE.md.tmp
           mv cache-state/STATE.md.tmp cache-state/STATE.md
