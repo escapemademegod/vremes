@@ -74,6 +74,22 @@ if "JPH::PhysicsSystem * system()" not in s:
 p.write_text(s)
 if "PhysicsInternal.h" in p.read_text() or "KindDebris" in p.read_text() or "LayerMoving" in p.read_text():
     raise SystemExit("DEBRIS_INTERNAL_API_ADAPTATION_INCOMPLETE")
+# Keep detached pieces on the floor until level unload; no short timed cleanup.
+p = b7 / "src/physics/Debris.cpp"
+s = p.read_text()
+s = s.replace("constexpr GameDuration RestBeforeRemoval = 40s;   // pieces lying still this long are removed",
+              "constexpr GameDuration RestBeforeRemoval = GameDuration::max(); // pieces persist until level unload")
+s = s.replace("constexpr GameDuration MaxLifetime = 180s;        // ... or after this in any case",
+              "constexpr GameDuration MaxLifetime = GameDuration::max(); // no timed cleanup")
+s = s.replace("""\t// (also on a machine that mirrors the physics of another - a co-op client: the pieces are
+\t// cosmetic and everyone breaks them on their own, like the cloths)""",
+              "\t// Breakable pieces are generated locally from the fixed object's break animation.")
+s = s.replace('if(name.find("break") == std::string::npos || isShattered(io)) {',
+              'if((name.find("break") == std::string::npos && name.find("shatter") == std::string::npos && name.find("fracture") == std::string::npos) || isShattered(io)) {')
+p.write_text(s)
+if "GameDuration::max()" not in s or "name.find(\"fracture\")" not in s:
+    raise SystemExit("DEBRIS_PERSISTENCE_OR_ANIMATION_MATCH_FAILED")
+
 
 # Add body kinds without duplicating the Cloth enum installed by the first-stage workflow.
 p = b7 / "src/physics/JoltWorld.h"
