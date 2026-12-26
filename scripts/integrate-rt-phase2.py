@@ -96,7 +96,7 @@ edit("CMakeLists.txt",
      "src/physics/Ragdoll.cpp src/physics/Cloth.cpp src/physics/Debris.cpp)", 1)
 
 # Break animation -> physical pieces; detached fragments keep their copied mesh.
-ensure_include("src/script/ScriptedAnimation.cpp", '#include "physics/Debris.h"', '#include "animation/Animation.h"')
+ensure_include("src/script/ScriptedAnimation.cpp", '#include "physics/Debris.h"', '#include "game/EntityManager.h"')
 ensure_after("src/script/ScriptedAnimation.cpp",
              "\t\tsetNextAnim(iot, iot->anims[num], layer, loop, nointerpol);\n",
              "\t\tif(!loop && (iot->ioflags & IO_FIX)) {\n"
