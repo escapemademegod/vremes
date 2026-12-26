@@ -36651,3 +36651,11 @@ index 0000000..0000000 100644
 +		GetTextureStage(i)->forgetBinding();
 +	}
 +}
+diff --git a/src/core/Config.h b/src/core/Config.h
+index 0000000..0000000 100644
+--- a/src/core/Config.h
++++ b/src/core/Config.h
+@@ -158,1 +158,3 @@
+ 		bool pixelLighting;
++		float water = 1.f;
++		bool waterRipples = true;
