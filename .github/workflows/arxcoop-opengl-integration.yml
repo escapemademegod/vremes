@@ -34,7 +34,7 @@ jobs:
           cp patch-repo/arx-unified.patch source/arx-unified.patch
           cd source
           sha256sum arx-unified.patch
-          echo "04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5  arx-unified.patch" | sha256sum -c -
+          echo "988cb70bb2b761166bdb3a73d73b8368e763b6bd  arx-unified.patch" | sha256sum -c -
           patch --batch --forward -p1 < arx-unified.patch
           python3 - <<'PY'
           from pathlib import Path
