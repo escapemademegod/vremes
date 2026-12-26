@@ -32821,3 +32821,1386 @@ index 0000000..0000000
 +};
 +
 +#endif
+diff --git a/data/graph/shaders/lava.frag b/data/graph/shaders/lava.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/lava.frag
+@@ -0,0 +1,109 @@
++#version 130
++
++// ArxModern lava.
++//
++// The engine draws lava as a flat polygon with its own texture (already in the scene) and
++// used to modulate three scrolling copies of the "enviro" highlight texture on top of it.
++// This pass replaces that overlay: the molten veins glow and pulse, the crust between them
++// darkens, the surface slowly heaves (the base texture is read back through a wobble), and
++// a second draw of the polygons raised above the pool (u_haze != 0) distorts what is seen
++// through the hot air.
++//
++// Inputs from the engine: u_scene / u_depth = the scene as rendered so far (resolved copies),
++// u_enviro = the original highlight texture (unit 0) with its three scrolling uv sets.
++
++uniform sampler2D u_enviro;
++uniform sampler2D u_scene;
++uniform sampler2D u_depth;
++uniform vec2 u_invSize;
++uniform vec4 u_projection; // (proj[0][0], proj[1][1], Q, Q * near): view z = Q * near / (Q - z_ndc)
++uniform vec3 u_cameraPos;
++uniform float u_time;
++uniform float u_strength; // 0..1, overall intensity of the effect
++uniform int u_fogEnabled;
++uniform vec2 u_fogRange;
++uniform int u_haze;       // 1 = the raised cap (heat haze), 0 = the surface
++
++in vec3 v_worldPos;
++in float v_viewDepth;
++in float v_interior;
++in vec2 v_uv0;
++in vec2 v_uv1;
++in vec2 v_uv2;
++
++out vec4 fragColor;
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const vec3 GlowColor = vec3(1.0, 0.45, 0.08);   // colour of the molten veins
++const vec3 HotColor = vec3(1.0, 0.85, 0.5);     // colour of the hottest spots
++const float Glow = 1.1;                         // emissive strength
++const float Pulse = 0.25;                       // slow breathing of the glow
++const float Crust = 0.5;                        // how dark the cooled crust gets
++const float Wobble = 0.0025;                    // screen-space heave of the surface texture
++const float Haze = 0.012;                       // screen-space distortion of the heat haze
++const float HazeSpeed = 1.7;
++
++float linearDepth(float zBuffer) {
++	float zNdc = zBuffer * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++float sceneDepth(vec2 uv) {
++	return linearDepth(texture(u_depth, uv).r);
++}
++
++// Screen colour at uv + offset, unless something nearer than this fragment stands there
++vec3 sceneBehind(vec2 uv, vec2 offset, float surfaceZ) {
++	vec2 uv2 = clamp(uv + offset, u_invSize, 1.0 - u_invSize);
++	if(sceneDepth(uv2) < surfaceZ - 1.0) {
++		uv2 = uv;
++	}
++	return texture(u_scene, uv2).rgb;
++}
++
++void main() {
++
++	vec2 uv = gl_FragCoord.xy * u_invSize;
++	float surfaceZ = linearDepth(gl_FragCoord.z);
++	float fade = clamp(v_interior, 0.0, 1.0) * u_strength;
++
++	// The three scrolling layers of the original effect, as a "heat" field
++	vec3 l0 = texture(u_enviro, v_uv0).rgb;
++	vec3 l1 = texture(u_enviro, v_uv1).rgb;
++	vec3 l2 = texture(u_enviro, v_uv2).rgb;
++	// The product of the layers is about 0.2 on average: the veins are its high end, the
++	// cooled crust its low end
++	float product = l0.r * l1.g * l2.b;
++	float heat = smoothstep(0.17, 0.42, product);
++	float crust = smoothstep(0.16, 0.05, product);
++	float fine = l1.r * l2.g * 2.0;
++
++	if(u_haze != 0) {
++		// Heat haze: the scene seen through the rising hot air, wavering
++		vec2 wave = vec2(sin(v_worldPos.x * 0.05 + u_time * HazeSpeed * 1.3 + fine * 6.0),
++		                 cos(v_worldPos.z * 0.045 + u_time * HazeSpeed + heat * 5.0));
++		vec2 offset = wave * Haze * fade * (0.4 + 0.6 * heat);
++		// Perspective: distort less far away
++		offset *= clamp(400.0 / max(surfaceZ, 1.0), 0.2, 1.0);
++		fragColor = vec4(sceneBehind(uv, offset, surfaceZ), 1.0);
++		return;
++	}
++
++	// The surface: the base texture through a slow heave
++	vec2 wobble = vec2(sin(u_time * 0.7 + v_worldPos.z * 0.02), cos(u_time * 0.5 + v_worldPos.x * 0.02)) * Wobble * fade;
++	vec3 base = sceneBehind(uv, wobble, surfaceZ);
++
++	// Glowing veins where the layers coincide, pulsing; darker crust where they do not
++	float pulse = 1.0 + Pulse * sin(u_time * 1.1 + product * 12.0);
++	float hot = heat * heat;
++	vec3 color = base * (1.0 - Crust * crust) * (1.0 + Glow * heat * pulse);
++	color += mix(GlowColor, HotColor, hot) * (hot * Glow * 0.5 * pulse);
++
++	// Fog dims the glow as it does the scene
++	if(u_fogEnabled != 0) {
++		float fog = clamp((u_fogRange.y - v_viewDepth) / (u_fogRange.y - u_fogRange.x), 0.0, 1.0);
++		color = mix(base, color, fog);
++	}
++
++	fragColor = vec4(mix(base, color, u_strength), 1.0);
++}
+diff --git a/data/graph/shaders/lava.vert b/data/graph/shaders/lava.vert
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/lava.vert
+@@ -0,0 +1,33 @@
++#version 130
++
++// ArxModern lava: the lava polygons of the level (world space), drawn after the scene with
++// the scene colour and depth available to the fragment shader. Drawn twice: the surface, and
++// a "cap" raised by u_raise above the pool through which the heat haze is seen.
++
++uniform mat4 u_viewProj;
++uniform mat4 u_view;
++uniform float u_raise;
++
++in vec4 a_position;
++in vec4 a_color; // r = 1 inside the pool, 0 at its edge (see RenderLava)
++in vec2 a_texcoord0;
++in vec2 a_texcoord1;
++in vec2 a_texcoord2;
++
++out vec3 v_worldPos;
++out float v_viewDepth;
++out float v_interior;
++out vec2 v_uv0;
++out vec2 v_uv1;
++out vec2 v_uv2;
++
++void main() {
++	vec3 pos = a_position.xyz - vec3(0.0, u_raise, 0.0);
++	v_worldPos = pos;
++	v_viewDepth = abs((u_view * vec4(pos, 1.0)).z);
++	v_interior = a_color.r;
++	v_uv0 = a_texcoord0;
++	v_uv1 = a_texcoord1;
++	v_uv2 = a_texcoord2;
++	gl_Position = u_viewProj * vec4(pos, 1.0);
++}
+diff --git a/data/graph/shaders/legacy.frag b/data/graph/shaders/legacy.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/legacy.frag
+@@ -0,0 +1,437 @@
++#version 130
++
++// ArxModern "legacy" fragment shader: reproduces the fixed-function texture combiners
++// (GL_COMBINE with GL_MODULATE / GL_REPLACE and RGB/alpha scale) and linear fog.
++//
++// Per stage, u_stageN = ivec2(colorOp, alphaOp) with the TextureStage::TextureOp values:
++//   0 = disabled   : pass the previous stage through
++//   1 = select     : texture
++//   2 = modulate   : texture * previous
++//   3 = modulate2x : texture * previous * 2
++//   4 = modulate4x : texture * previous * 4
++// A stage without a bound texture is reported as (0, 0).
++//
++// Per-pixel lighting, with the engine's own formula (scene/Light.cpp): Lambert term, constant
++// up to fallstart, linear falloff to zero at fallend. u_lightPos = (xyz, fallstart),
++// u_lightColor = (rgb, fallend), rgb premultiplied by intensity and the global light factor.
++// - Level geometry (u_pixelLighting != 0): the vertex color carries the precomputed static
++//   lighting and the first u_dynamicLightCount lights are added at half strength
++//   (ApplyTileLights).
++// - Entities (v_diffuse > 0): the vertex color carries the ambient term and all lights are
++//   added, scaled by the diffuse factor (ApplyLight).
++//
++// Materials: the texture of stage 0 comes with a material map on unit 3 (u_normalMap). When
++// generated by the engine (u_material.w != 0) it holds the tangent-space normal in rg, the
++// height in b (parallax occlusion mapping) and the glossiness in a (Blinn-Phong specular of
++// the lights); a <name>_n.* file supplied by a mod holds a plain rgb normal map.
++// u_material = (parallax depth scale, gloss scale, metalness, generated flag).
++
++#define MAX_LIGHTS 128
++
++uniform sampler2D u_texture0;
++uniform sampler2D u_texture1;
++uniform sampler2D u_texture2;
++uniform ivec2 u_stage0;
++uniform ivec2 u_stage1;
++uniform ivec2 u_stage2;
++
++uniform int u_fogEnabled;
++uniform vec3 u_fogColor;
++uniform vec2 u_fogRange; // start, end
++
++uniform int u_pixelLighting;
++uniform int u_lightCount;
++uniform int u_dynamicLightCount;
++uniform vec4 u_lightPos[MAX_LIGHTS];
++uniform vec4 u_lightColor[MAX_LIGHTS];
++uniform vec3 u_cameraPos;
++
++// Shadows: the first u_shadowCount dynamic lights have a cube map holding the distance
++// from the light (normalised by fallend) of the nearest occluder in each direction.
++uniform int u_shadowCount;
++uniform samplerCube u_shadow0;
++uniform samplerCube u_shadow1;
++uniform samplerCube u_shadow2;
++uniform samplerCube u_shadow3;
++
++// Material map of the current material (texture unit 3), see u_normalMapped
++uniform sampler2D u_normalMap;
++uniform int u_normalMapped;
++uniform float u_normalStrength;
++uniform vec4 u_material;
++uniform float u_specular; // global specular strength, 0 = off
++
++// Soft particles: blended, depth-tested draws without depth write fade out where they get
++// close to the opaque scene (u_depth = the scene depth on unit 8, captured before them).
++// u_softMode: 0 = off, 1 = scale rgb (additive blends), 2 = scale alpha, 3 = towards white
++// (multiplicative blends).
++uniform int u_softMode;
++uniform sampler2D u_depth;
++uniform vec4 u_projection; // (proj[0][0], proj[1][1], Q, Q * near): view z = Q * near / (Q - z_ndc)
++uniform vec2 u_invSize;
++
++in vec4 v_color;
++in vec2 v_texcoord0;
++in vec2 v_texcoord1;
++in vec2 v_texcoord2;
++in float v_fogDistance;
++in vec3 v_worldPos;
++in vec3 v_normal;
++in float v_diffuse;
++
++#ifdef ARX_GBUFFER
++// ArxModern traced lighting (post_trace.frag): the lit, opaque draws also leave what the
++// lighting pass needs. The renderer only enables these outputs for them (GLPostProcess).
++layout(location = 0) out vec4 fragColor;
++layout(location = 1) out vec4 fragNormal; // world normal * 0.5 + 0.5, a = 1 (0 = nothing lit here)
++layout(location = 2) out vec4 fragAlbedo; // the texture colour
++layout(location = 3) out vec4 fragStatic; // the static part of the lighting (vertex colour, level lights)
++#else
++out vec4 fragColor;
++#endif
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const float ParallaxDepth = 0.018;    // uv units of relief at u_material.x == 1 (level geometry)
++const float ParallaxRange = 900.0;    // world units beyond which the relief fades out
++const float ParallaxEntity = 0.4;     // fraction of it on entities (their textures are atlases)
++const int ParallaxSteps = 12;         // linear search steps of the parallax occlusion mapping
++const float SoftDistance = 24.0;      // world units over which a particle fades against geometry
++const float SpecularStrength = 0.9;   // overall specular scale
++const float MinShininess = 12.0;      // Blinn-Phong exponent at gloss 0
++const float MaxShininess = 220.0;     // ... and at gloss 1
++
++vec3 combineColor(int op, vec3 tex, vec3 prev) {
++	if(op == 1) {
++		return tex;
++	} else if(op == 2) {
++		return min(tex * prev, 1.0);
++	} else if(op == 3) {
++		return min(tex * prev * 2.0, 1.0);
++	} else if(op == 4) {
++		return min(tex * prev * 4.0, 1.0);
++	}
++	return prev;
++}
++
++float combineAlpha(int op, float tex, float prev) {
++	if(op == 1) {
++		return tex;
++	} else if(op == 2) {
++		return min(tex * prev, 1.0);
++	} else if(op == 3) {
++		return min(tex * prev * 2.0, 1.0);
++	} else if(op == 4) {
++		return min(tex * prev * 4.0, 1.0);
++	}
++	return prev;
++}
++
++float shadowDistance(int i, vec3 dir) {
++	if(i == 0) {
++		return texture(u_shadow0, dir).r;
++	} else if(i == 1) {
++		return texture(u_shadow1, dir).r;
++	} else if(i == 2) {
++		return texture(u_shadow2, dir).r;
++	}
++	return texture(u_shadow3, dir).r;
++}
++
++// Fraction of the light reaching this fragment, with a small percentage-closer filter.
++// fromLight = fragment - light position, dist = its length, fallend = light range,
++// cosangle = cosine between the surface normal and the direction to the light.
++float shadowFactor(int i, vec3 fromLight, float dist, float fallend, float cosangle) {
++	const vec3 offsets[8] = vec3[8](
++		vec3( 1.0,  1.0,  1.0), vec3( 1.0, -1.0,  1.0), vec3(-1.0, -1.0,  1.0), vec3(-1.0,  1.0,  1.0),
++		vec3( 1.0,  1.0, -1.0), vec3( 1.0, -1.0, -1.0), vec3(-1.0, -1.0, -1.0), vec3(-1.0,  1.0, -1.0)
++	);
++	// Filter radius in world units, and the depth change it causes across a slanted surface
++	float radius = dist * 0.006;
++	float c = max(cosangle, 0.05);
++	float slope = sqrt(1.0 - c * c) / c;
++	float bias = (2.0 + radius * 1.8 * min(slope, 8.0)) / fallend;
++	float current = dist / fallend;
++	float lit = 0.0;
++	for(int k = 0; k < 8; k++) {
++		float stored = shadowDistance(i, fromLight + offsets[k] * radius);
++		lit += (current - bias <= stored) ? 1.0 : 0.0;
++	}
++	return lit * (1.0 / 8.0);
++}
++
++// Tangent frame of the surface from the screen-space derivatives of the world position and
++// texture coordinates (cotangent frame, C. Schüler), so no per-vertex tangents are needed.
++// Returns false for a degenerate uv mapping.
++bool tangentFrame(vec3 normal, out mat3 tbn) {
++	vec3 dp1 = dFdx(v_worldPos);
++	vec3 dp2 = dFdy(v_worldPos);
++	vec2 duv1 = dFdx(v_texcoord0);
++	vec2 duv2 = dFdy(v_texcoord0);
++	vec3 dp2perp = cross(dp2, normal);
++	vec3 dp1perp = cross(normal, dp1);
++	vec3 tangent = dp2perp * duv1.x + dp1perp * duv2.x;
++	vec3 bitangent = dp2perp * duv1.y + dp1perp * duv2.y;
++	float invmax = inversesqrt(max(dot(tangent, tangent), dot(bitangent, bitangent)));
++	if(invmax > 1e6) {
++		return false;
++	}
++	tbn = mat3(tangent * invmax, bitangent * invmax, normal);
++	return true;
++}
++
++// Parallax occlusion mapping: where the view ray enters the relief stored in the height
++// channel of the material map. viewTS = direction towards the camera in tangent space.
++vec2 parallaxUv(vec2 uv, vec3 viewTS, float depth) {
++	if(depth <= 0.0 || viewTS.z <= 0.05) {
++		return uv;
++	}
++	// Fewer layers head-on, more at grazing angles (where the offset is large)
++	float layers = mix(float(ParallaxSteps), float(ParallaxSteps) * 2.0, 1.0 - viewTS.z);
++	float layerDepth = 1.0 / layers;
++	// Offset per layer: the ray goes down into the surface, away from the camera
++	vec2 delta = -viewTS.xy / viewTS.z * depth * layerDepth;
++	// Explicit gradients: derivatives are undefined inside the loop
++	vec2 ddx = dFdx(uv);
++	vec2 ddy = dFdy(uv);
++	float currentDepth = 0.0;
++	vec2 currentUv = uv;
++	float surface = 1.0 - textureGrad(u_normalMap, currentUv, ddx, ddy).b;
++	float previousSurface = surface;
++	for(int i = 0; i < 2 * ParallaxSteps; i++) {
++		if(currentDepth >= surface || float(i) >= layers) {
++			break;
++		}
++		currentUv += delta;
++		currentDepth += layerDepth;
++		previousSurface = surface;
++		surface = 1.0 - textureGrad(u_normalMap, currentUv, ddx, ddy).b;
++	}
++	// Interpolate between the last two layers where the ray crossed the surface
++	float after = surface - currentDepth;
++	float before = previousSurface - (currentDepth - layerDepth);
++	float weight = after / (after - before + 1e-5);
++	return mix(currentUv, currentUv - delta, clamp(weight, 0.0, 1.0));
++}
++
++#ifdef ARX_RT
++// ArxModern RT (built with rt_common.glsl, "#define ARX_RT"): the shadows of the dynamic lights
++// are traced through the level geometry, several rays per light towards a disc the size of
++// the flame (soft edges). The cube maps then only hold the entities.
++uniform int u_rtShadows;
++uniform int u_rtDebug; // 1: show the traced shadow factor of the lights (post_debug=rtshadow)
++const int ShadowRays = 4;        // traced rays per light and fragment in the penumbra
++const float ShadowMinLight = 0.02; // lights contributing less than this are not traced
++const float PenumbraRange = 900.0; // world units from the camera within which the penumbra is refined
++const float LightRadius = 12.0;  // world units: size of the light source (penumbra width)
++
++// Interleaved gradient noise (Jimenez 2014): rotates the sample pattern per pixel
++float rtNoise(vec2 p) {
++	return fract(52.9829189 * fract(0.06711056 * p.x + 0.00583715 * p.y));
++}
++
++// Rays from points spread over a disc (the light) to the fragment: the first two are opposite
++// each other and settle most fragments (fully lit or fully in the umbra), the rest refine the
++// penumbra. Traced from the light so that the back faces it may sit behind (a sconce, a log
++// pile) are ignored (rt_common.glsl).
++float tracedShadow(vec3 origin, vec3 lightPos, vec3 toLight, float cameraDistance) {
++	vec3 up = (abs(toLight.y) < 0.9) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
++	vec3 tx = normalize(cross(up, toLight));
++	vec3 ty = cross(toLight, tx);
++	float noise = rtNoise(gl_FragCoord.xy);
++	// The penumbra detail is not worth it far away
++	int rays = (cameraDistance < PenumbraRange) ? ShadowRays : 2;
++	float lit = 0.0;
++	for(int k = 0; k < rays; k++) {
++		if(k == 2 && (lit == 0.0 || lit == 2.0)) {
++			return lit * 0.5;
++		}
++		// Two opposite points at mid radius first, then a spiral over the disc (golden angle);
++		// the whole pattern rotated per pixel
++		float angle = noise * 6.2831853 + ((k < 2) ? float(k) * 3.14159265 : float(k) * 2.399963);
++		float radius = LightRadius * ((k < 2) ? 0.7 : sqrt((float(k) + 0.5) / float(ShadowRays)));
++		if(rtLit(lightPos + (tx * cos(angle) + ty * sin(angle)) * radius, origin)) {
++			lit += 1.0;
++		}
++	}
++	return lit / float(rays);
++}
++#endif
++
++// Linear view depth of the scene behind this fragment (soft particles)
++float sceneDepthAt(vec2 uv) {
++	float zNdc = texture(u_depth, uv).r * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++void main() {
++
++	vec4 color = v_color;
++	vec2 uv0 = v_texcoord0;
++	// Gradients of the stage 0 coordinates, taken before any branch (parallax moves uv0)
++	vec2 ddx0 = dFdx(v_texcoord0);
++	vec2 ddy0 = dFdy(v_texcoord0);
++
++	int lightCount = 0;
++	float lightScale = 0.0;
++	if(u_pixelLighting != 0) {
++		lightCount = u_dynamicLightCount;
++		lightScale = 0.5;
++	} else if(v_diffuse > 0.0) {
++		lightCount = u_lightCount;
++		lightScale = v_diffuse;
++	}
++
++	vec3 specular = vec3(0.0);
++	vec3 staticLight = color.rgb; // level: the precomputed vertex colour; entities: the ambient term
++#ifdef ARX_RT
++	float debugShadow = 1.0;
++	vec3 debugBlocker = vec3(1.0);
++#endif
++	if(lightCount > 0) {
++		vec3 normal = normalize(v_normal);
++		vec3 geometric = normal;
++		vec3 toCamera = u_cameraPos - v_worldPos;
++		vec3 view = normalize(toCamera);
++		float gloss = 0.0;
++		mat3 tbn;
++		if(u_normalMapped != 0 && tangentFrame(normal, tbn)) {
++			if(u_material.w != 0.0) {
++				// Generated map: relief in the height channel, gloss in the alpha channel
++				float depth = ParallaxDepth * u_material.x * ((u_pixelLighting != 0) ? 1.0 : ParallaxEntity);
++				// Only worth it up close, and toned down at grazing angles (the tangent frames of
++				// neighbouring polygons differ, a large offset would show their seams)
++				depth *= clamp(1.0 - length(toCamera) / ParallaxRange, 0.0, 1.0);
++				vec3 viewTS = normalize(vec3(dot(toCamera, tbn[0]), dot(toCamera, tbn[1]), dot(toCamera, tbn[2])));
++				depth *= smoothstep(0.0, 0.5, viewTS.z);
++				uv0 = parallaxUv(uv0, viewTS, depth);
++				vec4 material = textureGrad(u_normalMap, uv0, ddx0, ddy0);
++				vec3 n = vec3(material.rg * 2.0 - 1.0, 0.0);
++				n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
++				n.xy *= u_normalStrength;
++				normal = normalize(tbn * n);
++				gloss = material.a * u_material.y;
++			} else {
++				vec3 n = texture(u_normalMap, uv0).xyz * 2.0 - 1.0;
++				n.xy *= u_normalStrength;
++				normal = normalize(tbn * n);
++				gloss = u_material.y;
++			}
++		}
++		float shininess = mix(MinShininess, MaxShininess, gloss);
++		// Fresnel: brighter highlights at grazing angles
++		float facing = max(dot(normal, view), 0.0);
++		float fresnel = pow(1.0 - facing, 5.0);
++		vec3 light = vec3(0.0);
++		for(int i = 0; i < lightCount; i++) {
++			vec3 toLight = u_lightPos[i].xyz - v_worldPos;
++			float dist = length(toLight);
++			float fallend = u_lightColor[i].w;
++			if(dist >= fallend) {
++				continue;
++			}
++			toLight /= dist;
++			float cosangle = dot(normal, toLight);
++			if(cosangle <= 0.0) {
++				continue;
++			}
++			float fallstart = u_lightPos[i].w;
++			float attenuation = (dist <= fallstart) ? 1.0 : (fallend - dist) / (fallend - fallstart);
++#ifdef ARX_RT
++			if(u_rtShadows != 0 && max(max(u_lightColor[i].r, u_lightColor[i].g), u_lightColor[i].b) * cosangle * attenuation * lightScale >= ShadowMinLight) {
++				float traced = tracedShadow(v_worldPos + geometric * (1.0 + dist * 0.004), u_lightPos[i].xyz, toLight, length(toCamera));
++				debugShadow = min(debugShadow, traced);
++				if(u_rtDebug == 2) {
++					// One ray from the light centre; the blocker's texture index as a colour
++					if(!rtLit(u_lightPos[i].xyz, v_worldPos + geometric * (1.0 + dist * 0.004))) {
++						debugBlocker = min(debugBlocker, vec3(float(i) / 8.0, 0.0, 0.0));
++					}
++				}
++				attenuation *= traced;
++				if(attenuation <= 0.0) {
++					continue;
++				}
++			}
++#endif
++			if(i < u_shadowCount) {
++				// Offset along the normal so that a surface does not shadow itself
++				vec3 fromLight = (v_worldPos + normal * (2.0 + dist * 0.01)) - u_lightPos[i].xyz;
++				attenuation *= shadowFactor(i, fromLight, length(fromLight), fallend, cosangle);
++				if(attenuation <= 0.0) {
++					continue;
++				}
++			}
++			light += u_lightColor[i].rgb * (cosangle * attenuation);
++			if(i >= u_dynamicLightCount) {
++				staticLight += u_lightColor[i].rgb * (cosangle * attenuation * lightScale);
++			}
++			if(gloss > 0.0 && u_specular > 0.0) {
++				vec3 halfway = normalize(toLight + view);
++				float s = pow(max(dot(normal, halfway), 0.0), shininess) * (shininess + 8.0) * 0.02;
++				specular += u_lightColor[i].rgb * (s * attenuation);
++			}
++		}
++		color.rgb = min(color.rgb + light * lightScale, 1.0);
++		specular *= gloss * SpecularStrength * u_specular * lightScale * 2.0 * (1.0 + 2.0 * fresnel);
++	}
++
++	vec3 albedo = vec3(1.0);
++	if(u_stage0.x != 0 || u_stage0.y != 0) {
++		vec4 tex = textureGrad(u_texture0, uv0, ddx0, ddy0);
++		albedo = tex.rgb;
++		color.rgb = combineColor(u_stage0.x, tex.rgb, color.rgb);
++		color.a = combineAlpha(u_stage0.y, tex.a, color.a);
++	}
++
++	if(u_stage1.x != 0 || u_stage1.y != 0) {
++		vec4 tex = texture(u_texture1, v_texcoord1);
++		color.rgb = combineColor(u_stage1.x, tex.rgb, color.rgb);
++		color.a = combineAlpha(u_stage1.y, tex.a, color.a);
++	}
++
++	if(u_stage2.x != 0 || u_stage2.y != 0) {
++		vec4 tex = texture(u_texture2, v_texcoord2);
++		color.rgb = combineColor(u_stage2.x, tex.rgb, color.rgb);
++		color.a = combineAlpha(u_stage2.y, tex.a, color.a);
++	}
++
++	// Highlights: white on dielectrics, tinted by the surface on metals
++	color.rgb += specular * mix(vec3(1.0), albedo, u_material.z);
++
++	if(u_fogEnabled != 0) {
++		// Linear fog, evaluated per fragment (the fixed-function result differs by a few
++		// 8-bit steps in the distance, see README)
++		float fog = clamp((u_fogRange.y - v_fogDistance) / (u_fogRange.y - u_fogRange.x), 0.0, 1.0);
++		color.rgb = mix(u_fogColor, color.rgb, fog);
++	}
++
++	if(u_softMode != 0) {
++		float sceneZ = sceneDepthAt(gl_FragCoord.xy * u_invSize);
++		float fade = clamp((sceneZ - v_fogDistance) / SoftDistance, 0.0, 1.0);
++		if(u_softMode == 1) {
++			color.rgb *= fade;
++		} else if(u_softMode == 2) {
++			color.a *= fade;
++		} else {
++			color.rgb = mix(vec3(1.0), color.rgb, fade);
++		}
++	}
++
++#ifdef ARX_RT
++	if(u_rtDebug == 1) {
++		color.rgb = vec3(debugShadow);
++	} else if(u_rtDebug == 2) {
++		color.rgb = debugBlocker;
++		color.a = debugShadow;
++	}
++#endif
++
++	fragColor = color;
++
++#ifdef ARX_GBUFFER
++	bool lit = (u_pixelLighting != 0) || (v_diffuse > 0.0);
++	fragNormal = lit ? vec4(normalize(v_normal) * 0.5 + 0.5, 1.0) : vec4(0.0);
++	fragAlbedo = vec4(lit ? albedo : vec3(0.0), 1.0);
++	fragStatic = vec4(lit ? min(staticLight, 1.0) : vec3(0.0), 1.0);
++#endif
++
++}
+diff --git a/data/graph/shaders/legacy.vert b/data/graph/shaders/legacy.vert
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/legacy.vert
+@@ -0,0 +1,56 @@
++#version 130
++
++// ArxModern "legacy" vertex shader: reproduces the fixed-function transform.
++//
++// u_transform == 0 : vertices are pre-transformed (TexturedVertex, screen space with w),
++//                    u_mvp maps pixels to clip space and the fog distance is the vertex w.
++// u_transform == 1 : vertices are in world space, u_mvp = projection * view.
++
++uniform mat4 u_mvp;
++uniform mat4 u_view;
++uniform int u_transform;
++
++in vec4 a_position;
++in vec4 a_color;
++in vec2 a_texcoord0;
++in vec2 a_texcoord1;
++in vec2 a_texcoord2;
++in vec4 a_normal;   // xyz = normal, w = diffuse factor (pre-transformed vertices only)
++in vec3 a_worldPos; // pre-transformed vertices only
++
++out vec4 v_color;
++out vec2 v_texcoord0;
++out vec2 v_texcoord1;
++out vec2 v_texcoord2;
++out float v_fogDistance;
++out vec3 v_worldPos;
++out vec3 v_normal;
++out float v_diffuse;
++
++void main() {
++
++	gl_Position = u_mvp * a_position;
++
++	v_color = a_color;
++	v_texcoord0 = a_texcoord0;
++	v_texcoord1 = a_texcoord1;
++	v_texcoord2 = a_texcoord2;
++	v_normal = a_normal.xyz;
++	if(u_transform == 0) {
++		v_worldPos = a_worldPos;
++		v_diffuse = a_normal.w;
++	} else {
++		v_worldPos = a_position.xyz;
++		v_diffuse = 0.0;
++	}
++
++	if(u_transform == 0) {
++		// clip.w == view.z for pre-transformed vertices
++		v_fogDistance = a_position.w;
++	} else {
++		// absolute eye-plane distance: the engine's view space looks down +z (D3D style),
++		// and the fixed-function pipeline fogs with |z_eye| (GL_EYE_PLANE_ABSOLUTE_NV)
++		v_fogDistance = abs((u_view * vec4(a_position.xyz, 1.0)).z);
++	}
++
++}
+diff --git a/data/graph/shaders/post.vert b/data/graph/shaders/post.vert
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post.vert
+@@ -0,0 +1,11 @@
++#version 130
++
++// ArxModern post-processing: full-screen triangle generated from the vertex id, no attributes.
++
++out vec2 v_uv;
++
++void main() {
++	vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
++	v_uv = p * 0.5 + 0.5;
++	gl_Position = vec4(p, 0.0, 1.0);
++}
+diff --git a/data/graph/shaders/post_blur.frag b/data/graph/shaders/post_blur.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post_blur.frag
+@@ -0,0 +1,20 @@
++#version 130
++
++// ArxModern bloom, pass 2: separable Gaussian blur; u_direction = (1/width, 0) or (0, 1/height).
++
++uniform sampler2D u_source;
++uniform vec2 u_direction;
++
++in vec2 v_uv;
++out vec4 fragColor;
++
++void main() {
++	const float weights[5] = float[5](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);
++	vec4 result = texture(u_source, v_uv) * weights[0];
++	for(int i = 1; i < 5; i++) {
++		vec2 offset = u_direction * float(i);
++		result += texture(u_source, v_uv + offset) * weights[i];
++		result += texture(u_source, v_uv - offset) * weights[i];
++	}
++	fragColor = result;
++}
+diff --git a/data/graph/shaders/post_extract.frag b/data/graph/shaders/post_extract.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post_extract.frag
+@@ -0,0 +1,16 @@
++#version 130
++
++// ArxModern bloom, pass 1: keep what is brighter than the threshold (downsampled to half size).
++
++uniform sampler2D u_scene;
++uniform float u_threshold;
++
++in vec2 v_uv;
++out vec4 fragColor;
++
++void main() {
++	vec3 c = texture(u_scene, v_uv).rgb;
++	float luma = dot(c, vec3(0.299, 0.587, 0.114));
++	float amount = smoothstep(u_threshold, 1.0, luma);
++	fragColor = vec4(c * amount, 1.0);
++}
+diff --git a/data/graph/shaders/post_final.frag b/data/graph/shaders/post_final.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post_final.frag
+@@ -0,0 +1,294 @@
++#version 130
++
++// ArxModern post-processing, final pass: scene + bloom, then FXAA. Written to the window.
++//
++// u_bloom      : bloom intensity (0 disables)
++// u_ao         : ambient occlusion strength (0 disables)
++// u_darkness   : 0..1, how much the dark places are pushed towards black (the "Ambiance" option:
++//                what the static lighting left dim becomes really dark, only the torches, spells
++//                and lit areas keep their brightness)
++// u_fxaa       : 1 to enable the anti-aliasing filter
++// u_invSize    : 1 / window size in pixels
++
++uniform sampler2D u_scene;
++uniform sampler2D u_bloomTexture;
++uniform sampler2D u_aoTexture;
++uniform sampler2D u_volumeTexture; // rgb = in-scattered light, a = transmittance (post_volume.frag)
++uniform int u_volumetric;
++uniform float u_bloom;
++uniform float u_ao;       // ambient occlusion strength (0 disables)
++uniform float u_darkness;
++uniform int u_fxaa;
++uniform vec2 u_invSize;
++uniform int u_debug;      // 1 = show the ambient occlusion buffer, 2 = the bloom buffer, 3 = the haze,
++                          // 4 = the indirect light, 5 = the traced occlusion, 6 = the static shadow factor
++
++// Traced lighting (post_trace.frag, half size): A = (indirect light / 4, occlusion),
++// B = (static shadow factor / 2, view depth / 16384, ...). u_traceMode: 0 = off, 3 = occlusion
++// and indirect light, 4 = also the static shadows. Composed with the G-buffer of the scene.
++uniform sampler2D u_traceA;
++uniform sampler2D u_traceB;
++uniform sampler2D u_albedo;
++uniform sampler2D u_static;
++uniform sampler2D u_depth;
++uniform int u_traceMode;
++uniform float u_bounce;     // strength of the indirect light
++uniform float u_staticMix;  // 0..1, how much of the original static lighting is kept in the static shadows
++uniform ivec2 u_traceSize;  // size of the traced buffers
++uniform vec4 u_projection;  // (proj[0][0], proj[1][1], Q, Q * near)
++uniform vec2 u_fogRange;    // start, end (end <= 0: no fog)
++
++in vec2 v_uv;
++out vec4 fragColor;
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const float DarkKnee = 0.4; // luma below which the darkness curve bites (above: untouched)
++
++float luma(vec3 c) {
++	return dot(c, vec3(0.299, 0.587, 0.114));
++}
++
++const float TraceGiScale = 4.0;
++const float TraceDepthScale = 16384.0;
++const float TraceUpsampleSharpness = 30.0; // weight = exp(-relative depth difference * this)
++const float TraceBakedAmbient = 0.12;      // the ambient assumed in the level's precomputed lighting, replaced by the traced light
++
++float linearDepth(vec2 uv) {
++	float zNdc = texture(u_depth, uv).r * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++// The traced buffers at this pixel: the four nearest half-size texels, weighted by how well
++// their depth matches this pixel's (the lighting of a wall must not smear over the floor edge)
++void traceAt(vec2 uv, out vec4 a, out vec4 b) {
++	float depth = linearDepth(uv);
++	vec2 p = uv * vec2(u_traceSize) - 0.5;
++	vec2 f = fract(p);
++	ivec2 base = ivec2(floor(p));
++	vec4 sumA = vec4(0.0);
++	float sumFactor = 0.0;
++	float total = 0.0;
++	vec4 nearestA = vec4(0.0, 0.0, 0.0, 1.0);
++	float nearestFactor = 0.5;
++	float nearestDiff = 1e30;
++	for(int j = 0; j < 2; j++) {
++		for(int i = 0; i < 2; i++) {
++			ivec2 t = clamp(base + ivec2(i, j), ivec2(0), u_traceSize - 1);
++			vec4 tb = texelFetch(u_traceB, t, 0);
++			vec4 ta = texelFetch(u_traceA, t, 0);
++			float diff = abs(tb.g * TraceDepthScale - depth) / (depth + 1e-3);
++			float w = ((i == 0) ? (1.0 - f.x) : f.x) * ((j == 0) ? (1.0 - f.y) : f.y) * exp(-diff * TraceUpsampleSharpness);
++			sumA += ta * w;
++			sumFactor += tb.r * w;
++			total += w;
++			if(diff < nearestDiff) {
++				nearestDiff = diff;
++				nearestA = ta;
++				nearestFactor = tb.r;
++			}
++		}
++	}
++	if(total > 1e-4) {
++		a = sumA / total;
++		b = vec4(sumFactor / total, 0.0, 0.0, 1.0);
++	} else {
++		a = nearestA;
++		b = vec4(nearestFactor, 0.0, 0.0, 1.0);
++	}
++}
++
++vec3 sceneAt(vec2 uv) {
++	vec3 c = texture(u_scene, uv).rgb;
++	if(u_traceMode >= 3) {
++		vec4 a, b;
++		traceAt(uv, a, b);
++		if(u_ao > 0.0) {
++			c *= mix(1.0, a.a, u_ao);
++		}
++		vec3 albedo = texture(u_albedo, uv).rgb;
++		vec3 staticLight = texture(u_static, uv).rgb;
++		// The traced indirect light stands in for the flat ambient the level's precomputed
++		// lighting carries: that much is taken out of the static light (no more than there is)
++		// and the traced light put in its place - the corners darken, the surfaces facing
++		// something lit brighten, and the whole does not simply get brighter
++		vec3 added = albedo * ((a.rgb * TraceGiScale - min(staticLight, vec3(TraceBakedAmbient))) * u_bounce);
++		if(u_traceMode >= 4) {
++			// The static lighting scaled by the traced shadow factor (only the static part: the
++			// torches and spells keep their own, shadowed, light)
++			added += albedo * staticLight * ((b.r * 2.0 - 1.0) * (1.0 - u_staticMix));
++		}
++		if(u_fogRange.y > 0.0) {
++			// What the scene shows here is already fogged: so is what is added to it
++			added *= clamp((u_fogRange.y - linearDepth(uv)) / (u_fogRange.y - u_fogRange.x), 0.0, 1.0);
++		}
++		c = max(c + added, 0.0);
++	} else if(u_ao > 0.0) {
++		c *= mix(1.0, texture(u_aoTexture, uv).r, u_ao);
++	}
++if(u_volumetric != 0) {
++		vec4 haze = texture(u_volumeTexture, uv);
++		c = c * haze.a + haze.rgb;
++	}
++	if(u_darkness > 0.0) {
++		// Smooth toe: the darker a pixel already is, the more it is pulled towards black
++		float l = luma(c);
++		c *= mix(1.0, smoothstep(0.0, DarkKnee, l), u_darkness);
++	}
++	if(u_bloom > 0.0) {
++		c += texture(u_bloomTexture, uv).rgb * u_bloom;
++	}
++	return c;
++}
++
++// Compact FXAA (after Timothy Lottes' FXAA 3.11, console/quality style)
++vec3 fxaa(vec2 uv) {
++	const float EDGE_THRESHOLD_MIN = 0.0312;
++	const float EDGE_THRESHOLD_MAX = 0.125;
++	const float SUBPIXEL_QUALITY = 0.75;
++	const int ITERATIONS = 8;
++
++	vec3 colorCenter = sceneAt(uv);
++	float lumaCenter = luma(colorCenter);
++	float lumaDown  = luma(sceneAt(uv + vec2(0.0, -u_invSize.y)));
++	float lumaUp    = luma(sceneAt(uv + vec2(0.0,  u_invSize.y)));
++	float lumaLeft  = luma(sceneAt(uv + vec2(-u_invSize.x, 0.0)));
++	float lumaRight = luma(sceneAt(uv + vec2( u_invSize.x, 0.0)));
++
++	float lumaMin = min(lumaCenter, min(min(lumaDown, lumaUp), min(lumaLeft, lumaRight)));
++	float lumaMax = max(lumaCenter, max(max(lumaDown, lumaUp), max(lumaLeft, lumaRight)));
++	float lumaRange = lumaMax - lumaMin;
++	if(lumaRange < max(EDGE_THRESHOLD_MIN, lumaMax * EDGE_THRESHOLD_MAX)) {
++		return colorCenter;
++	}
++
++	float lumaDownLeft  = luma(sceneAt(uv + vec2(-u_invSize.x, -u_invSize.y)));
++	float lumaUpRight   = luma(sceneAt(uv + vec2( u_invSize.x,  u_invSize.y)));
++	float lumaUpLeft    = luma(sceneAt(uv + vec2(-u_invSize.x,  u_invSize.y)));
++	float lumaDownRight = luma(sceneAt(uv + vec2( u_invSize.x, -u_invSize.y)));
++
++	float lumaDownUp = lumaDown + lumaUp;
++	float lumaLeftRight = lumaLeft + lumaRight;
++	float lumaLeftCorners = lumaDownLeft + lumaUpLeft;
++	float lumaDownCorners = lumaDownLeft + lumaDownRight;
++	float lumaRightCorners = lumaDownRight + lumaUpRight;
++	float lumaUpCorners = lumaUpRight + lumaUpLeft;
++
++	float edgeHorizontal = abs(-2.0 * lumaLeft + lumaLeftCorners) + abs(-2.0 * lumaCenter + lumaDownUp) * 2.0
++	                     + abs(-2.0 * lumaRight + lumaRightCorners);
++	float edgeVertical = abs(-2.0 * lumaUp + lumaUpCorners) + abs(-2.0 * lumaCenter + lumaLeftRight) * 2.0
++	                   + abs(-2.0 * lumaDown + lumaDownCorners);
++	bool isHorizontal = (edgeHorizontal >= edgeVertical);
++
++	float luma1 = isHorizontal ? lumaDown : lumaLeft;
++	float luma2 = isHorizontal ? lumaUp : lumaRight;
++	float gradient1 = luma1 - lumaCenter;
++	float gradient2 = luma2 - lumaCenter;
++	bool is1Steepest = abs(gradient1) >= abs(gradient2);
++	float gradientScaled = 0.25 * max(abs(gradient1), abs(gradient2));
++
++	float stepLength = isHorizontal ? u_invSize.y : u_invSize.x;
++	float lumaLocalAverage = 0.0;
++	if(is1Steepest) {
++		stepLength = -stepLength;
++		lumaLocalAverage = 0.5 * (luma1 + lumaCenter);
++	} else {
++		lumaLocalAverage = 0.5 * (luma2 + lumaCenter);
++	}
++
++	vec2 currentUv = uv;
++	if(isHorizontal) {
++		currentUv.y += stepLength * 0.5;
++	} else {
++		currentUv.x += stepLength * 0.5;
++	}
++
++	vec2 offset = isHorizontal ? vec2(u_invSize.x, 0.0) : vec2(0.0, u_invSize.y);
++	vec2 uv1 = currentUv - offset;
++	vec2 uv2 = currentUv + offset;
++	float lumaEnd1 = luma(sceneAt(uv1)) - lumaLocalAverage;
++	float lumaEnd2 = luma(sceneAt(uv2)) - lumaLocalAverage;
++	bool reached1 = abs(lumaEnd1) >= gradientScaled;
++	bool reached2 = abs(lumaEnd2) >= gradientScaled;
++	bool reachedBoth = reached1 && reached2;
++	if(!reached1) {
++		uv1 -= offset;
++	}
++	if(!reached2) {
++		uv2 += offset;
++	}
++
++	if(!reachedBoth) {
++		for(int i = 2; i < ITERATIONS; i++) {
++			if(!reached1) {
++				lumaEnd1 = luma(sceneAt(uv1)) - lumaLocalAverage;
++			}
++			if(!reached2) {
++				lumaEnd2 = luma(sceneAt(uv2)) - lumaLocalAverage;
++			}
++			reached1 = abs(lumaEnd1) >= gradientScaled;
++			reached2 = abs(lumaEnd2) >= gradientScaled;
++			reachedBoth = reached1 && reached2;
++			float quality = (i < 5) ? 1.5 : ((i < 7) ? 2.0 : 4.0);
++			if(!reached1) {
++				uv1 -= offset * quality;
++			}
++			if(!reached2) {
++				uv2 += offset * quality;
++			}
++			if(reachedBoth) {
++				break;
++			}
++		}
++	}
++
++	float distance1 = isHorizontal ? (uv.x - uv1.x) : (uv.y - uv1.y);
++	float distance2 = isHorizontal ? (uv2.x - uv.x) : (uv2.y - uv.y);
++	bool isDirection1 = distance1 < distance2;
++	float distanceFinal = min(distance1, distance2);
++	float edgeThickness = (distance1 + distance2);
++	float pixelOffset = -distanceFinal / edgeThickness + 0.5;
++
++	bool isLumaCenterSmaller = lumaCenter < lumaLocalAverage;
++	bool correctVariation = ((isDirection1 ? lumaEnd1 : lumaEnd2) < 0.0) != isLumaCenterSmaller;
++	float finalOffset = correctVariation ? pixelOffset : 0.0;
++
++	float lumaAverage = (1.0 / 12.0) * (2.0 * (lumaDownUp + lumaLeftRight) + lumaLeftCorners + lumaRightCorners);
++	float subPixelOffset1 = clamp(abs(lumaAverage - lumaCenter) / lumaRange, 0.0, 1.0);
++	float subPixelOffset2 = (-2.0 * subPixelOffset1 + 3.0) * subPixelOffset1 * subPixelOffset1;
++	float subPixelOffsetFinal = subPixelOffset2 * subPixelOffset2 * SUBPIXEL_QUALITY;
++	finalOffset = max(finalOffset, subPixelOffsetFinal);
++
++	vec2 finalUv = uv;
++	if(isHorizontal) {
++		finalUv.y += finalOffset * stepLength;
++	} else {
++		finalUv.x += finalOffset * stepLength;
++	}
++	return sceneAt(finalUv);
++}
++
++void main() {
++	if(u_debug == 1) {
++		fragColor = vec4(texture(u_aoTexture, v_uv).rrr, 1.0);
++		return;
++	} else if(u_debug == 2) {
++		fragColor = vec4(texture(u_bloomTexture, v_uv).rgb, 1.0);
++		return;
++	} else if(u_debug == 3) {
++		fragColor = vec4(texture(u_volumeTexture, v_uv).rgb * 4.0, 1.0);
++		return;
++	} else if(u_debug >= 4 && u_debug <= 6) {
++		vec4 a, b;
++		traceAt(v_uv, a, b);
++		if(u_debug == 4) {
++			fragColor = vec4(a.rgb * TraceGiScale * 2.0, 1.0);
++		} else if(u_debug == 5) {
++			fragColor = vec4(vec3(a.a), 1.0);
++		} else {
++			fragColor = vec4(vec3(b.r * 2.0 * 0.5), 1.0);
++		}
++		return;
++	}
++	vec3 c = (u_fxaa != 0) ? fxaa(v_uv) : sceneAt(v_uv);
++	fragColor = vec4(c, 1.0);
++}
+diff --git a/data/graph/shaders/post_ssao.frag b/data/graph/shaders/post_ssao.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post_ssao.frag
+@@ -0,0 +1,105 @@
++#version 130
++
++// ArxModern screen-space ambient occlusion, computed at half resolution from the scene depth.
++//
++// The engine's projection (game/Camera.cpp) is D3D-style: z_clip = Q * z - Q * near, w_clip = z,
++// so the linear view depth is  z = Q * near / (Q - z_ndc).
++// u_projection = (proj[0][0], proj[1][1], Q, Q * near)
++
++uniform sampler2D u_depth;
++uniform vec4 u_projection;
++uniform vec2 u_invSize;   // 1 / depth texture size
++uniform float u_radius;   // world units
++uniform float u_bias;     // world units
++
++in vec2 v_uv;
++out vec4 fragColor;
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const float CreaseTolerance = 0.08; // ~4.5 degrees between neighbouring polygons ignored
++
++float linearDepth(vec2 uv) {
++	float d = texture(u_depth, uv).r;
++	float zNdc = d * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++vec3 viewPosition(vec2 uv) {
++	float z = linearDepth(uv);
++	vec2 ndc = uv * 2.0 - 1.0;
++	return vec3(ndc.x * z / u_projection.x, ndc.y * z / u_projection.y, z);
++}
++
++float hash(vec2 p) {
++	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
++}
++
++void main() {
++
++	vec3 position = viewPosition(v_uv);
++	if(position.z >= 0.98 * (u_projection.w / (u_projection.z - 1.0))) {
++		// far plane (background): no occlusion
++		fragColor = vec4(1.0);
++		return;
++	}
++
++	// Normal from the depth derivatives. On each axis the side whose two neighbours extrapolate
++	// best to this depth is used, so that depth discontinuities (silhouettes, and the small steps
++	// between the floor tiles of the levels, which showed as dark lines) do not tilt the normal
++	vec3 right = viewPosition(v_uv + vec2(u_invSize.x, 0.0));
++	vec3 left = viewPosition(v_uv - vec2(u_invSize.x, 0.0));
++	vec3 up = viewPosition(v_uv + vec2(0.0, u_invSize.y));
++	vec3 down = viewPosition(v_uv - vec2(0.0, u_invSize.y));
++	float right2 = linearDepth(v_uv + vec2(2.0 * u_invSize.x, 0.0));
++	float left2 = linearDepth(v_uv - vec2(2.0 * u_invSize.x, 0.0));
++	float up2 = linearDepth(v_uv + vec2(0.0, 2.0 * u_invSize.y));
++	float down2 = linearDepth(v_uv - vec2(0.0, 2.0 * u_invSize.y));
++	float errRight = abs(2.0 * right.z - right2 - position.z);
++	float errLeft = abs(2.0 * left.z - left2 - position.z);
++	float errUp = abs(2.0 * up.z - up2 - position.z);
++	float errDown = abs(2.0 * down.z - down2 - position.z);
++	vec3 dx = (errRight < errLeft) ? (right - position) : (position - left);
++	vec3 dy = (errUp < errDown) ? (up - position) : (position - down);
++	vec3 normal = normalize(cross(dx, dy));
++	if(dot(normal, -position) < 0.0) {
++		normal = -normal;
++	}
++
++	// Random rotation around the normal
++	float angle = hash(gl_FragCoord.xy) * 6.2831853;
++	vec3 randomVec = vec3(cos(angle), sin(angle), 0.0);
++	vec3 tangent = normalize(randomVec - normal * dot(randomVec, normal));
++	vec3 bitangent = cross(normal, tangent);
++
++	const int SAMPLES = 12;
++	const vec3 kernel[12] = vec3[12](
++		vec3( 0.2024,  0.8412, 0.4986), vec3(-0.2201, -0.1682, 0.5311), vec3( 0.1226,  0.0455, 0.1096),
++		vec3(-0.0621,  0.2264, 0.2044), vec3( 0.6421, -0.0826, 0.4063), vec3(-0.3846, -0.4783, 0.3162),
++		vec3( 0.0392, -0.1149, 0.0894), vec3(-0.7148,  0.2186, 0.3517), vec3( 0.2937,  0.3341, 0.1802),
++		vec3(-0.1108, -0.0361, 0.0640), vec3( 0.5011, -0.6096, 0.2270), vec3(-0.3212,  0.0855, 0.0985)
++	);
++
++	float occlusion = 0.0;
++	for(int i = 0; i < SAMPLES; i++) {
++		vec3 k = kernel[i];
++		vec3 samplePos = position + (tangent * k.x + bitangent * k.y + normal * k.z) * u_radius;
++		if(samplePos.z <= 0.0) {
++			continue;
++		}
++		// Project back to screen
++		vec2 sampleUv = vec2(samplePos.x * u_projection.x / samplePos.z, samplePos.y * u_projection.y / samplePos.z) * 0.5 + 0.5;
++		if(sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) {
++			continue;
++		}
++		float sceneZ = linearDepth(sampleUv);
++		float rangeCheck = smoothstep(0.0, 1.0, u_radius / abs(position.z - sceneZ));
++		// Depth precision drops with distance: grow the bias with it. And the floors of the levels
++		// are not quite flat: adjacent tiles meet at a slight angle, which must not read as a
++		// crease (dark lines along the seams) - tolerate a few degrees over the sample distance
++		float bias = u_bias + position.z * 0.004 + length(k) * u_radius * CreaseTolerance;
++		occlusion += ((sceneZ <= samplePos.z - bias) ? 1.0 : 0.0) * rangeCheck;
++	}
++
++	float ao = 1.0 - occlusion / float(SAMPLES);
++	fragColor = vec4(ao, ao, ao, 1.0);
++}
+diff --git a/data/graph/shaders/post_trace.frag b/data/graph/shaders/post_trace.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post_trace.frag
+@@ -0,0 +1,242 @@
++// ArxModern traced lighting (built with the "#version 430" / ARX_RT prelude, rt_common.glsl
++// prepended): one pass at half resolution over the G-buffer of the scene, one ray per pixel and
++// frame, accumulated over the frames (reprojected from the previous frame, reset where the
++// depth no longer matches).
++//
++// Per pixel the ray leaves the surface in a random direction of its hemisphere (cosine
++// weighted) and gives, at once:
++// - the ambient occlusion: how close the ray hit something (replaces post_ssao.frag);
++// - the indirect light: what the surface it hit looks like (its texture, its static light and
++//   the dynamic lights reaching it, with a shadow ray each), so a wall lit by a torch lights
++//   the room back and the coloured floors tint the walls;
++// - with u_static, the shadows of the level's fixed lights: for each one reaching the pixel a
++//   ray towards a point of the flame, and the ratio of what got through to what would have
++//   without shadows. post_final.frag scales the static part of the lighting by it.
++//
++// Outputs (RGBA16, normalised): A = (indirect rgb / GiScale, occlusion), B = (static factor / 2,
++// view depth / DepthScale, samples / MaxSamples, 1). post_trace_blur.frag smooths them, using
++// the depth and the normals so that the blur stays on its surface.
++
++#define MAX_LIGHTS 128
++
++uniform sampler2D u_depth;    // scene depth, full size
++uniform sampler2D u_normal;   // G-buffer: world normal * 0.5 + 0.5, a = 1 where something lit was drawn
++uniform sampler2D u_historyA; // last frame's outputs (before the blur)
++uniform sampler2D u_historyB;
++uniform vec4 u_projection;    // (proj[0][0], proj[1][1], Q, Q * near): view z = Q * near / (Q - z_ndc)
++uniform mat4 u_invView;       // view -> world
++uniform mat4 u_prevViewProj;  // world -> clip of the previous frame (reprojection)
++uniform vec3 u_cameraPos;
++uniform ivec2 u_fullSize;     // size of the depth and normal textures
++uniform int u_frame;          // frame counter (the sample pattern moves with it)
++uniform int u_reset;          // 1: ignore the history
++uniform int u_static;         // 1: also the shadows of the static lights
++uniform float u_aoRadius;     // world units within which a hit occludes
++uniform int u_lightCount;
++uniform int u_dynamicLightCount; // the first lights are the dynamic ones (torches, spells), the rest the level's
++uniform vec4 u_lightPos[MAX_LIGHTS];   // xyz, fallstart
++uniform vec4 u_lightColor[MAX_LIGHTS]; // rgb, fallend
++
++in vec2 v_uv;
++
++layout(location = 0) out vec4 outA;
++layout(location = 1) out vec4 outB;
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const float GiScale = 4.0;        // indirect light stored as value / GiScale (post_final.frag undoes it)
++const float DepthScale = 16384.0; // view depth stored as depth / DepthScale
++const float MaxSamples = 64.0;    // frames accumulated at most (the static shadows converge to this)
++const float GiSamples = 24.0;     // ... for the indirect light and the occlusion (a moving torch must follow)
++const float GiRange = 1000.0;     // world units an indirect ray travels at most
++const float HitBlur = 3.0;        // texture mip level read at the hit (128-pixel textures: 3 = 16 pixels)
++const float LightScale = 0.5;     // the dynamic lights on level geometry (ApplyTileLights)
++const float LightRadius = 12.0;   // world units: size of a light source (soft static shadows)
++const float Ambient = 0.12;       // light assumed to reach everywhere (keeps the static factor from dropping to zero)
++const float MinLight = 0.02;      // static lights contributing less than this are not traced
++const float DepthTolerance = 0.03; // relative depth difference beyond which the history is dropped
++
++float linearDepth(float zBuffer) {
++	float zNdc = zBuffer * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++// Interleaved gradient noise (Jimenez 2014)
++float ign(vec2 p) {
++	return fract(52.9829189 * fract(0.06711056 * p.x + 0.00583715 * p.y));
++}
++
++float luma(vec3 c) {
++	return dot(c, vec3(0.299, 0.587, 0.114));
++}
++
++// What the level looks like at a hit point: its texture, its static light and the dynamic
++// lights reaching it (a shadow ray each). Like reflect_rt.frag's shadeHit.
++vec3 shadeHit(RtHit hit, vec3 point, vec3 dir) {
++	uint tri = hit.tri;
++	uint flags = rtFlags(tri);
++	vec3 albedo = textureLod(u_rtTextures, vec3(rtUv(tri, hit.bary), float(rtLayer(tri))), HitBlur).rgb;
++	if((flags & RtGlow) != 0u) {
++		return albedo;
++	}
++	vec3 light = rtColor(tri, hit.bary);
++	vec3 normal = normalize(rtNormal(tri));
++	if(dot(normal, dir) > 0.0) {
++		normal = -normal;
++	}
++	vec3 dynamic = vec3(0.0);
++	for(int i = 0; i < u_dynamicLightCount; i++) {
++		vec3 toLight = u_lightPos[i].xyz - point;
++		float dist = length(toLight);
++		float fallend = u_lightColor[i].w;
++		if(dist >= fallend) {
++			continue;
++		}
++		toLight /= dist;
++		float cosangle = dot(normal, toLight);
++		if(cosangle <= 0.0) {
++			continue;
++		}
++		float fallstart = u_lightPos[i].w;
++		float attenuation = (dist <= fallstart) ? 1.0 : (fallend - dist) / (fallend - fallstart);
++		if(luma(u_lightColor[i].rgb) * cosangle * attenuation < MinLight) {
++			continue;
++		}
++		if(!rtLit(u_lightPos[i].xyz, point + normal * 2.0)) {
++			continue;
++		}
++		dynamic += u_lightColor[i].rgb * (cosangle * attenuation);
++	}
++	light = min(light + dynamic * LightScale, 1.0);
++	return albedo * light;
++}
++
++void main() {
++
++	// This half-resolution pixel stands for the full-resolution texel at twice its coordinates
++	ivec2 full = min(ivec2(gl_FragCoord.xy) * 2, u_fullSize - 1);
++	float zBuffer = texelFetch(u_depth, full, 0).r;
++	vec4 gn = texelFetch(u_normal, full, 0);
++	float z = linearDepth(zBuffer);
++
++	if(gn.a < 0.5 || zBuffer >= 0.9999) {
++		outA = vec4(0.0, 0.0, 0.0, 1.0);
++		outB = vec4(0.5, z / DepthScale, 0.0, 1.0);
++		return;
++	}
++
++	vec2 uvFull = (vec2(full) + 0.5) / vec2(u_fullSize);
++	vec2 ndc = uvFull * 2.0 - 1.0;
++	vec3 dirView = vec3(ndc.x / u_projection.x, ndc.y / u_projection.y, 1.0);
++	vec3 world = u_cameraPos + (mat3(u_invView) * dirView) * z;
++	vec3 normal = normalize(gn.xyz * 2.0 - 1.0);
++	// Off the surface, more so far away (the depth loses precision there)
++	vec3 origin = world + normal * (1.0 + z * 0.004);
++
++	// Where the previous frame saw this surface: its accumulated values are carried over
++	bool history = false;
++	vec4 ha = vec4(0.0);
++	vec4 hb = vec4(0.0);
++	if(u_reset == 0) {
++		vec4 prevClip = u_prevViewProj * vec4(world, 1.0);
++		if(prevClip.w > 0.0) {
++			vec2 prevUv = prevClip.xy / prevClip.w * 0.5 + 0.5;
++			if(prevUv.x > 0.0 && prevUv.x < 1.0 && prevUv.y > 0.0 && prevUv.y < 1.0) {
++				hb = texture(u_historyB, prevUv);
++				float prevDepth = hb.g * DepthScale;
++				if(abs(prevDepth - prevClip.w) < DepthTolerance * prevClip.w + 2.0) {
++					ha = texture(u_historyA, prevUv);
++					history = true;
++				}
++			}
++		}
++	}
++
++	// Checkerboard: every other pixel is only traced every other frame, the history stands in
++	// between (halves the cost; a pixel without history is traced anyway)
++	ivec2 pixel = ivec2(gl_FragCoord.xy);
++	if(history && ((pixel.x + pixel.y + u_frame) & 1) == 1) {
++		outA = ha;
++		outB = vec4(hb.r, z / DepthScale, hb.b, 1.0);
++		return;
++	}
++
++	// Two random numbers per pixel, moving with the frame (R2 sequence over the pixel noise)
++	float n1 = ign(gl_FragCoord.xy);
++	float n2 = ign(gl_FragCoord.yx + vec2(17.0, 31.0));
++	float f = float(u_frame % 1024);
++	float r1 = fract(n1 + f * 0.7548776662);
++	float r2 = fract(n2 + f * 0.5698402910);
++
++	// A cosine-weighted direction of the hemisphere
++	vec3 up = (abs(normal.y) < 0.9) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
++	vec3 tx = normalize(cross(up, normal));
++	vec3 ty = cross(normal, tx);
++	float phi = 6.2831853 * r1;
++	float sinT = sqrt(r2);
++	float cosT = sqrt(1.0 - r2);
++	vec3 dir = tx * (cos(phi) * sinT) + ty * (sin(phi) * sinT) + normal * cosT;
++
++	// Back faces are ignored (cullBack): the origin may sit a hair below its own floor
++	float ao = 1.0;
++	vec3 gi = vec3(0.0);
++	RtHit hit;
++	if(rtTrace(origin, dir, GiRange, false, true, hit)) {
++		ao = smoothstep(0.0, u_aoRadius, hit.t);
++		gi = shadeHit(hit, origin + dir * hit.t, dir);
++	}
++
++	// Static shadows: what reaches the pixel with the shadows over what would without them
++	float factor = 1.0;
++	if(u_static != 0) {
++		float open = Ambient;
++		float shadowed = Ambient;
++		for(int i = u_dynamicLightCount; i < u_lightCount; i++) {
++			vec3 toLight = u_lightPos[i].xyz - world;
++			float dist = length(toLight);
++			float fallend = u_lightColor[i].w;
++			if(dist >= fallend) {
++				continue;
++			}
++			toLight /= dist;
++			float cosangle = dot(normal, toLight);
++			if(cosangle <= 0.0) {
++				continue;
++			}
++			float fallstart = u_lightPos[i].w;
++			float attenuation = (dist <= fallstart) ? 1.0 : (fallend - dist) / (fallend - fallstart);
++			float c = luma(u_lightColor[i].rgb) * cosangle * attenuation;
++			if(c < MinLight) {
++				continue;
++			}
++			open += c;
++			// One ray towards a random point of the flame, a different one per light and frame
++			vec3 lup = (abs(toLight.y) < 0.9) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
++			vec3 lx = normalize(cross(lup, toLight));
++			vec3 ly = cross(toLight, lx);
++			float angle = 6.2831853 * fract(r1 + float(i) * 0.618034);
++			float radius = LightRadius * sqrt(fract(r2 + float(i) * 0.381966));
++			if(rtLit(u_lightPos[i].xyz + (lx * cos(angle) + ly * sin(angle)) * radius, origin)) {
++				shadowed += c;
++			}
++		}
++		factor = shadowed / open;
++	}
++
++	// Blend with the history
++	float samples = 0.0;
++	vec3 giAcc = gi;
++	float aoAcc = ao;
++	float factorAcc = factor;
++	if(history) {
++		samples = hb.b * MaxSamples;
++		float alphaGi = max(1.0 / (samples + 1.0), 1.0 / GiSamples);
++		float alpha = 1.0 / (samples + 1.0);
++		giAcc = mix(ha.rgb * GiScale, gi, alphaGi);
++		aoAcc = mix(ha.a, ao, alphaGi);
++		factorAcc = mix(hb.r * 2.0, factor, alpha);
++	}
++	samples = min(samples + 1.0, MaxSamples);
++
++	outA = vec4(giAcc / GiScale, aoAcc);
++	outB = vec4(factorAcc * 0.5, z / DepthScale, samples / MaxSamples, 1.0);
++}
