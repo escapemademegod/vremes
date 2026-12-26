@@ -1506,6 +1506,19 @@ jobs:
               echo "- Windows EXE: NOT_BUILT; see windows-build.log and windows-configure.log."
             fi
           } >> cache-state/STATE.md
+          win_status="${{ steps.build.outputs.exit_code || 'not-run' }}"
+          if [ "$win_status" = "0" ]; then
+            win_row_status="DONE: MinGW-w64 GCC 13.2.0 configure/build/link PASS"
+            win_row_evidence="arx.exe + imported runtime DLLs cached; runtime help smoke only, no level test"
+          else
+            win_row_status="NOT_DONE: MinGW configure/build did not pass"
+            win_row_evidence="Exact blocker and exit codes in windows-configure.log / windows-build.log"
+          fi
+          awk -v s="$win_row_status" -v e="$win_row_evidence" '
+            /^\\| Windows MinGW-w64 EXE \\|/ { print "| Windows MinGW-w64 EXE | " s " | " e " |"; next }
+            { print }
+          ' cache-state/STATE.md > cache-state/STATE.md.tmp
+          mv cache-state/STATE.md.tmp cache-state/STATE.md
           cd cache-state
           find . -type f ! -name manifest.sha256 ! -path './.git/*' -print0 | sort -z | xargs -0 sha256sum > manifest.sha256
           sha256sum -c manifest.sha256
