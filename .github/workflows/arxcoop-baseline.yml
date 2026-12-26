@@ -86,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -E '^(UNITY_BUILD|BUILD_COOP):BOOL=' build/CMakeCache.txt
-          if grep -R -E 'src/coop/(Puppets|SpellBar|Spray)\.cpp' build/build.ninja; then
+          if grep -E '"file": ".*/src/coop/' build/compile_commands.json; then
             echo "ERROR: coop source present in compile_commands.json"
             exit 1
           fi
