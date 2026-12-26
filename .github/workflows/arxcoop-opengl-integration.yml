@@ -1270,7 +1270,6 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-freetype
             mingw-w64-ucrt-x86_64-openal
             mingw-w64-ucrt-x86_64-libepoxy
@@ -1314,6 +1313,29 @@ jobs:
           Write-Host "WINLIBS_SHA256=$actual"
           Write-Host "GCC_VERSION=$version"
 
+      - name: Build SDL2 2.30.9 with GCC 13
+        id: sdl2
+        shell: msys2 {0}
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          WINBIN="$(cygpath -u "$WINLIBS_BIN")"
+          DEPS_PREFIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
+          git clone --depth 1 --branch release-2.30.9 https://github.com/libsdl-org/SDL.git sdl2-source
+          cmake -S sdl2-source -B sdl2-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX" \
+            -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
+            -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" \
+            -DSDL_SHARED=ON -DSDL_STATIC=ON -DSDL_TEST=OFF -DSDL_TESTS=OFF \
+            2>&1 | tee windows-sdl2-configure.log
+          rc=$?
+          echo "sdl2_configure_exit=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -ne 0 ]; then exit 0; fi
+          cmake --build sdl2-build --target install --parallel 2 2>&1 | tee windows-sdl2-build.log
+          rc=$?
+          echo "sdl2_build_exit=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
       - name: Verify cache manifest and apply final integration diff
         shell: msys2 {0}
         run: |
@@ -1337,7 +1359,7 @@ jobs:
         run: |
           set -uo pipefail
           WINBIN="$(cygpath -u "$WINLIBS_BIN")"
-          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/jolt-install")"
+          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
           git clone --depth 1 --branch v5.5.0 https://github.com/jrouwe/JoltPhysics.git jolt-source
           cmake -S jolt-source/Build -B jolt-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$JOLT_PREFIX" \
@@ -1358,20 +1380,21 @@ jobs:
 
       - name: Configure b7 MinGW-w64 GCC 13.2.0
         id: configure
-        if: steps.jolt.outputs.jolt_build_exit == '0'
+        if: steps.jolt.outputs.jolt_build_exit == '0' && steps.sdl2.outputs.sdl2_build_exit == '0'
         shell: msys2 {0}
         continue-on-error: true
         run: |
           set -uo pipefail
           WINBIN="$(cygpath -u "$WINLIBS_BIN")"
-          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/jolt-install")"
+          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
           UCRT_PREFIX="$(cygpath -u 'C:\msys64\ucrt64')"
+          export PKG_CONFIG_PATH="$JOLT_PREFIX/lib/pkgconfig:$UCRT_PREFIX/lib/pkgconfig"
           cmake -S source-b7 -B build-windows -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
             -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" -DCMAKE_AR="$WINBIN/ar.exe" \
             -DCMAKE_STRIP="$WINBIN/strip.exe" \
-            -DCMAKE_PREFIX_PATH="$UCRT_PREFIX;$JOLT_PREFIX" -DJolt_DIR="$JOLT_PREFIX/lib/cmake/Jolt" \
+            -DCMAKE_PREFIX_PATH="$UCRT_PREFIX;$JOLT_PREFIX" -DJolt_DIR="$JOLT_PREFIX/lib/cmake/Jolt" -DSDL2_DIR="$JOLT_PREFIX/lib/cmake/SDL2" \
             -DBoost_NO_BOOST_CMAKE=OFF -DUNITY_BUILD=OFF -DUSE_LTO=OFF \
             -DUSE_OPENGL=ON -DUSE_D3D11=OFF -DUSE_OPENXR=OFF -DUSE_DLSS=OFF \
             -DBUILD_CRASHREPORTER=OFF -DBUILD_TOOLS=OFF -DBUILD_TESTS=OFF \
