@@ -37,6 +37,10 @@ jobs:
           cd source
           sha256sum arx-unified.patch
           git apply --recount --reject --whitespace=nowarn arx-unified.patch
+          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-code.patch
+          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-shaders.patch
+          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-smaa.patch
+          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-adaptation.patch
           python3 - <<'PY'
           from pathlib import Path
           p = Path("CMakeLists.txt")
