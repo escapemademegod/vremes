@@ -59,7 +59,7 @@ jobs:
             libboost-dev libglm-dev \
             libsdl2-dev libopenal-dev libepoxy-dev libgl-dev libglu1-mesa-dev \
             libvulkan-dev libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
-            libxinerama-dev libxkbcommon-dev libwayland-dev \
+            libxinerama-dev libxkbcommon-dev libwayland-dev inkscape \
             libasound2-dev libpulse-dev libdbus-1-dev libibus-1.0-dev
 
       - name: CMake configure Unified b7
