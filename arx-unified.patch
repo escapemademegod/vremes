@@ -34204,3 +34204,1102 @@ index 0000000..0000000
 +	outA = vec4(giAcc / GiScale, aoAcc);
 +	outB = vec4(factorAcc * 0.5, z / DepthScale, samples / MaxSamples, 1.0);
 +}
+diff --git a/data/graph/shaders/post_trace_blur.frag b/data/graph/shaders/post_trace_blur.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post_trace_blur.frag
+@@ -0,0 +1,48 @@
++#version 130
++
++// ArxModern traced lighting, blur: one direction of a separable blur over the two outputs of
++// post_trace.frag, kept on the surface by the depth stored in B.g and by the normals of the
++// G-buffer (a wall does not bleed into the floor it meets). Run once horizontally and once
++// vertically; the depth and sample count of the centre texel pass through untouched.
++
++uniform sampler2D u_sourceA;
++uniform sampler2D u_sourceB;
++uniform sampler2D u_normal;   // G-buffer normal, full size
++uniform vec2 u_direction;     // (1 / width, 0) or (0, 1 / height)
++
++in vec2 v_uv;
++
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const int Taps = 4;                 // taps either side
++const float DepthSharpness = 40.0;  // weight = exp(-relative depth difference * this)
++const float NormalPower = 8.0;      // weight *= dot(normals)^this
++
++const float weights[5] = float[5](0.2270270270, 0.1945945946, 0.1216216216, 0.0540540541, 0.0162162162);
++
++void main() {
++
++	vec4 centreA = texture(u_sourceA, v_uv);
++	vec4 centreB = texture(u_sourceB, v_uv);
++	float depth = centreB.g;
++	vec3 normal = normalize(texture(u_normal, v_uv).xyz * 2.0 - 1.0);
++
++	vec4 sumA = centreA * weights[0];
++	float sumFactor = centreB.r * weights[0];
++	float total = weights[0];
++	for(int k = 1; k <= Taps; k++) {
++		for(int s = -1; s <= 1; s += 2) {
++			vec2 uv = v_uv + u_direction * float(k * s);
++			vec4 b = texture(u_sourceB, uv);
++			vec3 n = normalize(texture(u_normal, uv).xyz * 2.0 - 1.0);
++			float w = weights[k] * exp(-abs(b.g - depth) / (depth + 1e-5) * DepthSharpness)
++			        * pow(max(dot(n, normal), 0.0), NormalPower);
++			sumA += texture(u_sourceA, uv) * w;
++			sumFactor += b.r * w;
++			total += w;
++		}
++	}
++
++	gl_FragData[0] = sumA / total;
++	gl_FragData[1] = vec4(sumFactor / total, centreB.g, centreB.b, 1.0);
++}
+diff --git a/data/graph/shaders/post_volume.frag b/data/graph/shaders/post_volume.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/post_volume.frag
+@@ -0,0 +1,215 @@
++#version 130
++
++// ArxModern volumetric fog, computed at half resolution from the scene depth.
++// (Built with a "#version 430" / ARX_RT prelude when the ray tracing is on: the version line
++// above is then dropped.)
++//
++// The air of the levels becomes a thin, drifting haze: along the ray of every pixel the light
++// of the scene's torches, sconces and spells is scattered towards the camera (light shafts and
++// halos), and what lies behind the haze is dimmed by it. With the ray tracing built in (ARX_RT,
++// rt_common.glsl prepended) the shafts are shadowed by the level geometry: the light of a
++// sconce round a corner does not glow through the wall.
++//
++// Output: rgb = in-scattered light, a = transmittance (post_final.frag composes
++// scene * a + rgb). u_projection = (proj[0][0], proj[1][1], Q, Q * near) as in post_ssao.frag.
++
++#define MAX_LIGHTS 128
++
++uniform sampler2D u_depth;
++uniform vec4 u_projection;
++uniform mat4 u_invView;     // view -> world
++uniform vec3 u_cameraPos;
++uniform float u_density;    // 0..1, the "Haze" option
++uniform float u_lightScale; // strength of the light scattered by the haze (the shafts and their shadows)
++uniform float u_time;
++uniform int u_lightCount;   // every light of the scene (the static sconces too), like the water pass
++uniform vec4 u_lightPos[MAX_LIGHTS];   // xyz, fallstart
++uniform vec4 u_lightColor[MAX_LIGHTS]; // rgb, fallend
++uniform int u_shadows;      // 1: trace the shafts' shadows (ARX_RT only)
++// The shadow cube maps of the first lights (the characters and objects standing in the light -
++// and the level too without the ray tracing): distance of the nearest occluder from the light,
++// normalised by its range, as in legacy.frag. u_lightShadow[i] = which cube map, or -1
++uniform int u_lightShadow[MAX_LIGHTS];
++uniform samplerCube u_shadow0;
++uniform samplerCube u_shadow1;
++uniform samplerCube u_shadow2;
++uniform samplerCube u_shadow3;
++
++in vec2 v_uv;
++out vec4 fragColor;
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const int Steps = 12;               // samples along each ray
++const float MaxRange = 3000.0;      // world units of haze in front of the camera
++const float RangeFade = 0.5;        // fraction of the range from which the haze thins out
++const float Extinction = 0.00015;   // per world unit at density 1: how much the haze dims what is behind
++const float Scatter = 0.0008;       // per world unit at density 1: how much light it throws back
++const float GlowCompression = 2.0;  // the brighter the glow, the more it is held back (soft ceiling)
++const float Ambient = 0.006;        // faint glow of the haze where no light reaches (low: the shadows in the beams read better)
++const float Anisotropy = 0.35;      // Henyey-Greenstein g: > 0 scatters forward (halos round the lights)
++const float NoiseScale = 0.0035;    // world units -> noise; smaller = larger wisps
++const float NoiseAmount = 0.75;     // 0 = uniform haze, 1 = strongly wispy
++const float Drift = 0.05;           // wisps drifting speed
++const int MaxLightsPerRay = 12;     // the strongest lights on the ray only
++const float HiddenWeight = 0.25;    // ranking weight kept by a light hidden where the ray passes closest
++const float MinFalloff = 0.35;      // fraction of a light's range over which it fades at least
++
++float linearDepth(vec2 uv) {
++	float zNdc = texture(u_depth, uv).r * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++float hash(vec3 p) {
++	p = fract(p * 0.3183099 + vec3(0.1, 0.17, 0.23));
++	p *= 17.0;
++	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
++}
++
++// Smooth value noise, 0..1
++float noise(vec3 p) {
++	vec3 i = floor(p);
++	vec3 f = fract(p);
++	f = f * f * (3.0 - 2.0 * f);
++	return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x),
++	               mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
++	           mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x),
++	               mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
++}
++
++float density(vec3 p) {
++	vec3 q = p * NoiseScale + vec3(u_time * Drift, u_time * Drift * 0.3, 0.0);
++	float n = noise(q) * 0.65 + noise(q * 2.7 + 3.1) * 0.35;
++	return u_density * mix(1.0, n * 1.6, NoiseAmount);
++}
++
++float phase(float cosTheta) {
++	float g = Anisotropy;
++	float d = 1.0 + g * g - 2.0 * g * cosTheta;
++	return (1.0 - g * g) / (4.0 * 3.14159265 * d * sqrt(d));
++}
++
++// The engine's falloff (constant to fallstart, linear to zero at fallend), but never steeper
++// than over a third of the range: some level lights have fallstart right at fallend, which
++// would show as a hard-edged ball of haze in the air
++float falloff(float dist, float fallstart, float fallend) {
++	float width = max(fallend - fallstart, fallend * MinFalloff);
++	float f = clamp((fallend - dist) / width, 0.0, 1.0);
++	return f * f * (3.0 - 2.0 * f); // eased: a linear edge integrates into a visible rim
++}
++
++float shadowDistance(int map, vec3 dir) {
++	if(map == 0) {
++		return texture(u_shadow0, dir).r;
++	} else if(map == 1) {
++		return texture(u_shadow1, dir).r;
++	} else if(map == 2) {
++		return texture(u_shadow2, dir).r;
++	}
++	return texture(u_shadow3, dir).r;
++}
++
++// Whether the point sees the light according to its cube map (what stands in the beam)
++bool mapLit(int map, vec3 fromLight, float dist, float fallend) {
++	return dist / fallend - 0.01 <= shadowDistance(map, fromLight);
++}
++
++// Interleaved gradient noise: offsets the samples per pixel so that the steps do not band
++float dither(vec2 p) {
++	return fract(52.9829189 * fract(0.06711056 * p.x + 0.00583715 * p.y));
++}
++
++void main() {
++
++	// The ray of this pixel, in world space, with t = view depth
++	vec2 ndc = v_uv * 2.0 - 1.0;
++	vec3 dirView = vec3(ndc.x / u_projection.x, ndc.y / u_projection.y, 1.0);
++	vec3 dirWorld = mat3(u_invView) * dirView;
++	float dirLength = length(dirWorld);
++	vec3 dir = dirWorld / dirLength;
++	float range = min(linearDepth(v_uv), MaxRange / dirLength);
++
++	// The lights that matter most for this ray: those whose sphere the ray crosses, ranked by
++	// their brightness where the ray passes closest. Keeping the first ones found instead
++	// showed the spheres of dim distant lights as circles (a bright light lost its slot inside
++	// them) and halos that switched off with the view direction.
++	int lights[MaxLightsPerRay];
++	float weights[MaxLightsPerRay];
++	int lightCount = 0;
++	for(int i = 0; i < u_lightCount; i++) {
++		vec3 toLight = u_lightPos[i].xyz - u_cameraPos;
++		float along = clamp(dot(toLight, dir), 0.0, range * dirLength);
++		float away = length(toLight - dir * along);
++		float fallend = u_lightColor[i].w;
++		if(away >= fallend) {
++			continue;
++		}
++		float weight = falloff(away, u_lightPos[i].w, fallend) * dot(u_lightColor[i].rgb, vec3(0.299, 0.587, 0.114));
++#ifdef ARX_RT
++		// A bright light hidden behind a wall must not crowd out the lanterns that really shine
++		// on this ray (it left dark discs): one ray to where it would matter most weighs it down
++		// - softly, so that the ranking does not flip at the edge of the wall's shadow
++		if(u_shadows != 0 && !rtLit(u_lightPos[i].xyz, u_cameraPos + dir * along)) {
++			weight *= HiddenWeight;
++		}
++#endif
++		// Insert in decreasing weight, dropping the weakest beyond MaxLightsPerRay
++		int slot = min(lightCount, MaxLightsPerRay - 1);
++		if(lightCount < MaxLightsPerRay || weight > weights[slot]) {
++			while(slot > 0 && weights[slot - 1] < weight) {
++				lights[slot] = lights[slot - 1];
++				weights[slot] = weights[slot - 1];
++				slot--;
++			}
++			lights[slot] = i;
++			weights[slot] = weight;
++			lightCount = min(lightCount + 1, MaxLightsPerRay);
++		}
++	}
++
++	float dt = range / float(Steps);
++	float t = dt * dither(gl_FragCoord.xy);
++	float transmittance = 1.0;
++	vec3 inscatter = vec3(0.0);
++	for(int s = 0; s < Steps; s++) {
++		vec3 p = u_cameraPos + dirWorld * t;
++		float stepLength = dt * dirLength;
++		// The haze thins out towards the end of its range instead of stopping dead: a light
++		// standing just beyond the range showed as a hard disc of glow (the rays ending inside
++		// its sphere got it, the others did not)
++		float rho = density(p) * (1.0 - smoothstep(MaxRange * RangeFade, MaxRange, t * dirLength));
++		vec3 light = vec3(Ambient);
++		for(int k = 0; k < lightCount; k++) {
++			int i = lights[k];
++			vec3 toLight = u_lightPos[i].xyz - p;
++			float dist = length(toLight);
++			float fallend = u_lightColor[i].w;
++			if(dist >= fallend) {
++				continue;
++			}
++			float fallstart = u_lightPos[i].w;
++			float attenuation = falloff(dist, fallstart, fallend);
++			// Closer to the source than fallstart the light gets stronger still (a flame is small)
++			attenuation *= 1.0 + 2.0 * clamp(1.0 - dist / fallstart, 0.0, 1.0);
++#ifdef ARX_RT
++			if(u_shadows != 0 && !rtLit(u_lightPos[i].xyz, p)) {
++				continue;
++			}
++#endif
++			int map = u_lightShadow[i];
++			if(map >= 0 && !mapLit(map, -toLight, dist, fallend)) {
++				continue;
++			}
++			light += u_lightColor[i].rgb * (attenuation * phase(dot(toLight / dist, -dir)));
++		}
++		float extinction = exp(-rho * Extinction * stepLength);
++		light = vec3(Ambient) + (light - vec3(Ambient)) * u_lightScale;
++		inscatter += transmittance * light * (rho * Scatter * stepLength);
++		transmittance *= extinction;
++		t += dt;
++	}
++
++	// Many lights add up: compress the glow so that a lit hall never washes out to white
++	inscatter = inscatter / (1.0 + inscatter * GlowCompression) * (1.0 + GlowCompression);
++
++	fragColor = vec4(inscatter, transmittance);
++}
+diff --git a/data/graph/shaders/reflect.frag b/data/graph/shaders/reflect.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/reflect.frag
+@@ -0,0 +1,178 @@
++#version 130
++
++// ArxModern screen-space reflections.
++//
++// The glossy level polygons (metal walls, marble and wet floors, ice, glass) are drawn again
++// after the opaque scene: from each pixel a ray is reflected off the surface and marched
++// through the scene depth buffer; where it hits, the scene colour there is what the surface
++// reflects. What is off screen or hidden cannot be reflected: the effect fades out there.
++// Blended over the scene with the reflection's own weight (Fresnel and glossiness).
++//
++// Inputs: u_scene / u_depth = the scene as rendered so far, u_texture0 = the material's
++// texture (unit 0), u_normalMap = its material map (unit 3, see legacy.frag), u_material =
++// (parallax, gloss scale, metalness, generated flag).
++
++uniform sampler2D u_texture0;
++uniform sampler2D u_normalMap;
++uniform sampler2D u_scene;
++uniform sampler2D u_depth;
++uniform mat4 u_proj;
++uniform mat4 u_view;
++uniform vec4 u_projection; // (proj[0][0], proj[1][1], Q, Q * near): view z = Q * near / (Q - z_ndc)
++uniform vec2 u_invSize;
++uniform vec4 u_material;
++uniform int u_normalMapped;
++uniform float u_strength;  // 0..1, overall intensity
++uniform int u_fogEnabled;
++uniform vec2 u_fogRange;
++
++in vec3 v_worldPos;
++in vec3 v_viewPos;
++in vec3 v_normal;
++in vec2 v_uv;
++in vec4 v_color;
++
++out vec4 fragColor;
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const int Steps = 24;              // ray march steps
++const float FirstStep = 6.0;       // world units
++const float StepGrowth = 1.28;     // each step is this much longer than the previous
++const float Thickness = 0.12;      // depth tolerance behind the surface hit, fraction of the distance
++const float MinThickness = 12.0;   // ... at least this many units
++const float MaxReflection = 0.85;  // weight of a perfect mirror at a grazing angle
++const float MinReflection = 0.3;   // ... and head-on
++const float RoughnessBend = 0.35;  // how much the material map bends the reflected ray
++
++float linearDepth(float zBuffer) {
++	float zNdc = zBuffer * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++float sceneDepth(vec2 uv) {
++	return linearDepth(texture(u_depth, uv).r);
++}
++
++// Screen position of a view-space point; w <= 0 when behind the camera
++vec3 project(vec3 p) {
++	vec4 clip = u_proj * vec4(p, 1.0);
++	return vec3(clip.xy / clip.w * 0.5 + 0.5, clip.w);
++}
++
++// Cotangent frame from derivatives (see legacy.frag)
++bool tangentFrame(vec3 normal, out mat3 tbn) {
++	vec3 dp1 = dFdx(v_worldPos);
++	vec3 dp2 = dFdy(v_worldPos);
++	vec2 duv1 = dFdx(v_uv);
++	vec2 duv2 = dFdy(v_uv);
++	vec3 dp2perp = cross(dp2, normal);
++	vec3 dp1perp = cross(normal, dp1);
++	vec3 tangent = dp2perp * duv1.x + dp1perp * duv2.x;
++	vec3 bitangent = dp2perp * duv1.y + dp1perp * duv2.y;
++	float invmax = inversesqrt(max(dot(tangent, tangent), dot(bitangent, bitangent)));
++	if(invmax > 1e6) {
++		return false;
++	}
++	tbn = mat3(tangent * invmax, bitangent * invmax, normal);
++	return true;
++}
++
++void main() {
++
++	// Glossiness of this texel
++	float gloss = u_material.y;
++	vec3 normalWorld = normalize(v_normal);
++	mat3 tbn;
++	bool framed = (u_normalMapped != 0) && tangentFrame(normalWorld, tbn);
++	if(framed) {
++		vec4 material = texture(u_normalMap, v_uv);
++		vec3 n;
++		if(u_material.w != 0.0) {
++			gloss *= material.a;
++			n = vec3(material.rg * 2.0 - 1.0, 0.0);
++			n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
++		} else {
++			n = material.xyz * 2.0 - 1.0;
++		}
++		// A rough surface reflects along a slightly bent normal (blurs the reflection)
++		n.xy *= RoughnessBend * (1.0 - gloss);
++		normalWorld = normalize(tbn * n);
++	}
++	if(gloss <= 0.02) {
++		discard;
++	}
++
++	// Reflected ray in view space (camera at the origin, looking down +z)
++	vec3 normal = normalize(mat3(u_view) * normalWorld);
++	if(dot(normal, -v_viewPos) < 0.0) {
++		normal = -normal; // the polygon is seen from behind
++	}
++	vec3 view = normalize(-v_viewPos);
++	vec3 dir = reflect(-view, normal);
++
++	// Fresnel, lifted head-on so that a glossy floor visibly mirrors (a wet look rather
++	// than physically exact)
++	float facing = max(dot(normal, view), 0.0);
++	float fresnel = pow(1.0 - facing, 4.0);
++	float weight = mix(mix(MinReflection, 1.0, fresnel), 1.0, u_material.z * 0.5) * gloss * MaxReflection * u_strength;
++	// Rays towards the camera see what is behind it: nothing to show
++	weight *= smoothstep(-0.15, 0.25, dir.z);
++	if(weight <= 0.005) {
++		discard;
++	}
++
++	// March
++	vec3 p = v_viewPos;
++	float step = FirstStep;
++	float tPrev = 0.0, t = 0.0;
++	bool hit = false;
++	vec2 hitUv = vec2(0.0);
++	for(int i = 0; i < Steps; i++) {
++		tPrev = t;
++		t += step;
++		step *= StepGrowth;
++		vec3 q = p + dir * t;
++		vec3 s = project(q);
++		if(s.z <= 0.0 || s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) {
++			break;
++		}
++		float sceneZ = sceneDepth(s.xy);
++		float behind = q.z - sceneZ;
++		if(behind > 0.0 && behind < max(sceneZ * Thickness, MinThickness)) {
++			// Refine between the previous and this step
++			float a = tPrev, b = t;
++			for(int k = 0; k < 5; k++) {
++				float m = 0.5 * (a + b);
++				vec3 qm = p + dir * m;
++				vec3 sm = project(qm);
++				if(qm.z > sceneDepth(sm.xy)) {
++					b = m;
++				} else {
++					a = m;
++				}
++			}
++			hitUv = project(p + dir * b).xy;
++			hit = true;
++			break;
++		}
++	}
++	if(!hit) {
++		discard;
++	}
++
++	// Fade at the screen edges (the reflection would pop when the source leaves the view)
++	vec2 edge = smoothstep(vec2(0.0), vec2(0.12), hitUv) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - hitUv);
++	weight *= edge.x * edge.y;
++
++	vec3 reflected = texture(u_scene, hitUv).rgb;
++	// Metals tint their reflections
++	vec3 albedo = texture(u_texture0, v_uv).rgb;
++	reflected *= mix(vec3(1.0), albedo * 1.5, u_material.z);
++
++	if(u_fogEnabled != 0) {
++		float fog = clamp((u_fogRange.y - v_viewPos.z) / (u_fogRange.y - u_fogRange.x), 0.0, 1.0);
++		weight *= fog;
++	}
++
++	fragColor = vec4(reflected, weight);
++}
+diff --git a/data/graph/shaders/reflect.vert b/data/graph/shaders/reflect.vert
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/reflect.vert
+@@ -0,0 +1,27 @@
++#version 130
++
++// ArxModern screen-space reflections: the glossy level polygons (world space, SMY_VERTEX)
++// drawn again after the opaque scene, with the scene colour and depth available.
++
++uniform mat4 u_viewProj;
++uniform mat4 u_view;
++
++in vec4 a_position;
++in vec4 a_color;
++in vec2 a_texcoord0;
++in vec4 a_normal;
++
++out vec3 v_worldPos;
++out vec3 v_viewPos;
++out vec3 v_normal;
++out vec2 v_uv;
++out vec4 v_color;
++
++void main() {
++	v_worldPos = a_position.xyz;
++	v_viewPos = (u_view * vec4(a_position.xyz, 1.0)).xyz;
++	v_normal = a_normal.xyz;
++	v_uv = a_texcoord0;
++	v_color = a_color;
++	gl_Position = u_viewProj * vec4(a_position.xyz, 1.0);
++}
+diff --git a/data/graph/shaders/reflect_rt.frag b/data/graph/shaders/reflect_rt.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/reflect_rt.frag
+@@ -0,0 +1,222 @@
++// ArxModern ray-traced reflections (rt_common.glsl is prepended, "#version 430").
++//
++// Like reflect.frag, the glossy level polygons are drawn again after the opaque scene, but the
++// reflected ray is traced through the level geometry itself instead of the depth buffer: what
++// is off screen, behind the camera or hidden behind a pillar reflects too, and the reflection
++// no longer fades at the screen edges. Where the point hit is visible on screen the scene
++// colour there is used (exact: characters, particles, everything drawn); elsewhere the hit is
++// shaded from the level textures, its static light and the dynamic lights (with a shadow ray
++// each, so the reflected torches cast shadows).
++//
++// u_mode 1 is a debugging view (post_debug=rt): every level polygon shows what a ray from the
++// camera hits there - it must look like the scene itself, minus the characters.
++
++#define MAX_RT_LIGHTS 32
++
++uniform sampler2D u_texture0;
++uniform sampler2D u_normalMap;
++uniform sampler2D u_scene;
++uniform sampler2D u_depth;
++uniform mat4 u_proj;
++uniform mat4 u_view;
++uniform vec4 u_projection; // (proj[0][0], proj[1][1], Q, Q * near): view z = Q * near / (Q - z_ndc)
++uniform vec2 u_invSize;
++uniform vec4 u_material;
++uniform int u_normalMapped;
++uniform float u_strength;  // 0..1, overall intensity
++uniform int u_fogEnabled;
++uniform vec3 u_fogColor;
++uniform vec2 u_fogRange;
++uniform vec3 u_cameraPos;
++uniform int u_mode;
++uniform int u_shadowRays;  // shadow rays towards the dynamic lights at the hit point
++uniform int u_lightCount;  // dynamic lights (torches, spells), like legacy.frag
++uniform vec4 u_lightPos[MAX_RT_LIGHTS];   // xyz, fallstart
++uniform vec4 u_lightColor[MAX_RT_LIGHTS]; // rgb, fallend
++
++in vec3 v_worldPos;
++in vec3 v_viewPos;
++in vec3 v_normal;
++in vec2 v_uv;
++in vec4 v_color;
++
++out vec4 fragColor;
++
++// Tunables (a mod can edit this file: F7 reloads it)
++const float MaxDistance = 8000.0;  // world units a reflected ray travels at most
++const float MaxReflection = 0.85;  // weight of a perfect mirror at a grazing angle
++const float MinReflection = 0.3;   // ... and head-on
++const float RoughnessBend = 0.35;  // how much the material map bends the reflected ray
++const float RoughnessBlur = 3.0;   // texture mip levels of blur on the hit at gloss 0
++const float SceneTolerance = 0.03; // depth match (fraction) for reusing the on-screen colour
++const float LightScale = 0.5;      // the dynamic lights on level geometry (ApplyTileLights)
++
++float linearDepth(float zBuffer) {
++	float zNdc = zBuffer * 2.0 - 1.0;
++	return u_projection.w / (u_projection.z - zNdc);
++}
++
++// Cotangent frame from derivatives (see legacy.frag)
++bool tangentFrame(vec3 normal, out mat3 tbn) {
++	vec3 dp1 = dFdx(v_worldPos);
++	vec3 dp2 = dFdy(v_worldPos);
++	vec2 duv1 = dFdx(v_uv);
++	vec2 duv2 = dFdy(v_uv);
++	vec3 dp2perp = cross(dp2, normal);
++	vec3 dp1perp = cross(normal, dp1);
++	vec3 tangent = dp2perp * duv1.x + dp1perp * duv2.x;
++	vec3 bitangent = dp2perp * duv1.y + dp1perp * duv2.y;
++	float invmax = inversesqrt(max(dot(tangent, tangent), dot(bitangent, bitangent)));
++	if(invmax > 1e6) {
++		return false;
++	}
++	tbn = mat3(tangent * invmax, bitangent * invmax, normal);
++	return true;
++}
++
++// What the level looks like at a hit point, seen along dir (blur = texture mip level)
++vec3 shadeHit(RtHit hit, vec3 point, vec3 dir, float blur) {
++	uint tri = hit.tri;
++	uint flags = rtFlags(tri);
++	vec3 albedo = textureLod(u_rtTextures, vec3(rtUv(tri, hit.bary), float(rtLayer(tri))), blur).rgb;
++	if((flags & RtGlow) != 0u) {
++		return albedo;
++	}
++	vec3 light = rtColor(tri, hit.bary);
++	vec3 normal = normalize(rtNormal(tri));
++	if(dot(normal, dir) > 0.0) {
++		normal = -normal; // seen from behind
++	}
++	vec3 dynamic = vec3(0.0);
++	for(int i = 0; i < u_lightCount; i++) {
++		vec3 toLight = u_lightPos[i].xyz - point;
++		float dist = length(toLight);
++		float fallend = u_lightColor[i].w;
++		if(dist >= fallend) {
++			continue;
++		}
++		toLight /= dist;
++		float cosangle = dot(normal, toLight);
++		if(cosangle <= 0.0) {
++			continue;
++		}
++		float fallstart = u_lightPos[i].w;
++		float attenuation = (dist <= fallstart) ? 1.0 : (fallend - dist) / (fallend - fallstart);
++		if(u_shadowRays != 0 && !rtLit(u_lightPos[i].xyz, point + normal * 2.0)) {
++			continue;
++		}
++		dynamic += u_lightColor[i].rgb * (cosangle * attenuation);
++	}
++	light = min(light + dynamic * LightScale, 1.0);
++	return albedo * light;
++}
++
++void main() {
++
++	if(u_mode == 1) {
++		// Debug: primary rays
++		vec3 dir = normalize(v_worldPos - u_cameraPos);
++		RtHit hit;
++		if(!rtTrace(u_cameraPos, dir, MaxDistance, false, false, hit)) {
++			fragColor = vec4(1.0, 0.0, 1.0, 1.0);
++			return;
++		}
++		vec3 point = u_cameraPos + dir * hit.t;
++		vec3 color = shadeHit(hit, point, dir, 0.0);
++		if(u_fogEnabled != 0) {
++			float fog = clamp((u_fogRange.y - hit.t) / (u_fogRange.y - u_fogRange.x), 0.0, 1.0);
++			color = mix(u_fogColor, color, fog);
++		}
++		fragColor = vec4(color, 1.0);
++		return;
++	}
++
++	// Glossiness of this texel
++	float gloss = u_material.y;
++	vec3 geometric = normalize(v_normal);
++	vec3 normal = geometric;
++	mat3 tbn;
++	bool framed = (u_normalMapped != 0) && tangentFrame(geometric, tbn);
++	if(framed) {
++		vec4 material = texture(u_normalMap, v_uv);
++		vec3 n;
++		if(u_material.w != 0.0) {
++			gloss *= material.a;
++			n = vec3(material.rg * 2.0 - 1.0, 0.0);
++			n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
++		} else {
++			n = material.xyz * 2.0 - 1.0;
++		}
++		// A rough surface reflects along a slightly bent normal (blurs the reflection)
++		n.xy *= RoughnessBend * (1.0 - gloss);
++		normal = normalize(tbn * n);
++	}
++	if(gloss <= 0.02) {
++		discard;
++	}
++
++	vec3 toCamera = u_cameraPos - v_worldPos;
++	vec3 view = normalize(toCamera);
++	if(dot(geometric, view) < 0.0) {
++		geometric = -geometric; // the polygon is seen from behind
++		normal = -normal;
++	}
++	vec3 dir = reflect(-view, normal);
++	if(dot(dir, geometric) < 0.02) {
++		dir = normalize(dir - geometric * (dot(dir, geometric) - 0.02)); // keep it off the surface
++	}
++
++	// Fresnel, lifted head-on so that a glossy floor visibly mirrors (a wet look rather
++	// than physically exact)
++	float facing = max(dot(normal, view), 0.0);
++	float fresnel = pow(1.0 - facing, 4.0);
++	float weight = mix(mix(MinReflection, 1.0, fresnel), 1.0, u_material.z * 0.5) * gloss * MaxReflection * u_strength;
++	if(weight <= 0.005) {
++		discard;
++	}
++
++	// Trace
++	vec3 origin = v_worldPos + geometric * 1.0;
++	RtHit hit;
++	if(!rtTrace(origin, dir, MaxDistance, false, false, hit)) {
++		discard;
++	}
++	vec3 point = origin + dir * hit.t;
++
++	// On screen and not hidden: take the scene colour there (characters, particles included)
++	vec3 reflected;
++	vec4 clip = u_proj * (u_view * vec4(point, 1.0));
++	vec3 viewPoint = (u_view * vec4(point, 1.0)).xyz;
++	bool onScreen = false;
++	if(clip.w > 0.0) {
++		vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
++		if(uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
++			float sceneZ = linearDepth(texture(u_depth, uv).r);
++			if(abs(sceneZ - viewPoint.z) < max(viewPoint.z * SceneTolerance, 8.0)) {
++				reflected = texture(u_scene, uv).rgb;
++				onScreen = true;
++			}
++		}
++	}
++	if(!onScreen) {
++		float blur = (1.0 - gloss) * RoughnessBlur + clamp(log2(hit.t / 512.0), 0.0, 3.0);
++		reflected = shadeHit(hit, point, dir, blur);
++		if(u_fogEnabled != 0) {
++			// The light travels from the hit to the surface and on to the camera
++			float travelled = length(toCamera) + hit.t;
++			float fog = clamp((u_fogRange.y - travelled) / (u_fogRange.y - u_fogRange.x), 0.0, 1.0);
++			reflected = mix(u_fogColor, reflected, fog);
++		}
++	}
++
++	// Metals tint their reflections
++	vec3 albedo = texture(u_texture0, v_uv).rgb;
++	reflected *= mix(vec3(1.0), albedo * 1.5, u_material.z);
++
++	if(u_fogEnabled != 0) {
++		float fog = clamp((u_fogRange.y - v_viewPos.z) / (u_fogRange.y - u_fogRange.x), 0.0, 1.0);
++		weight *= fog;
++	}
++
++	fragColor = vec4(reflected, weight);
++}
+diff --git a/data/graph/shaders/reflect_rt.vert b/data/graph/shaders/reflect_rt.vert
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/reflect_rt.vert
+@@ -0,0 +1,25 @@
++// ArxModern ray-traced reflections: the glossy level polygons (world space, SMY_VERTEX) drawn
++// again after the opaque scene. Built with a "#version 430" prelude (see rt_common.glsl).
++
++uniform mat4 u_viewProj;
++uniform mat4 u_view;
++
++in vec4 a_position;
++in vec4 a_color;
++in vec2 a_texcoord0;
++in vec4 a_normal;
++
++out vec3 v_worldPos;
++out vec3 v_viewPos;
++out vec3 v_normal;
++out vec2 v_uv;
++out vec4 v_color;
++
++void main() {
++	v_worldPos = a_position.xyz;
++	v_viewPos = (u_view * vec4(a_position.xyz, 1.0)).xyz;
++	v_normal = a_normal.xyz;
++	v_uv = a_texcoord0;
++	v_color = a_color;
++	gl_Position = u_viewProj * vec4(a_position.xyz, 1.0);
++}
+diff --git a/data/graph/shaders/ripple_update.frag b/data/graph/shaders/ripple_update.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/ripple_update.frag
+@@ -0,0 +1,58 @@
++#version 130
++
++// ArxModern water ripples: one step of a 2D wave equation on a height field that follows the
++// camera (GLRipples.cpp). Red = height, green = vertical velocity, both stored normalised as
++// 0.5 + x / Range in a 16-bit texture (a float format sampled as zeros in the water pass on
++// the machine this was written on). Things moving in the water (a wading player, a falling
++// object, an arrow) push the surface down at their position and the rings spread from there;
++// the water shader (water.frag) reads the slopes of this map.
++
++uniform sampler2D u_previous;
++uniform vec2 u_shift;      // texels the window moved since the last step (the old state is read shifted)
++uniform vec2 u_invSize;    // 1 / map size
++uniform vec4 u_window;     // (origin x, origin z, size in world units, texel in world units)
++uniform float u_speed;     // wave speed squared, in texels per step (< 0.5 for stability)
++uniform float u_damping;   // velocity kept per step
++uniform int u_sourceCount;
++uniform vec4 u_sources[32]; // (x, z, radius, strength) in world units
++
++in vec2 v_uv;
++
++out vec4 fragColor;
++
++const float Range = 64.0; // world units of height (or velocity) either way, see water.frag
++
++float height(vec2 uv) {
++	return (texture(u_previous, uv).r - 0.5) * Range;
++}
++
++void main() {
++
++	vec2 uv = v_uv + u_shift * u_invSize;
++	vec2 state = (texture(u_previous, uv).rg - 0.5) * Range;
++	float h = state.r;
++	float v = state.g;
++
++	float laplacian = height(uv + vec2(-u_invSize.x, 0.0))
++	                + height(uv + vec2(u_invSize.x, 0.0))
++	                + height(uv + vec2(0.0, -u_invSize.y))
++	                + height(uv + vec2(0.0, u_invSize.y))
++	                - 4.0 * h;
++	v = (v + laplacian * u_speed) * u_damping;
++	h = (h + v) * 0.999; // (the 16-bit rounding would drift the whole map otherwise)
++
++	vec2 world = u_window.xy + (v_uv - 0.5) * u_window.z;
++	for(int i = 0; i < u_sourceCount; i++) {
++		float d = distance(world, u_sources[i].xy);
++		if(d < u_sources[i].z) {
++			float k = 1.0 - d / u_sources[i].z;
++			h -= u_sources[i].w * k * k;
++		}
++	}
++
++	// The waves die out towards the edge of the window instead of bouncing on it
++	vec2 e = min(v_uv, 1.0 - v_uv);
++	float edge = smoothstep(0.0, 0.06, min(e.x, e.y));
++
++	fragColor = vec4(0.5 + h * edge / Range, 0.5 + v * edge / Range, 0.0, 1.0);
++}
+diff --git a/data/graph/shaders/rt_common.glsl b/data/graph/shaders/rt_common.glsl
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/rt_common.glsl
+@@ -0,0 +1,199 @@
++// ArxModern ray tracing: walking the level's bounding volume hierarchy (scene/RayScene.cpp).
++//
++// Shared by the traced passes (reflect_rt.frag, ...), which are built with a "#version 430"
++// prelude: this file carries no version line. Needs shader storage buffers (OpenGL 4.3).
++//
++// A node is two vec4: (min.xyz, leftFirst), (max.xyz, count); count > 0 = leaf over the
++// triangles [leftFirst, leftFirst + count), count == 0 = inner node with the children
++// leftFirst and leftFirst + 1. A triangle is three vec4: v0, e1 = v1 - v0 (w = |e1 x e2|), e2 = v2 - v0. Its
++// attributes are three more: (uv0, uv1), (uv2, layer | flags << 16, color0), (color1, color2,
++// 0, 0) - integers stored as their bit patterns, colors as packed RGBA bytes (the static light
++// of the vertices), layer = the texture in u_rtTextures.
++
++layout(std430, binding = 1) readonly buffer RtNodes { vec4 rt_nodes[]; };
++layout(std430, binding = 2) readonly buffer RtTriangles { vec4 rt_tris[]; };
++layout(std430, binding = 3) readonly buffer RtAttributes { vec4 rt_attrs[]; };
++
++uniform sampler2DArray u_rtTextures;
++
++const uint RtAlphaCutout = 1u;
++const uint RtWater = 2u;
++const uint RtLava = 4u;
++const uint RtGlow = 8u;
++const uint RtDoubleSided = 16u;
++
++const int RtStackSize = 32;
++const float RtInfinity = 1e30;
++const float RtGrazing = 0.12; // shadow rays pass surfaces they hit at less than ~7 degrees
++const float RtLightClearance = 48.0; // shadow rays ignore what lies this close to the light: the
++                                     // prop it sits in (log pile, candelabra, sconce)
++const float RtSkip = 4.0;     // ... and stop this far from the receiving surface (overlapping decals)
++
++
++struct RtHit {
++	float t;
++	uint tri;
++	vec2 bary; // weights of v1 and v2 (v0 gets the rest)
++};
++
++uint rtLayer(uint tri) {
++	return floatBitsToUint(rt_attrs[tri * 3u + 1u].z) & 0xffffu;
++}
++
++uint rtFlags(uint tri) {
++	return floatBitsToUint(rt_attrs[tri * 3u + 1u].z) >> 16u;
++}
++
++vec2 rtUv(uint tri, vec2 bary) {
++	vec4 a = rt_attrs[tri * 3u];
++	vec4 b = rt_attrs[tri * 3u + 1u];
++	return a.xy * (1.0 - bary.x - bary.y) + a.zw * bary.x + b.xy * bary.y;
++}
++
++// The static light of the surface (the vertex colours, interpolated)
++vec3 rtColor(uint tri, vec2 bary) {
++	vec4 b = rt_attrs[tri * 3u + 1u];
++	vec4 c = rt_attrs[tri * 3u + 2u];
++	vec3 c0 = unpackUnorm4x8(floatBitsToUint(b.w)).rgb;
++	vec3 c1 = unpackUnorm4x8(floatBitsToUint(c.x)).rgb;
++	vec3 c2 = unpackUnorm4x8(floatBitsToUint(c.y)).rgb;
++	return c0 * (1.0 - bary.x - bary.y) + c1 * bary.x + c2 * bary.y;
++}
++
++// Face normal, not normalised
++vec3 rtNormal(uint tri) {
++	return cross(rt_tris[tri * 3u + 1u].xyz, rt_tris[tri * 3u + 2u].xyz);
++}
++
++// Möller-Trumbore. cullBack (shadow rays): a ray leaving a surface through its back (the
++// triangles are wound with their normal towards the open space) passes - lights sitting inside
++// the geometry; so does a ray grazing a surface - the slightly uneven floors of the levels must
++// not shadow themselves under a low light
++bool rtIntersectTriangle(uint tri, vec3 origin, vec3 dir, float tMax, bool cullBack, out float t, out vec2 bary) {
++	vec3 v0 = rt_tris[tri * 3u].xyz;
++	vec4 e1n = rt_tris[tri * 3u + 1u];
++	vec3 e1 = e1n.xyz;
++	vec3 e2 = rt_tris[tri * 3u + 2u].xyz;
++	vec3 p = cross(dir, e2);
++	float det = dot(e1, p); // = -dot(dir, normal): < 0 when the ray goes along the normal (back face)
++	if(abs(det) < 1e-7) {
++		return false;
++	}
++	if(cullBack) {
++		if(det < 0.0 && (rtFlags(tri) & RtDoubleSided) == 0u) {
++			return false;
++		}
++		if(abs(det) < RtGrazing * e1n.w) {
++			return false;
++		}
++	}
++	float invDet = 1.0 / det;
++	vec3 s = origin - v0;
++	float u = dot(s, p) * invDet;
++	if(u < 0.0 || u > 1.0) {
++		return false;
++	}
++	vec3 q = cross(s, e1);
++	float v = dot(dir, q) * invDet;
++	if(v < 0.0 || u + v > 1.0) {
++		return false;
++	}
++	t = dot(e2, q) * invDet;
++	if(t <= 0.0 || t >= tMax) {
++		return false;
++	}
++	bary = vec2(u, v);
++	return true;
++}
++
++// Entry distance of the ray into the box, or RtInfinity when it misses (slab test)
++float rtIntersectBox(vec3 bmin, vec3 bmax, vec3 origin, vec3 invDir, float tMax) {
++	vec3 t0 = (bmin - origin) * invDir;
++	vec3 t1 = (bmax - origin) * invDir;
++	vec3 tmin = min(t0, t1);
++	vec3 tmax = max(t0, t1);
++	float near = max(max(tmin.x, tmin.y), max(tmin.z, 0.0));
++	float far = min(min(tmax.x, tmax.y), min(tmax.z, tMax));
++	return (near <= far) ? near : RtInfinity;
++}
++
++// Holes of the colour-keyed textures (grids, fences, cobwebs) let the ray through
++bool rtOpaqueAt(uint tri, vec2 bary) {
++	if((rtFlags(tri) & RtAlphaCutout) == 0u) {
++		return true;
++	}
++	return textureLod(u_rtTextures, vec3(rtUv(tri, bary), float(rtLayer(tri))), 0.0).a >= 0.5;
++}
++
++/*!
++ * Nearest hit along the ray within tMax. anyHit: stop at the first surface found (shadow rays).
++ * cullBack: see rtIntersectTriangle.
++ */
++bool rtTrace(vec3 origin, vec3 dir, float tMax, bool anyHit, bool cullBack, out RtHit hit) {
++	vec3 invDir = 1.0 / dir; // inf on a zero component is fine for the slab test
++	hit.t = tMax;
++	hit.tri = 0xffffffffu;
++	hit.bary = vec2(0.0);
++	uint stack[RtStackSize];
++	int sp = 0;
++	uint node = 0u;
++	float rootT = rtIntersectBox(rt_nodes[0].xyz, rt_nodes[1].xyz, origin, invDir, hit.t);
++	if(rootT >= RtInfinity) {
++		return false;
++	}
++	while(true) {
++		vec4 a = rt_nodes[node * 2u];
++		vec4 b = rt_nodes[node * 2u + 1u];
++		uint leftFirst = floatBitsToUint(a.w);
++		uint count = floatBitsToUint(b.w);
++		if(count > 0u) {
++			for(uint i = leftFirst; i < leftFirst + count; i++) {
++				float t;
++				vec2 bary;
++				if(rtIntersectTriangle(i, origin, dir, hit.t, cullBack, t, bary) && rtOpaqueAt(i, bary)) {
++					hit.t = t;
++					hit.tri = i;
++					hit.bary = bary;
++					if(anyHit) {
++						return true;
++					}
++				}
++			}
++		} else {
++			uint left = leftFirst;
++			uint right = leftFirst + 1u;
++			float tLeft = rtIntersectBox(rt_nodes[left * 2u].xyz, rt_nodes[left * 2u + 1u].xyz, origin, invDir, hit.t);
++			float tRight = rtIntersectBox(rt_nodes[right * 2u].xyz, rt_nodes[right * 2u + 1u].xyz, origin, invDir, hit.t);
++			if(tLeft > tRight) {
++				float tt = tLeft; tLeft = tRight; tRight = tt;
++				uint nn = left; left = right; right = nn;
++			}
++			if(tLeft < RtInfinity) {
++				if(tRight < RtInfinity && sp < RtStackSize) {
++					stack[sp++] = right;
++				}
++				node = left;
++				continue;
++			}
++		}
++		if(sp == 0) {
++			break;
++		}
++		node = stack[--sp];
++	}
++	return hit.tri != 0xffffffffu;
++}
++
++/*!
++ * Shadow ray: is the point lit by (a sample of) a light? Traced from the light, see rtTrace.
++ */
++bool rtLit(vec3 lightPos, vec3 point) {
++	vec3 d = point - lightPos;
++	float len = length(d);
++	if(len <= RtLightClearance + RtSkip) {
++		return true;
++	}
++	d /= len;
++	RtHit hit;
++	return !rtTrace(lightPos + d * RtLightClearance, d, len - RtLightClearance - RtSkip, true, true, hit);
++}
+diff --git a/data/graph/shaders/shadow.frag b/data/graph/shaders/shadow.frag
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/shadow.frag
+@@ -0,0 +1,42 @@
++#version 130
++
++// ArxModern shadow map pass: stores the distance to the light, normalised by its range,
++// in the red channel. The alpha channel carries the texture alpha so that the alpha test
++// still cuts out grates and foliage.
++
++uniform vec3 u_lightPos;
++uniform float u_lightFallend;
++uniform sampler2D u_texture0;
++uniform int u_textured;
++uniform int u_transform; // 0 = entity geometry, 1 = level geometry
++uniform float u_lightOwner; // entity index carrying the light (-1 = none)
++
++// The entity carrying a light never occludes it: a wall torch's bracket, a candle's stick, a
++// character with a torch at the belt (the light sits inside its body) - and everything hanging
++// from it (weapon, shield, the torch itself). Without this half the carrier would shadow the
++// other half and the room, or a torch lit by a spell would give no light at all.
++//
++// Geometry this close to the light does not occlude it either. Entities: the hand casting a
++// spell, an object standing right against a flame. Level: the engine places entity ignition
++// lights 30 units above the flame, which for a wall torch under a beam or a low ceiling is
++// inside the level geometry - without this the whole room would be in shadow.
++const float ENTITY_NEAR = 30.0;
++const float LEVEL_NEAR = 22.0;
++
++in vec3 v_worldPos;
++in vec2 v_texcoord0;
++in float v_caster;
++
++out vec4 fragColor;
++
++void main() {
++	if(u_transform == 0 && u_lightOwner >= 0.0 && abs(v_caster - u_lightOwner) < 0.5) {
++		discard;
++	}
++	float alpha = (u_textured != 0) ? texture(u_texture0, v_texcoord0).a : 1.0;
++	float worldDist = length(v_worldPos - u_lightPos);
++	if(worldDist < ((u_transform == 0) ? ENTITY_NEAR : LEVEL_NEAR)) {
++		discard;
++	}
++	fragColor = vec4(worldDist / u_lightFallend, 0.0, 0.0, alpha);
++}
+diff --git a/data/graph/shaders/shadow.vert b/data/graph/shaders/shadow.vert
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/data/graph/shaders/shadow.vert
+@@ -0,0 +1,25 @@
++#version 130
++
++// ArxModern shadow map pass: renders the distance to the light into one cube map face.
++// u_transform == 0 : pre-transformed entity vertices, world position in a_worldPos
++// u_transform == 1 : level geometry, world position in a_position
++
++uniform mat4 u_lightViewProj;
++uniform int u_transform;
++
++in vec4 a_position;
++in vec3 a_worldPos;
++in vec2 a_texcoord0;
++in float a_caster; // entity index of the vertex (entities only), -1 = none
++
++out vec3 v_worldPos;
++out vec2 v_texcoord0;
++out float v_caster;
++
++void main() {
++	vec3 p = (u_transform == 0) ? a_worldPos : a_position.xyz;
++	v_worldPos = p;
++	v_texcoord0 = a_texcoord0;
++	v_caster = a_caster;
++	gl_Position = u_lightViewProj * vec4(p, 1.0);
++}
