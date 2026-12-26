@@ -36554,11 +36554,10 @@ index 0000000..0000000 100644
 +	src/graphics/opengl/GLRayScene.cpp
  	src/graphics/opengl/GLVertexBuffer.cpp
  	src/graphics/opengl/OpenGLRenderer.cpp
-@@ -1212,4 +1222,5 @@
+@@ -1212,4 +1222,4 @@
  	src/physics/Physics.cpp
  	src/physics/PhysicsWorld.cpp
  	src/physics/Ragdoll.cpp
-+	src/physics/Cloth.cpp
  )
 @@ -1268,5 +1279,6 @@
  	src/scene/Object.cpp
@@ -36570,15 +36569,11 @@ diff --git a/src/graphics/Renderer.h b/src/graphics/Renderer.h
 index 0000000..0000000 100644
 --- a/src/graphics/Renderer.h
 +++ b/src/graphics/Renderer.h
-@@ -29,15 +29,28 @@
+@@ -29,2 +29,3 @@
  #include "graphics/Color.h"
 +#include "graphics/texture/Material.h"
  #include "graphics/texture/TextureStage.h"
- #include "math/Types.h"
- #include "platform/Platform.h"
- #include "util/Flags.h"
-@@
- class Texture;
+@@ -41,3 +42,15 @@
  template <class Vertex> class VertexBuffer;
  
 +//! Point light consumed by the OpenGL shader pipeline.
@@ -36594,12 +36589,12 @@ index 0000000..0000000 100644
 +typedef void (*ShadowCasterDrawFunc)(const RendererLight & light);
 +
  enum BlendingFactor {
-@@
+@@ -244,3 +257,4 @@
  class Renderer {
  
  public:
 +	static constexpr size_t MaxPixelLights = 128;
-@@
+@@ -517,1 +531,30 @@
  	virtual void setPixelLights(const PixelLight * lights, size_t count) { ARX_UNUSED(lights), ARX_UNUSED(count); }
 +
 +	//! OpenGL shader pipeline controls and scene passes imported from ArxCoop.
@@ -36631,12 +36626,3 @@ index 0000000..0000000 100644
 +	[[nodiscard]] virtual bool hasRayTracing() const { return false; }
  
  	//! A point light that casts dynamic shadows, with the same falloff as a \ref PixelLight
-diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 0000000..0000000 100644
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@
- 	src/physics/PhysicsWorld.cpp
- 	src/physics/Ragdoll.cpp
--	src/physics/Cloth.cpp
- )
