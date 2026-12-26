@@ -1235,3 +1235,285 @@ jobs:
             artifacts/
           if-no-files-found: warn
           retention-days: 30
+
+
+  windows-mingw:
+    name: Windows MinGW-w64 GCC 13.2.0
+    needs: integrate-build-cache
+    if: needs.integrate-build-cache.result == 'success'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout verified cache state
+        uses: actions/checkout@v4
+        with:
+          repository: escapemademegod/vremes
+          ref: cache/unified-rt-state
+          path: cache-state
+          persist-credentials: false
+
+      - name: Checkout pinned b7 source
+        uses: actions/checkout@v4
+        with:
+          repository: cmpayc/ArxLibertatisVR
+          ref: 0b7babcac0e24231b1473eb0f2868bd8881c6875
+          path: source-b7
+          persist-credentials: false
+
+      - name: Setup MSYS2 UCRT64 build dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-freetype
+            mingw-w64-ucrt-x86_64-openal
+            mingw-w64-ucrt-x86_64-libepoxy
+            mingw-w64-ucrt-x86_64-glm
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-libjpeg-turbo
+            mingw-w64-ucrt-x86_64-libvorbis
+            mingw-w64-ucrt-x86_64-libogg
+            mingw-w64-ucrt-x86_64-libwebp
+            mingw-w64-ucrt-x86_64-libxml2
+            mingw-w64-ucrt-x86_64-fluidsynth
+            mingw-w64-ucrt-x86_64-libsamplerate
+
+      - name: Download and verify MinGW-w64 GCC 13.2.0 (UCRT, POSIX, SEH)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $url = "https://github.com/brechtsanders/winlibs_mingw/releases/download/13.2.0posix-17.0.5-11.0.1-ucrt-r3/winlibs-x86_64-posix-seh-gcc-13.2.0-llvm-17.0.5-mingw-w64ucrt-11.0.1-r3.zip"
+          $archive = Join-Path $env:RUNNER_TEMP "winlibs-gcc13.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Invoke-WebRequest -Uri "$url.sha256" -OutFile "$archive.sha256"
+          $expected = ((Get-Content "$archive.sha256" -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($expected -ne $actual) { throw "WINLIBS_SHA256_MISMATCH expected=$expected actual=$actual" }
+          $toolRoot = Join-Path $env:RUNNER_TEMP "winlibs-gcc13"
+          New-Item -ItemType Directory -Force -Path $toolRoot | Out-Null
+          Expand-Archive -Path $archive -DestinationPath $toolRoot -Force
+          $bin = Join-Path $toolRoot "mingw64\bin"
+          if(!(Test-Path (Join-Path $bin "g++.exe"))) {
+            $compiler = Get-ChildItem -Path $toolRoot -Filter g++.exe -Recurse | Select-Object -First 1
+            if(!$compiler) { throw "WINLIBS_GXX_NOT_FOUND" }
+            $bin = $compiler.DirectoryName
+          }
+          $version = (& (Join-Path $bin "g++.exe") --version | Select-Object -First 1)
+          if($version -notmatch "13\.2\.0") { throw "EXPECTED_GCC_13_2_0_GOT=$version" }
+          "WINLIBS_BIN=$bin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WINLIBS_ARCHIVE_SHA256=$actual" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WINLIBS_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "WINLIBS_SHA256=$actual"
+          Write-Host "GCC_VERSION=$version"
+
+      - name: Verify cache manifest and apply final integration diff
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cd cache-state
+          sha256sum -c manifest.sha256
+          cd ../source-b7
+          git apply --check ../cache-state/integration-final.patch
+          git apply ../cache-state/integration-final.patch
+          if grep -Eq 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\.hlsl|coop::|Puppets|SpellBar|spraysDraw|puppetsUpdate' ../cache-state/integration-final.patch; then
+            echo "WINDOWS_PATCH_CONTAINS_FORBIDDEN_BACKEND_OR_COOP"
+            exit 71
+          fi
+          echo "WINDOWS_PATCH_APPLY=PASS"
+          echo "WINDOWS_D3D11_COOP_SCAN=PASS"
+
+      - name: Build pinned Jolt 5.5.0 with GCC 13
+        id: jolt
+        shell: msys2 {0}
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          WINBIN="$(cygpath -u "$WINLIBS_BIN")"
+          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/jolt-install")"
+          git clone --depth 1 --branch v5.5.0 https://github.com/jrouwe/JoltPhysics.git jolt-source
+          cmake -S jolt-source/Build -B jolt-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$JOLT_PREFIX" \
+            -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
+            -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" -DCMAKE_AR="$WINBIN/ar.exe" \
+            -DINTERPROCEDURAL_OPTIMIZATION=OFF -DENABLE_ALL_WARNINGS=OFF \
+            -DTARGET_HELLO_WORLD=OFF -DTARGET_UNIT_TESTS=OFF \
+            -DTARGET_PERFORMANCE_TEST=OFF -DTARGET_SAMPLES=OFF -DTARGET_VIEWER=OFF \
+            -DDEBUG_RENDERER_IN_DEBUG_AND_RELEASE=OFF -DPROFILER_IN_DEBUG_AND_RELEASE=OFF \
+            2>&1 | tee windows-jolt-configure.log
+          rc=$?
+          echo "jolt_configure_exit=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -ne 0 ]; then exit 0; fi
+          cmake --build jolt-build --target install --parallel 2 2>&1 | tee windows-jolt-build.log
+          rc=$?
+          echo "jolt_build_exit=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Configure b7 MinGW-w64 GCC 13.2.0
+        id: configure
+        if: steps.jolt.outputs.jolt_build_exit == '0'
+        shell: msys2 {0}
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          WINBIN="$(cygpath -u "$WINLIBS_BIN")"
+          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/jolt-install")"
+          UCRT_PREFIX="$(cygpath -u 'C:\msys64\ucrt64')"
+          cmake -S source-b7 -B build-windows -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
+            -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" -DCMAKE_AR="$WINBIN/ar.exe" \
+            -DCMAKE_STRIP="$WINBIN/strip.exe" \
+            -DCMAKE_PREFIX_PATH="$UCRT_PREFIX;$JOLT_PREFIX" -DJolt_DIR="$JOLT_PREFIX/lib/cmake/Jolt" \
+            -DBoost_NO_BOOST_CMAKE=OFF -DUNITY_BUILD=OFF -DUSE_LTO=OFF \
+            -DUSE_OPENGL=ON -DUSE_D3D11=OFF -DUSE_OPENXR=OFF -DUSE_DLSS=OFF \
+            -DBUILD_CRASHREPORTER=OFF -DBUILD_TOOLS=OFF -DBUILD_TESTS=OFF \
+            -DBUILD_IO_LIBRARY=OFF -DICON_TYPE=none \
+            2>&1 | tee windows-configure.log
+          rc=$?
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "$rc" > windows-configure.exit
+          echo "WINDOWS_CONFIGURE_EXIT_CODE=$rc"
+          exit 0
+
+      - name: Build Windows arx.exe
+        id: build
+        if: steps.configure.outputs.exit_code == '0'
+        shell: msys2 {0}
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          ninja -C build-windows -v 2>&1 | tee windows-build.log
+          rc=$?
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "$rc" > windows-build.exit
+          echo "WINDOWS_BUILD_EXIT_CODE=$rc"
+          if [ "$rc" -eq 0 ]; then
+            exe="$(find build-windows -type f -iname arx.exe | head -n 1)"
+            test -n "$exe" || { echo "WINDOWS_ARX_EXE_NOT_FOUND"; exit 0; }
+            mkdir -p cache-state/windows
+            cp "$exe" cache-state/windows/arx.exe
+            WINBIN="$(cygpath -u "$WINLIBS_BIN")"
+            "$WINBIN/objdump.exe" -f "$exe" | tee windows-binary-type.log
+            sha256sum "$exe" | tee windows-binary.sha256
+          fi
+          exit 0
+
+      - name: Runtime smoke check (help/version only; no game data)
+        id: runtime
+        if: steps.build.outputs.exit_code == '0'
+        shell: msys2 {0}
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          exe="cache-state/windows/arx.exe"
+          set +e
+          "$exe" --help > windows-runtime.log 2>&1
+          rc=$?
+          set -e
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "WINDOWS_RUNTIME_HELP_EXIT_CODE=$rc"
+          echo "LEVEL_LOAD=NOT_TESTED_NO_GAME_DATA"
+          exit 0
+
+      - name: Preserve Windows build evidence and refresh cache manifest
+        if: always()
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          mkdir -p cache-state/windows
+          cp -f windows-jolt-configure.log cache-state/windows/ 2>/dev/null || :
+          cp -f windows-jolt-build.log cache-state/windows/ 2>/dev/null || :
+          cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 cache-state/windows/ 2>/dev/null || :
+          cp -f windows-configure.exit windows-build.exit cache-state/windows/ 2>/dev/null || :
+          printf '%s\n' "$WINLIBS_VERSION" > cache-state/windows/gcc-version.txt
+          printf '%s\n' "$WINLIBS_ARCHIVE_SHA256" > cache-state/windows/toolchain.sha256
+          {
+            echo
+            echo "## Windows MinGW-w64 GCC 13.2.0"
+            echo "- Toolchain: WinLibs GCC 13.2.0, MinGW-w64 11.0.1, UCRT, POSIX threads, SEH."
+            echo "- Toolchain archive SHA256: $WINLIBS_ARCHIVE_SHA256"
+            echo "- Jolt 5.5.0 configure/build: ${{ steps.jolt.outputs.jolt_configure_exit || 'not-run' }} / ${{ steps.jolt.outputs.jolt_build_exit || 'not-run' }}"
+            echo "- Windows CMake configure exit: ${{ steps.configure.outputs.exit_code || 'not-run' }}"
+            echo "- Windows Ninja build exit: ${{ steps.build.outputs.exit_code || 'not-run' }}"
+            echo "- Runtime help exit: ${{ steps.runtime.outputs.exit_code || 'not-run' }}; level load/RT/cloth/ragdoll runtime NOT_VERIFIED (no game data)."
+            if [ "${{ steps.build.outputs.exit_code || 'not-run' }}" = "0" ]; then
+              echo "- Windows EXE: cache-state/windows/arx.exe; SHA256 recorded in windows-binary.sha256."
+            else
+              echo "- Windows EXE: NOT_BUILT; see windows-build.log and windows-configure.log."
+            fi
+          } >> cache-state/STATE.md
+          cd cache-state
+          find . -type f ! -name manifest.sha256 ! -path './.git/*' -print0 | sort -z | xargs -0 sha256sum > manifest.sha256
+          sha256sum -c manifest.sha256
+
+      - name: Commit Windows evidence to orphan cache branch
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const root = 'cache-state';
+            const entries = [];
+            async function walk(dir) {
+              for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, item.name);
+                if (item.isDirectory()) await walk(full);
+                else {
+                  const rel = path.relative(root, full).split(path.sep).join('/');
+                  const content = fs.readFileSync(full).toString('base64');
+                  const blob = await github.rest.git.createBlob({
+                    owner: context.repo.owner, repo: context.repo.repo,
+                    content, encoding: 'base64'
+                  });
+                  entries.push({ path: rel, mode: '100644', type: 'blob', sha: blob.data.sha });
+                }
+              }
+            }
+            await walk(root);
+            const tree = await github.rest.git.createTree({
+              owner: context.repo.owner, repo: context.repo.repo, tree: entries
+            });
+            const commit = await github.rest.git.createCommit({
+              owner: context.repo.owner, repo: context.repo.repo,
+              message: 'Refresh unified RT cache with Windows MinGW build',
+              tree: tree.data.sha
+            });
+            await github.rest.git.updateRef({
+              owner: context.repo.owner, repo: context.repo.repo,
+              ref: 'heads/cache/unified-rt-state', sha: commit.data.sha, force: true
+            });
+            core.info('CACHE_COMMIT_SHA=' + commit.data.sha);
+            core.info('CACHE_COMMIT_PARENTS=0');
+
+      - name: Upload Windows MinGW evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arx-windows-mingw-gcc13-${{ github.run_id }}
+          path: |
+            windows-jolt-configure.log
+            windows-jolt-build.log
+            windows-configure.log
+            windows-build.log
+            windows-runtime.log
+            windows-binary-type.log
+            windows-binary.sha256
+            cache-state/windows/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Fail job if Windows build did not pass
+        if: always() && steps.build.outputs.exit_code != '0'
+        shell: pwsh
+        run: |
+          throw "Windows MinGW build did not pass. See cache/unified-rt-state/STATE.md and windows logs."
