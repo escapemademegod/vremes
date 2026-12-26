@@ -1,0 +1,1 @@
+Refresh STATE.md with verified feature coverage: RT presets/Mood NOT_DONE, RT sliders PARTIAL, breakables NOT_DONE; core integration remains compile PASS. workflow f928ddce14f1d90817c366e0590fd81bfffd7b52
