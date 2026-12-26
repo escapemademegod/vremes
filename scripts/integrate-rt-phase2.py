@@ -94,8 +94,8 @@ edit("CMakeLists.txt",
      "src/physics/Ragdoll.cpp src/physics/Cloth.cpp src/physics/Debris.cpp)", 1)
 
 ensure_after("CMakeLists.txt",
-             "\\tsrc/physics/Debris.cpp\\n)",
-             "\\nset_source_files_properties(src/physics/Cloth.cpp src/physics/Debris.cpp PROPERTIES ARX_SEPARATE_UNIT 1)\\n")
+             "\tsrc/physics/Debris.cpp\n)",
+             "\nset_source_files_properties(src/physics/Cloth.cpp src/physics/Debris.cpp PROPERTIES ARX_SEPARATE_UNIT 1)\n")
 
 # Break animation -> physical pieces; detached fragments keep their copied mesh.
 ensure_include("src/script/ScriptedAnimation.cpp", '#include "physics/Debris.h"', '#include "game/EntityManager.h"')
