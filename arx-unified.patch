@@ -36589,7 +36589,7 @@ index 0000000..0000000 100644
 +typedef void (*ShadowCasterDrawFunc)(const RendererLight & light);
 +
  enum BlendingFactor {
-@@ -244,3 +257,4 @@
+@@ -263,3 +276,4 @@
  class Renderer {
  
  public:
