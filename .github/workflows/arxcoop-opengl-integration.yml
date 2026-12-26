@@ -293,7 +293,7 @@ jobs:
 
           old = """void clearCloths() {
           \tif(JPH::PhysicsSystem * world = system()) {
-          \t\tJPH::BodyInterface & bodies = world->GetBodyInterface();"""
+          \t\tJPH::BodyInterface & bodies = world.GetBodyInterface();"""
           new = """void clearCloths() {
           \tif(!g_cloths.empty()) {
           \t\tJPH::PhysicsSystem & world = detail::system();
