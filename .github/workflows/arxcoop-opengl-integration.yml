@@ -932,7 +932,8 @@ jobs:
           print("RAGDOLL_DEATHBLOW_KNOCKDOWN_RECOVERY_SAVE_RESTORE=APPLIED")
           print("RAGDOLL_COOP_MIRRORING=EXCLUDED")
           PY
-                    echo "INTEGRATION_PATCH_EXIT_CODE=0"
+                    python3 ../patch-repo/scripts/integrate-rt-phase2.py --b7 . --coop ../source-arxcoop
+          echo "INTEGRATION_PATCH_EXIT_CODE=0"
           # Keep the final deliverable strictly OpenGL: revert ArxCoop's unused D3D11 backend edits.
           git checkout HEAD -- \
             src/graphics/d3d11/D3D11Renderer.cpp \
