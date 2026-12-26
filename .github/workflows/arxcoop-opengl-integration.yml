@@ -1102,6 +1102,7 @@ jobs:
             next="Build the same final diff with MinGW-w64 GCC 13, then attempt runtime launch with the available game data."
             status="Core RT + breakables + Mood + presets + Options RT DONE at compile level; Windows/runtime NOT_VERIFIED"
             phase2_status="DONE at compile level"
+            old_b7_status="DONE: complete Linux build/link PASS; no b7 source files deleted"
           elif [ "${CONFIGURE_EXIT:-}" = "0" ] && [ -n "${BUILD_EXIT:-}" ] && [ "${BUILD_EXIT}" != "0" ]; then
             stage="Linux CMake configure PASS; Ninja build FAIL (exit ${BUILD_EXIT})"
             first_error="$(grep -m1 -E 'fatal error:|error:|FAILED:' build.log 2>/dev/null || tail -n 3 build.log 2>/dev/null | tr '\n' ' ')"
@@ -1109,12 +1110,14 @@ jobs:
             next="Fix this first compiler failure, rerun Linux configure/build, then continue to MinGW-w64."
             status="NOT_DONE: phase-two code not yet compile-verified"
             phase2_status="NOT_DONE (compile failed in this run)"
+            old_b7_status="NOT_VERIFIED: configure PASS but full compile/link failed; see exact blocker"
           else
             stage="Integration or CMake configure did not complete"
             blocker="Inspect integration.tail.log and configure.tail.log for the first failing command."
             next="Fix the first exact failure and rerun this workflow."
             status="NOT_DONE"
             phase2_status="NOT_DONE (integration/configure failed)"
+            old_b7_status="NOT_VERIFIED: integration/configure did not complete"
           fi
           if [ -f cache-payload/source-cache.tar.gz ]; then
             source_cache_status="INCLUDED ($(stat -c %s cache-payload/source-cache.tar.gz) bytes)"
@@ -1133,22 +1136,30 @@ jobs:
           - configure exit: ${CONFIGURE_EXIT:-not-run}
           - build exit: ${BUILD_EXIT:-not-run}
           - Overall code status: $status
-          - OpenGL RT classes and 29 shaders: DONE at compile level; runtime NOT_VERIFIED
-          - Per-pixel lighting, dynamic shadows, SSR/reflections, post-processing, water and lava: DONE at compile level
-          - Volumetric haze and ray-traced lighting code paths: DONE at compile level; runtime activation NOT_VERIFIED
-          - D3D11 RT: removed from source/CMake; no D3D11 backend files or RT identifiers in final integration diff
-          - Cloth.cpp/.h: DONE at compile level; wired to existing b7 physics::detail::system()
-          - Ragdoll DeathBlow impulse, knockdown/recovery and SaveBlock sidecar: DONE at compile level; no coop mirroring
-          - RT quality presets Off/Low/Medium/High/Ultra: ${phase2_status}; Off zeros RT values only and preserves b7 non-RT config
-          - Mood Normal/Dark/Pitch dark: ${phase2_status}; persistent darkness config, not modified by presets
-          - Options RT UI: ${phase2_status}; preset, Mood, haze Off/Light/Dense/Thick, light shafts, RT Off/Reflections/Reflections+shadows, rayReflections/rayGI/rayGroundFog sliders
-          - Breakable physics (glass cases/crypts, wooden grid, brittle walls, grave stones): ${phase2_status}; ArxCoop Debris module, generic break-animation dispatch, Jolt bodies in existing b7 PhysicsSystem; runtime object coverage NOT_VERIFIED
-          - Cloth.cpp/.h: prior run compile PASS; existing b7 physics::detail::system()
-          - Ragdoll DeathBlow/knockdown/recovery/save-restore: prior run compile PASS; no coop mirroring
-          - Old b7 non-RT source files: no b7 source modules removed by phase-two script; configure PASS; full link/runtime verification follows current build result
-          - Second JPH::PhysicsSystem: NOT_CREATED; Debris wrapper references detail::system()
-          - Windows MinGW-w64 EXE: NOT_BUILT yet
-          - Runtime: NOT_RUN; CI has no licensed game data/level save, so no honest level/cloth/ragdoll/RT visual check
+
+          | Requirement | Status | Evidence / limits |
+          |---|---|---|
+          | Per-pixel lighting | DONE (compile, run 55) | OpenGL shader pipeline |
+          | Dynamic shadows | DONE (compile, run 55) | OpenGL shadow maps |
+          | Specular / SSR | DONE (compile, run 55) | GLReflect / post-process |
+          | Post-processing | DONE (compile, run 55) | GLPostProcess |
+          | Water | DONE (compile, run 55) | GLWater |
+          | Lava | DONE (compile, run 55) | GLLava |
+          | Volumetric haze + light shafts | $phase2_status | haze density cycle and independent light-shafts slider |
+          | Ray-tracing code path | DONE (compile, run 55) | OpenGL RT; runtime activation NOT_VERIFIED |
+          | RT presets Off/Low/Medium/High/Ultra | $phase2_status | Off zeros RT values; Mood remains independent; original b7 non-RT path retained |
+          | Mood Normal/Dark/Pitch dark | $phase2_status | persistent darkness config and GLPostProcess application; presets do not change Mood |
+          | Options RT UI | $phase2_status | preset, Mood, haze Off/Light/Dense/Thick, shafts, RT Off/Reflections/Reflections+shadows, rayReflections/rayGI/rayGroundFog |
+          | Breakables: glass cases/crypts, wooden grid, brittle walls, grave stones | $phase2_status | generic break/shatter/fracture animation dispatch; pieces persist until level unload; object-level runtime coverage NOT_VERIFIED; not serialized across save/load |
+          | Cloth | $phase2_status | Cloth.cpp/.h uses existing b7 physics::detail::system() |
+          | Ragdoll DeathBlow / knockdown / recovery / save-restore | $phase2_status | b7 Ragdoll + local impulse/recovery/save sidecar; runtime NOT_VERIFIED |
+          | Exactly one JPH::PhysicsSystem | CHECKED BY SCRIPT | one b7 instance; Debris uses detail::system(); no second allocation |
+          | Old b7 non-RT features | $old_b7_status | no b7 source deletions; build/link status above; runtime NOT_VERIFIED |
+          | D3D11 RT | DONE (removed) | no D3D11 RT files, symbols or build-graph entries |
+          | Coop / mirroring | DONE (excluded) | no coop module, Puppets, SpellBar, Spray or mirroring calls |
+          | Windows MinGW-w64 EXE | NOT_DONE (pending Windows job) | GCC 13.2.0 / MinGW-w64 job runs only after Linux build PASS |
+          | Runtime level / RT / Cloth / Ragdoll | NOT_VERIFIED | CI has no licensed game data or level save; Windows --help smoke is not a level test |
+
           - Linux binary: attached to Actions artifact when build succeeds; SHA256 recorded in manifest.sha256
           - Source cache archive: $source_cache_status
           - Next step: $next
