@@ -496,7 +496,7 @@ s = s.replace("m_post->settings().volumetricLight = config.video.rayGroundFog;",
 s = s.replace("m_post->settings().bounce = config.video.raytracingBounce;",
               "m_post->settings().bounce = config.video.raytracingBounce * config.video.rayGI;", 1)
 s = s.replace("m_reflect->setTraced(config.video.raytracing > 0, config.video.raytracing > 1, config.video.postDebug == \"rt\");",
-              "m_reflect->setTraced(rayMode > 0, rayMode > 1, config.video.postDebug == \"rt\");", 1)
+              "m_reflect->setTraced(config.video.raytracing > 0, config.video.raytracing > 1, config.video.postDebug == \"rt\");", 1)
 s = s.replace("m_reflect->setStrength(config.video.reflections);",
               "m_reflect->setStrength(config.video.reflections * (rayMode > 0 ? config.video.rayReflections : 1.f));", 1)
 p.write_text(s)
