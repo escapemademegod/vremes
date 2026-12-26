@@ -113,8 +113,12 @@ edit("src/animation/AnimationRender.cpp",
 \t\tphysics::applyRagdollPose(*io, *eobj->m_skeleton);
 \t}
 """,
-     """\tif(io && !physics::applyRagdollPose(*io, *eobj->m_skeleton)) {
-\t\tphysics::applyDebrisPose(*io, *eobj->m_skeleton);
+     """\tif(io) {
+\t\tif(io->ioflags & IO_NPC) {
+\t\t\tphysics::applyRagdollPose(*io, *eobj->m_skeleton);
+\t\t} else {
+\t\t\tphysics::applyDebrisPose(*io, *eobj->m_skeleton);
+\t\t}
 \t}
 """)
 ensure_after("src/animation/AnimationRender.cpp",
@@ -161,10 +165,12 @@ ensure_after("src/physics/PhysicsWorld.cpp",
 p = b7 / "src/core/Config.h"
 s = p.read_text()
 if "float volumetricLight" not in s:
-    if "\t\tfloat rayGroundFog;\n" not in s:
+    if "\\t\\tfloat rayGroundFog;\\n" not in s:
         raise SystemExit("CONFIG_RAY_GROUND_FOG_FIELD_MISSING")
-    s = s.replace("\t\tfloat rayGroundFog;\n",
-                  "\t\tfloat rayGroundFog;\n\t\tfloat volumetricLight = 1.f;\n\t\tfloat darkness = 0.f;\n", 1)
+    addition = "\\t\\tfloat volumetricLight = 1.f;\\n"
+    if "float darkness" not in s:
+        addition += "\\t\\tfloat darkness = 0.f;\\n"
+    s = s.replace("\\t\\tfloat rayGroundFog;\\n", "\\t\\tfloat rayGroundFog;\\n" + addition, 1)
     p.write_text(s)
 
 p = b7 / "src/core/Config.cpp"
