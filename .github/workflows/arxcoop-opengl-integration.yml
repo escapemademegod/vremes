@@ -52,6 +52,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'rc=$?; echo "exit_code=$rc" >> "$GITHUB_OUTPUT"' EXIT
+          exec > >(tee -a integration.log) 2>&1
           cd source-b7
           cp ../patch-main/arx-unified.patch .
           echo "EXPECTED_PATCH_SHA256=04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5"
@@ -92,7 +94,38 @@ jobs:
             ../patch-repo/arxcoop-rt-adaptation.patch \
             ../patch-repo/arxcoop-openglrenderer.patch; do
             test -s "$p"
-            git apply --recount --reject --whitespace=nowarn "$p"
+            if [[ "$p" == *arxcoop-openglrenderer.patch ]]; then
+              git apply --recount --reject --whitespace=nowarn --exclude=src/core/Config.h "$p"
+              python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/core/Config.h")
+          s = p.read_text()
+          anchor = "\t\tfloat rayGroundFog;\n"
+          additions = """\t\tstd::string pipeline = "auto";
+          \t\tint raytracing = 0;
+          \t\tstd::string postDebug;
+          \t\tbool postprocess = true;
+          \t\tint shadowResolution = 1024;
+          \t\tbool fxaa = false;
+          \t\tbool smaa = false;
+          \t\tfloat darkness = 0.f;
+          \t\tfloat raytracingBounce = 1.f;
+          \t\tfloat raytracingStaticMix = 0.25f;
+          \t\tfloat lava = 1.f;
+          \t\tfloat water = 1.f;
+          \t\tbool waterRipples = true;
+          \t\tbool softParticles = true;
+          """
+          if additions.strip() not in s:
+              if s.count(anchor) != 1:
+                  raise SystemExit("CONFIG_RT_ANCHOR_NOT_UNIQUE")
+              s = s.replace(anchor, anchor + additions, 1)
+              p.write_text(s)
+          print("CONFIG_RT_FIELDS_MERGED=PASS")
+          PY
+            else
+              git apply --recount --reject --whitespace=nowarn "$p"
+            fi
             if find . -type f -name '*.rej' -print -quit | grep -q .; then
               echo "PATCH_REJECTS_AFTER=$p"
               find . -type f -name '*.rej' -print
@@ -105,11 +138,17 @@ jobs:
           p = Path("CMakeLists.txt")
           s = p.read_text()
           import re
-          s, n1 = re.subn(r"^[ \t]*src/graphics/d3d11/D3D11RayTracer\\.cpp[ \t]*\\n", "", s, flags=re.M)
-          s, n2 = re.subn(
-              r"\\n?# Ray tracing needs newer Direct3D 12 headers than MinGW ships\\nif\\(DIRECTX_HEADERS_DIR\\).*?\\nendif\\(\\)\\n?",
-              "\\n", s, flags=re.S
-          )
+          needle = "\\tsrc/graphics/d3d11/D3D11RayTracer.cpp\\n"
+          n1 = s.count(needle)
+          s = s.replace(needle, "")
+          start = s.find("# Ray tracing needs newer Direct3D 12 headers than MinGW ships")
+          n2 = 0
+          if start >= 0:
+              end = s.find("\\nendif()", start)
+              if end < 0:
+                  raise SystemExit("DIRECTX_RT_BLOCK_UNTERMINATED")
+              s = s[:start] + s[end + len("\\nendif()"):]
+              n2 = 1
           forbidden = ("D3D11RayTracer", "D3D11RayTracingShader", "D3D11RayVolumeShader", "raytracing.hlsl")
           leftovers = [x for x in forbidden if x in s]
           if leftovers:
@@ -210,7 +249,11 @@ jobs:
           INTEGRATE_EXIT: ${{ steps.integrate.outputs.exit_code }}
         run: |
           set -euo pipefail
-          mkdir -p cache-payload/logs
+          mkdir -p cache-payload/logs cache-payload/patches
+          [ -f integration.log ] && tail -n 300 integration.log > cache-payload/logs/integration.tail.log || : > cache-payload/logs/integration.tail.log
+          [ -f integration.log ] && cp integration.log cache-payload/integration.log || :
+          cp patch-main/arx-unified.patch cache-payload/patches/
+          cp patch-repo/arxcoop-rt-code.patch patch-repo/arxcoop-rt-shaders.patch patch-repo/arxcoop-rt-smaa.patch patch-repo/arxcoop-rt-adaptation.patch patch-repo/arxcoop-openglrenderer.patch cache-payload/patches/
           [ -f configure.log ] && tail -n 250 configure.log > cache-payload/logs/configure.tail.log || : > cache-payload/logs/configure.tail.log
           [ -f build.log ] && tail -n 350 build.log > cache-payload/logs/build.tail.log || : > cache-payload/logs/build.tail.log
           [ -f integration-final.patch ] && cp integration-final.patch cache-payload/ || :
@@ -240,14 +283,14 @@ jobs:
           - ArxCoop source: $coop_sha
           - arx-unified.patch SHA256: $patch_sha
           - workflow run_id: $GITHUB_RUN_ID
-          - integration patch exit: ${INTEGRATE_EXIT:-not-run}
+          - integration patch exit: ${INTEGRATE_EXIT:-not-recorded}
           - configure exit: ${CONFIGURE_EXIT:-not-run}
           - build exit: ${BUILD_EXIT:-not-run}
           - OpenGL RT patch set: applied only if integration step passed
           - D3D11 RT removal: enforced by script and CMake/build-graph assertions
           - Cache contents: source diff, changed-file list, configure/build tails and full logs where available, executable where built, source-cache tar where under 95 MB
           - Next step: inspect this run's exact failing command/log; fix the first compile/configure error and rerun
-          - Exact blocker: see logs/configure.tail.log and logs/build.tail.log; no success is claimed by this state record
+          - Exact blocker: see logs/integration.tail.log; configure/build have not started if integration patch step failed
           EOF
           (
             cd cache-payload
