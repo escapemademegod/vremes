@@ -22,6 +22,13 @@ jobs:
           ref: 7a2a7a46918518de2275fa56970b60362a08127a
           persist-credentials: false
           path: source
+      - name: Checkout exact Jolt 5.5.0 source
+        uses: actions/checkout@v4
+        with:
+          repository: jrouwe/JoltPhysics
+          ref: v5.5.0
+          persist-credentials: false
+          path: jolt
       - name: Record source identity and apply baseline-only CMake option
         shell: bash
         run: |
@@ -29,10 +36,24 @@ jobs:
           cd source
           test "$(git rev-parse HEAD)" = "7a2a7a46918518de2275fa56970b60362a08127a"
           git rev-parse HEAD | tee ../source-commit.txt
+          cd ../jolt
+          git rev-parse HEAD | tee ../jolt-commit.txt
+          cd ../source
           python3 - <<'PY'
           from pathlib import Path
           p = Path("CMakeLists.txt")
           s = p.read_text()
+          project = "project(arx-libertatis)\n"
+          assert s.count(project) == 1, "project insertion point mismatch"
+          jolt = """project(arx-libertatis)
+
+          set(ENABLE_ALL_WARNINGS OFF CACHE BOOL "" FORCE)
+          set(INTERPROCEDURAL_OPTIMIZATION OFF CACHE BOOL "" FORCE)
+          set(GENERATE_DEBUG_SYMBOLS OFF CACHE BOOL "" FORCE)
+          add_subdirectory("${CMAKE_SOURCE_DIR}/../jolt/Build" "${CMAKE_BINARY_DIR}/jolt")
+          set(ARX_JOLT_TARGET Jolt)
+          """
+          s = s.replace(project, jolt, 1)
           start = "set(COOP_SOURCES\n"
           end = "\tsrc/coop/ThirdPerson.cpp\n)"
           assert s.count(start) == 1, "COOP_SOURCES start marker mismatch"
@@ -44,8 +65,10 @@ jobs:
           target = """# Add executables
 
           if(NOT BUILD_COOP)
+          	list(REMOVE_ITEM ARX_SOURCES src/gui/menu/CoopMenuPages.cpp)
           	add_library(arx_no_coop_baseline STATIC ${ARX_SOURCES})
           	target_include_directories(arx_no_coop_baseline PRIVATE src "${PROJECT_BINARY_DIR}" tools)
+          	target_link_libraries(arx_no_coop_baseline PRIVATE ${ARX_LIBRARIES})
           	set_target_properties(arx_no_coop_baseline PROPERTIES OUTPUT_NAME "arx-no-coop-baseline")
           endif()
 
@@ -99,7 +122,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -E '^(UNITY_BUILD|BUILD_COOP):BOOL=' build/CMakeCache.txt
-          if grep -E '"file": ".*/src/coop/' build/compile_commands.json; then
+          if grep -E '"file": ".*/src/(coop/|gui/menu/CoopMenuPages\\.cpp)' build/compile_commands.json; then
             echo "ERROR: coop source present in compile_commands.json"
             exit 1
           fi
@@ -108,6 +131,7 @@ jobs:
             exit 1
           fi
           echo "COOP_EXCLUDED_FROM_COMPILE_COMMANDS=PASS"
+          grep -E '"file": ".*/src/physics/(Cloth|Ragdoll|PhysicsWorld)\\.cpp' build/compile_commands.json
           echo "UNITY_BUILD=OFF"
       - name: Ninja build ArxCoop baseline
         id: build
@@ -115,7 +139,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          ninja -C build arx_no_coop_baseline -v 2>&1 | tee build.log
+          ninja -C build Jolt arx_no_coop_baseline -v 2>&1 | tee build.log
           rc=${PIPESTATUS[0]}
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
           echo "BUILD_EXIT_CODE=$rc"
@@ -139,6 +163,7 @@ jobs:
           name: arxcoop-no-coop-${{ github.run_id }}
           path: |
             source-commit.txt
+            jolt-commit.txt
             cmake-baseline.patch
             configure.log
             build.log
