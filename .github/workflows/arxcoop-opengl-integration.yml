@@ -1083,7 +1083,9 @@ jobs:
           # Publish an orphan commit through the GitHub Git Data REST API.
           # This avoids git smart-HTTP timeouts and replaces only the cache ref.
           api="https://api.github.com/repos/escapemademegod/vremes"
-          : > entries.jsonl
+          entries_file="$RUNNER_TEMP/cache-tree-entries.jsonl"
+          tree_file="$RUNNER_TEMP/cache-tree.json"
+          : > "$entries_file"
           while IFS= read -r -d '' f; do
             rel="${f#./}"
             blob_response=$(python3 - "$f" <<'PYBLOB' | curl -fsS --retry 5 --retry-all-errors --retry-delay 3 \
@@ -1100,14 +1102,16 @@ jobs:
             )
             blob_sha=$(printf '%s' "$blob_response" | jq -r '.sha // empty')
             test -n "$blob_sha" || { echo "GIT_BLOB_CREATE_FAILED=$rel"; exit 41; }
-            jq -n --arg path "$rel" --arg sha "$blob_sha" \
-              '{path:$path,mode:"100644",type:"blob",sha:$sha}' >> entries.jsonl
+            mode="100644"
+            [ "$rel" = "artifacts/arx" ] && mode="100755"
+            jq -n --arg path "$rel" --arg sha "$blob_sha" --arg mode "$mode" \
+              '{path:$path,mode:$mode,type:"blob",sha:$sha}' >> "$entries_file"
           done < <(find . -type f -not -path './.git/*' -print0 | sort -z)
-          jq -s '{tree: .}' entries.jsonl > tree.json
+          jq -s '{tree: .}' "$entries_file" > "$tree_file"
           tree_response=$(curl -fsS --retry 5 --retry-all-errors --retry-delay 3 \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" \
-            -X POST "$api/git/trees" --data-binary @tree.json)
+            -X POST "$api/git/trees" --data-binary @"$tree_file")
           tree_sha=$(printf '%s' "$tree_response" | jq -r '.sha // empty')
           test -n "$tree_sha" || { echo "GIT_TREE_CREATE_FAILED"; exit 42; }
           commit_payload=$(jq -n --arg message "Refresh unified RT integration state (run $GITHUB_RUN_ID)" \
