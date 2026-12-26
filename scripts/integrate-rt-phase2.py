@@ -165,12 +165,12 @@ ensure_after("src/physics/PhysicsWorld.cpp",
 p = b7 / "src/core/Config.h"
 s = p.read_text()
 if "float volumetricLight" not in s:
-    if "\\t\\tfloat rayGroundFog;\\n" not in s:
+    if "\t\tfloat rayGroundFog;\n" not in s:
         raise SystemExit("CONFIG_RAY_GROUND_FOG_FIELD_MISSING")
-    addition = "\\t\\tfloat volumetricLight = 1.f;\\n"
+    addition = "\t\tfloat volumetricLight = 1.f;\n"
     if "float darkness" not in s:
-        addition += "\\t\\tfloat darkness = 0.f;\\n"
-    s = s.replace("\\t\\tfloat rayGroundFog;\\n", "\\t\\tfloat rayGroundFog;\\n" + addition, 1)
+        addition += "\t\tfloat darkness = 0.f;\n"
+    s = s.replace("\t\tfloat rayGroundFog;\n", "\t\tfloat rayGroundFog;\n" + addition, 1)
     p.write_text(s)
 
 p = b7 / "src/core/Config.cpp"
@@ -244,7 +244,7 @@ p.write_text(s)
 main = b7 / "src/gui/MainMenu.cpp"
 s = main.read_text()
 if '#include <cmath>' not in s:
-    s = s.replace('#include <algorithm>\\n', '#include <algorithm>\\n#include <cmath>\\n', 1)
+    s = s.replace('#include <algorithm>\n', '#include <algorithm>\n#include <cmath>\n', 1)
 if "class RTOptionsMenuPage final" not in s:
     page = r'''
 class RTOptionsMenuPage final : public MenuPage {
