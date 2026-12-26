@@ -346,6 +346,579 @@ jobs:
           print("CLOTH_PHYSICS_SYSTEM=physics::detail::system (existing b7 world only)")
           PY
           echo "CLOTH_INTEGRATION=APPLIED"
+          # Cherry-pick only local DeathBlow, knockdown/recovery and save/restore behavior.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          def edit(path, old, new, count=1):
+              p = Path(path); s = p.read_text()
+              actual = s.count(old)
+              if actual != count:
+                  raise SystemExit(f"{path}: expected {count} matches, got {actual}: {old[:90]!r}")
+              p.write_text(s.replace(old, new, count))
+
+          # Public ragdoll API: no coop/mirroring types or entry points.
+          p = Path("src/physics/Ragdoll.h"); s = p.read_text()
+          s = s.replace('#include "math/Types.h"',
+                        '#include <string>\n#include <string_view>\n\n#include "core/GameTime.h"\n#include "math/Types.h"', 1)
+          s = s.replace("namespace physics {",
+                        """namespace physics {
+
+          struct DeathBlow {
+          \tVec3f direction = Vec3f(0.f);
+          \tVec3f at = Vec3f(0.f);
+          \tfloat speed = 0.f;
+          \tbool valid = false;
+          };
+          """, 1)
+          decl = """void setDeathBlow(DeathBlow blow);
+          bool knockDown(Entity & entity, const Vec3f & direction, const Vec3f & at, float speed);
+          bool ragdollResting(const Entity & entity);
+          Vec3f ragdollVelocity(const Entity & entity);
+          void endRagdoll(Entity & entity, GameDuration blend);
+          std::string serializeRagdolls();
+          void restoreRagdolls(std::string_view buffer);
+
+          """
+          if "void setDeathBlow(DeathBlow blow);" not in s:
+              s = s.replace("bool startRagdoll(Entity & entity, const Entity * killer);",
+                            decl + "bool startRagdoll(Entity & entity, const Entity * killer);", 1)
+          p.write_text(s)
+
+          # Runtime state is attached to the existing b7 RagdollInstance and its one Jolt PhysicsSystem.
+          p = Path("src/physics/Ragdoll.cpp"); s = p.read_text()
+          s = s.replace("#include <limits>", "#include <algorithm>\n#include <cstring>\n#include <limits>", 1)
+          s = s.replace("#include <string>", "#include <string>\n#include <string_view>\n#include <unordered_map>", 1)
+          edit("src/physics/Ragdoll.cpp",
+               "\tGameInstant nearUntil;\n",
+               "\tGameInstant nearUntil;\n\tbool knockedDown = false;\n")
+          anchor = """std::vector<std::unique_ptr<RagdollInstance>> g_ragdolls;
+
+          JPH::CollisionGroup::GroupID g_nextGroup = 0;"""
+          repl = """std::vector<std::unique_ptr<RagdollInstance>> g_ragdolls;
+
+          struct Recovery {
+          \tstd::vector<Pose> from;
+          \tGameInstant start;
+          \tGameDuration duration;
+          };
+          std::unordered_map<Entity *, Recovery> g_recovering;
+          DeathBlow g_deathBlow;
+
+          JPH::CollisionGroup::GroupID g_nextGroup = 0;"""
+          edit("src/physics/Ragdoll.cpp", anchor, repl)
+
+          # Apply a directional impulse at the nearest ragdoll body to the hit point.
+          anchor = """[[nodiscard]] JPH::Mat44 toJoltMatrix(const Pose & pose) {
+          \treturn JPH::Mat44::sRotationTranslation(toJolt(pose.rotation).Normalized(), toJolt(pose.position));
+          }
+          """
+          helper = anchor + """
+          void applyDeathBlow(RagdollInstance & instance, JPH::Ragdoll & ragdoll,
+                              const Skeleton & skeleton, const DeathBlow & blow) {
+          \tVec3f direction = blow.direction;
+          \tif(glm::dot(direction, direction) < 0.0001f) {
+          \t\tdirection = Vec3f(0.f, -1.f, 0.f);
+          \t}
+          \tdirection = glm::normalize(direction);
+          \tJPH::Vec3 velocity(direction.x * blow.speed, direction.y * blow.speed - 0.5f,
+          \t                    direction.z * blow.speed);
+          \tragdoll.SetLinearVelocity(velocity);
+
+          \tint nearestBody = -1;
+          \tfloat nearestDistance = std::numeric_limits<float>::max();
+          \tfor(size_t body = 0; body < instance.boneOfBody.size(); body++) {
+          \t\tVertexGroupId bone = instance.boneOfBody[body];
+          \t\tVec3f delta = skeleton.bones[bone].anim.trans - blow.at;
+          \t\tfloat distance = glm::dot(delta, delta);
+          \t\tif(distance < nearestDistance) {
+          \t\t\tnearestDistance = distance;
+          \t\t\tnearestBody = int(body);
+          \t\t}
+          \t}
+          \tif(nearestBody >= 0) {
+          \t\tJPH::BodyLockWrite lock(system().GetBodyLockInterface(), ragdoll.GetBodyID(nearestBody));
+          \t\tif(lock.Succeeded()) {
+          \t\t\tJPH::Body & body = lock.GetBody();
+          \t\t\tfloat inverseMass = body.GetMotionProperties()->GetInverseMass();
+          \t\t\tfloat mass = inverseMass > 0.f ? 1.f / inverseMass : 1.f;
+          \t\t\tbody.AddImpulse(velocity * (mass * 0.6f), JPH::RVec3(toJolt(blow.at)));
+          \t\t}
+          \t}
+          }
+
+          [[nodiscard]] bool applyRecoveryPose(Entity & entity, Skeleton & skeleton) {
+          \tauto it = g_recovering.find(&entity);
+          \tif(it == g_recovering.end()) {
+          \t\treturn false;
+          \t}
+          \tif(skeleton.bones.size() != it->second.from.size()) {
+          \t\tg_recovering.erase(it);
+          \t\treturn false;
+          \t}
+          \tfloat t = it->second.duration > GameDuration::zero()
+          \t         ? std::clamp(float((g_gameTime.now() - it->second.start) / it->second.duration), 0.f, 1.f)
+          \t         : 1.f;
+          \tif(t >= 1.f) {
+          \t\tg_recovering.erase(it);
+          \t\treturn false;
+          \t}
+          \tfor(size_t i = 0; i < it->second.from.size(); i++) {
+          \t\tBone & bone = skeleton.bones[VertexGroupId(i)];
+          \t\tbone.anim.trans = glm::mix(it->second.from[i].position, bone.anim.trans, t);
+          \t\tbone.anim.quat = glm::normalize(glm::slerp(it->second.from[i].rotation, bone.anim.quat, t));
+          \t}
+          \treturn true;
+          }
+          """
+          edit("src/physics/Ragdoll.cpp", anchor, helper)
+
+          # A death while knocked down converts the existing ragdoll to a death ragdoll.
+          anchor = """bool startRagdoll(Entity & entity, const Entity * killer) {
+
+          \tif(!config.misc.ragdolls || !isPhysicsWorldReady()) {"""
+          repl = """bool startRagdoll(Entity & entity, const Entity * killer) {
+
+          \tDeathBlow blow = g_deathBlow;
+          \tg_deathBlow = DeathBlow();
+          \tif(RagdollInstance * existing = findRagdoll(entity)) {
+          \t\texisting->knockedDown = false;
+          \t\tif(existing->ragdoll && blow.valid && entity.obj && entity.obj->m_skeleton) {
+          \t\t\tapplyDeathBlow(*existing, *existing->ragdoll, *entity.obj->m_skeleton, blow);
+          \t\t}
+          \t\treturn true;
+          \t}
+
+          \tif(!config.misc.ragdolls || !isPhysicsWorldReady()) {"""
+          edit("src/physics/Ragdoll.cpp", anchor, repl)
+          killer_old = """\tif(killer && killer != &entity) {
+          \t\tVec3f push = entity.pos - killer->pos;
+          \t\tpush.y = 0.f;
+          \t\tif(glm::length(push) > 1.f) {
+          \t\t\tpush = glm::normalize(push) * DeathPushSpeed;
+          \t\t\t// Brutal mode: the player's killing blow throws the body much harder the same way, and up a little
+          \t\t\tif(config.misc.brutalMode && killer == entities.player()) {
+          \t\t\t\tpush = glm::normalize(push) * BrutalPushSpeed + Vec3f(0.f, -BrutalLiftSpeed, 0.f); // Y points down
+          \t\t\t}
+          \t\t\tragdoll->AddLinearVelocity(JPH::Vec3(push.x, push.y, push.z));
+          \t\t}
+          \t}
+          """
+          killer_new = """\tif(blow.valid) {
+          \t\tapplyDeathBlow(*instance, *ragdoll, skeleton, blow);
+          \t} else if(killer && killer != &entity) {
+          \t\tVec3f push = entity.pos - killer->pos;
+          \t\tpush.y = 0.f;
+          \t\tif(glm::length(push) > 1.f) {
+          \t\t\tpush = glm::normalize(push) * DeathPushSpeed;
+          \t\t\tif(config.misc.brutalMode && killer == entities.player()) {
+          \t\t\t\tpush = glm::normalize(push) * BrutalPushSpeed + Vec3f(0.f, -BrutalLiftSpeed, 0.f);
+          \t\t\t}
+          \t\t\tragdoll->AddLinearVelocity(JPH::Vec3(push.x, push.y, push.z));
+          \t\t}
+          \t}
+          """
+          edit("src/physics/Ragdoll.cpp", killer_old, killer_new)
+
+          # Public knockdown/recovery controls.
+          anchor = "void applyRagdollPose(Entity & entity, Skeleton & skeleton) {"
+          api = """void setDeathBlow(DeathBlow blow) {
+          \tg_deathBlow = blow;
+          }
+
+          bool knockDown(Entity & entity, const Vec3f & direction, const Vec3f & at, float speed) {
+          \tg_recovering.erase(&entity);
+          \tg_deathBlow = DeathBlow { direction, at, speed, true };
+          \tif(!startRagdoll(entity, nullptr)) {
+          \t\tg_deathBlow = DeathBlow();
+          \t\treturn false;
+          \t}
+          \tif(RagdollInstance * instance = findRagdoll(entity)) {
+          \t\tinstance->knockedDown = true;
+          \t\treturn true;
+          \t}
+          \treturn false;
+          }
+
+          bool ragdollResting(const Entity & entity) {
+          \tRagdollInstance * instance = findRagdoll(entity);
+          \treturn !instance || !instance->ragdoll || !instance->ragdoll->IsActive();
+          }
+
+          Vec3f ragdollVelocity(const Entity & entity) {
+          \tRagdollInstance * instance = findRagdoll(entity);
+          \tif(!instance || !instance->ragdoll) {
+          \t\treturn Vec3f(0.f);
+          \t}
+          \tJPH::Vec3 velocity = system().GetBodyInterface().GetLinearVelocity(instance->ragdoll->GetBodyID(0));
+          \treturn Vec3f(velocity.GetX(), velocity.GetY(), velocity.GetZ());
+          }
+
+          void endRagdoll(Entity & entity, GameDuration blend) {
+          \tRagdollInstance * instance = findRagdoll(entity);
+          \tif(!instance) {
+          \t\treturn;
+          \t}
+          \tRecovery recovery;
+          \trecovery.from = instance->pose;
+          \trecovery.start = g_gameTime.now();
+          \trecovery.duration = blend;
+          \tg_recovering[&entity] = std::move(recovery);
+          \tstopSimulation(*instance);
+          \tauto it = std::find_if(g_ragdolls.begin(), g_ragdolls.end(),
+          \t                        [&](const auto & value) { return value.get() == instance; });
+          \tif(it != g_ragdolls.end()) {
+          \t\tg_ragdolls.erase(it);
+          \t}
+          \tensureNpcCollision(entity.pos, LevelRadius);
+          }
+
+          """
+          edit("src/physics/Ragdoll.cpp", anchor, api + anchor)
+
+          # Apply active ragdolls to dead or knocked-down NPCs; otherwise blend a living NPC back to animation.
+          old = """void applyRagdollPose(Entity & entity, Skeleton & skeleton) {
+
+          \tif(g_ragdolls.empty()) {
+          \t\treturn;
+          \t}
+
+          \tRagdollInstance * instance = findRagdoll(entity);
+          \tif(!instance || skeleton.bones.size() != instance->pose.size() || !IsDeadNPC(entity)) {
+          \t\treturn;
+          \t}
+
+          \tfor(size_t i = 0; i < instance->pose.size(); i++) {
+          \t\tBone & bone = skeleton.bones[VertexGroupId(i)];
+          \t\tbone.anim.quat = instance->pose[i].rotation;
+          \t\tbone.anim.trans = instance->pose[i].position;
+          \t}
+
+          }
+          """
+          new = """void applyRagdollPose(Entity & entity, Skeleton & skeleton) {
+
+          \tRagdollInstance * instance = findRagdoll(entity);
+          \tif(!instance) {
+          \t\tapplyRecoveryPose(entity, skeleton);
+          \t\treturn;
+          \t}
+          \tif(skeleton.bones.size() != instance->pose.size() || (!IsDeadNPC(entity) && !instance->knockedDown)) {
+          \t\treturn;
+          \t}
+          \tfor(size_t i = 0; i < instance->pose.size(); i++) {
+          \t\tBone & bone = skeleton.bones[VertexGroupId(i)];
+          \t\tbone.anim.quat = instance->pose[i].rotation;
+          \t\tbone.anim.trans = instance->pose[i].position;
+          \t}
+          }
+          """
+          edit("src/physics/Ragdoll.cpp", old, new)
+
+          # Let living knockdowns persist until resting, then blend them back to the animated pose.
+          edit("src/physics/Ragdoll.cpp",
+               "if(entities.get(instance.handle) != instance.entity || !IsDeadNPC(*instance.entity)) {",
+               "if(entities.get(instance.handle) != instance.entity || (!IsDeadNPC(*instance.entity) && !instance.knockedDown)) {")
+          old = """\t\tif(!instance.ragdoll) {
+          \t\t\t++it;
+          \t\t\tcontinue;
+          \t\t}"""
+          new = """\t\tif(!instance.ragdoll) {
+          \t\t\tif(instance.knockedDown) {
+          \t\t\t\tRecovery recovery { instance.pose, g_gameTime.now(), 700ms };
+          \t\t\t\tg_recovering[instance.entity] = std::move(recovery);
+          \t\t\t\tensureNpcCollision(instance.entity->pos, LevelRadius);
+          \t\t\t\tit = g_ragdolls.erase(it);
+          \t\t\t\tcontinue;
+          \t\t\t}
+          \t\t\t++it;
+          \t\t\tcontinue;
+          \t\t}"""
+          edit("src/physics/Ragdoll.cpp", old, new)
+          old = """\t\tbool resting = !instance.ragdoll->IsActive() && g_gameTime.now() > instance.nearUntil;
+          \t\tif(resting || g_gameTime.now() - instance.start > MaxSimulationTime) {
+          \t\t\tstopSimulation(instance);
+          \t\t}
+
+          \t\t++it;"""
+          new = """\t\tbool resting = !instance.ragdoll->IsActive() && g_gameTime.now() > instance.nearUntil;
+          \t\tbool timedOut = g_gameTime.now() - instance.start > MaxSimulationTime;
+          \t\tif(instance.knockedDown && (resting || timedOut)) {
+          \t\t\tRecovery recovery { instance.pose, g_gameTime.now(), 700ms };
+          \t\t\tg_recovering[instance.entity] = std::move(recovery);
+          \t\t\tstopSimulation(instance);
+          \t\t\tensureNpcCollision(instance.entity->pos, LevelRadius);
+          \t\t\tit = g_ragdolls.erase(it);
+          \t\t\tcontinue;
+          \t\t}
+          \t\tif(resting || timedOut) {
+          \t\t\tstopSimulation(instance);
+          \t\t}
+
+          \t\t++it;"""
+          edit("src/physics/Ragdoll.cpp", old, new)
+
+          # Compact sidecar format for ragdoll poses only; no coop mirror or severed-part records.
+          anchor = "void clearRagdolls() {"
+          save_api = """std::string serializeRagdolls() {
+          \tif(g_ragdolls.empty()) {
+          \t\treturn {};
+          \t}
+          \tstd::string out("ARXRAGD2", 8);
+          \tauto write = [&](const auto & value) {
+          \t\tout.append(reinterpret_cast<const char *>(&value), sizeof(value));
+          \t};
+          \tJPH::uint32 count = JPH::uint32(g_ragdolls.size());
+          \twrite(count);
+          \tfor(const auto & ptr : g_ragdolls) {
+          \t\tconst RagdollInstance & instance = *ptr;
+          \t\tstd::string id = instance.entity->idString();
+          \t\tJPH::uint32 length = JPH::uint32(id.size());
+          \t\twrite(length);
+          \t\tout.append(id);
+          \t\tJPH::uint8 active = instance.ragdoll && instance.ragdoll->IsActive() ? 1 : 0;
+          \t\tJPH::uint8 knocked = instance.knockedDown ? 1 : 0;
+          \t\twrite(active);
+          \t\twrite(knocked);
+          \t\tJPH::uint32 bones = JPH::uint32(instance.pose.size());
+          \t\twrite(bones);
+          \t\tfor(const Pose & pose : instance.pose) {
+          \t\t\twrite(pose.position.x); write(pose.position.y); write(pose.position.z);
+          \t\t\twrite(pose.rotation.x); write(pose.rotation.y); write(pose.rotation.z); write(pose.rotation.w);
+          \t\t}
+          \t}
+          \treturn out;
+          }
+
+          void restoreRagdolls(std::string_view buffer) {
+          \tif(buffer.size() < 12 || buffer.substr(0, 8) != "ARXRAGD2") {
+          \t\treturn;
+          \t}
+          \tsize_t offset = 8;
+          \tbool failed = false;
+          \tauto read = [&](auto & value) {
+          \t\tif(offset + sizeof(value) > buffer.size()) {
+          \t\t\tfailed = true;
+          \t\t\treturn;
+          \t\t}
+          \t\tstd::memcpy(&value, buffer.data() + offset, sizeof(value));
+          \t\toffset += sizeof(value);
+          \t};
+          \tauto readString = [&]() {
+          \t\tJPH::uint32 length = 0;
+          \t\tread(length);
+          \t\tif(failed || length > 1024 || offset + length > buffer.size()) {
+          \t\t\tfailed = true;
+          \t\t\treturn std::string();
+          \t\t}
+          \t\tstd::string value(buffer.substr(offset, length));
+          \t\toffset += length;
+          \t\treturn value;
+          };
+          \tJPH::uint32 count = 0;
+          \tread(count);
+          \tif(failed || count > 10000) {
+          \t\tLogWarning << "Jolt: invalid ragdoll save header";
+          \t\treturn;
+          \t}
+          \tg_deathBlow = DeathBlow();
+          \tsize_t restored = 0;
+          \tfor(JPH::uint32 n = 0; n < count && !failed; n++) {
+          \t\tstd::string id = readString();
+          \t\tJPH::uint8 active = 0, knocked = 0;
+          \t\tJPH::uint32 bones = 0;
+          \t\tread(active); read(knocked); read(bones);
+          \t\tif(failed || bones > 2048) {
+          \t\t\tfailed = true;
+          \t\t\tbreak;
+          \t\t}
+          \t\tstd::vector<Pose> pose(bones);
+          \t\tfor(Pose & p : pose) {
+          \t\t\tfloat v[7];
+          \t\t\tfor(float & value : v) read(value);
+          \t\t\tif(failed) break;
+          \t\t\tp.position = Vec3f(v[0], v[1], v[2]);
+          \t\t\tp.rotation = glm::normalize(glm::quat(v[6], v[3], v[4], v[5]));
+          \t\t}
+          \t\tif(failed) break;
+          \t\tEntity * entity = entities.getById(id);
+          \t\tif(!entity || !(entity->ioflags & IO_NPC) || !entity->obj || !entity->obj->m_skeleton
+          \t\t   || entity->obj->m_skeleton->bones.size() != bones || (!IsDeadNPC(*entity) && !knocked)) {
+          \t\t\tcontinue;
+          \t\t}
+          \t\tif(!startRagdoll(*entity, nullptr)) {
+          \t\t\tcontinue;
+          \t\t}
+          \t\tRagdollInstance * instance = findRagdoll(*entity);
+          \t\tif(!instance) continue;
+          \t\tinstance->pose = std::move(pose);
+          \t\tinstance->knockedDown = knocked != 0;
+          \t\tif(instance->ragdoll) {
+          \t\t\tstd::vector<JPH::Mat44> matrices;
+          \t\t\tmatrices.reserve(instance->boneOfBody.size());
+          \t\t\tfor(VertexGroupId bone : instance->boneOfBody) {
+          \t\t\t\tmatrices.push_back(toJoltMatrix(instance->pose[size_t(bone)]));
+          \t\t\t}
+          \t\t\tinstance->ragdoll->SetPose(JPH::RVec3::sZero(), matrices.data());
+          \t\t\tif(!active) {
+          \t\t\t\tstopSimulation(*instance);
+          \t\t\t}
+          \t\t}
+          \t\tif(knocked && !active) {
+          \t\t\tendRagdoll(*entity, 700ms);
+          \t\t}
+          \t\trestored++;
+          \t}
+          \tif(failed) {
+          \t\tLogWarning << "Jolt: truncated ragdoll save data";
+          \t}
+          \tif(restored) {
+          \t\tLogInfo << "Jolt: restored " << restored << " ragdolls";
+          \t}
+          }
+
+          """
+          edit("src/physics/Ragdoll.cpp", anchor, save_api + anchor)
+
+          # Clear recovery/pending-hit state when a level is unloaded.
+          old = """void clearRagdolls() {
+
+          \tfor(const auto & instance : g_ragdolls) {
+          \t\tstopSimulation(*instance);
+          \t}
+          \tg_ragdolls.clear();
+
+          }"""
+          new = """void clearRagdolls() {
+
+          \tfor(const auto & instance : g_ragdolls) {
+          \t\tstopSimulation(*instance);
+          \t}
+          \tg_ragdolls.clear();
+          \tg_recovering.clear();
+          \tg_deathBlow = DeathBlow();
+
+          }"""
+          edit("src/physics/Ragdoll.cpp", old, new)
+
+          # Non-Jolt builds keep the API linkable.
+          anchor = """bool startRagdoll(Entity & /* entity */, const Entity * /* killer */) {
+          \treturn false;
+          }
+          """
+          stubs = anchor + """
+          void setDeathBlow(DeathBlow /* blow */) { }
+          bool knockDown(Entity & /* entity */, const Vec3f & /* direction */, const Vec3f & /* at */, float /* speed */) { return false; }
+          bool ragdollResting(const Entity & /* entity */) { return true; }
+          Vec3f ragdollVelocity(const Entity & /* entity */) { return Vec3f(0.f); }
+          void endRagdoll(Entity & /* entity */, GameDuration /* blend */) { }
+          std::string serializeRagdolls() { return {}; }
+          void restoreRagdolls(std::string_view /* buffer */) { }
+          """
+          edit("src/physics/Ragdoll.cpp", anchor, stubs)
+
+          # Build DeathBlow data at the exact lethal hit; preserve the vanilla death handler.
+          p = Path("src/game/Damage.cpp"); s = p.read_text()
+          if '#include "physics/Ragdoll.h"' not in s:
+              s = s.replace('#include "game/npc/Dismemberment.h"',
+                            '#include "game/npc/Dismemberment.h"\n\n#include "physics/Ragdoll.h"', 1)
+          marker = "float damageNpc(Entity & npc, float dmg, Entity * source, Spell * spell, DamageType type, const Vec3f * pos) {"
+          helper = """static physics::DeathBlow describeDeathBlow(const Entity & npc, float dmg, const Entity * source,
+                                                  const Spell * spell, DamageType type, const Vec3f * pos) {
+          \tphysics::DeathBlow blow;
+          \tVec3f centre = npc.pos - Vec3f(0.f, 90.f, 0.f);
+          \tbool spellLike = spell || (type & (DAMAGE_TYPE_FIRE | DAMAGE_TYPE_MAGICAL | DAMAGE_TYPE_LIGHTNING | DAMAGE_TYPE_COLD));
+          \tVec3f from;
+          \tif(spellLike && pos) {
+          \t\tfrom = *pos;
+          \t} else if(source && source != &npc) {
+          \t\tfrom = source->pos - Vec3f(0.f, 90.f, 0.f);
+          \t} else if(pos) {
+          \t\tfrom = *pos;
+          \t} else {
+          \t\treturn blow;
+          \t}
+          \tVec3f direction = centre - from;
+          \tfloat distance = glm::length(direction);
+          \tif(distance < 1.f) {
+          \t\tdirection = Vec3f(0.f, -1.f, 0.f);
+          \t} else {
+          \t\tdirection /= distance;
+          \t}
+          \tdirection.y = std::min(direction.y, 0.f) * 0.5f - 0.15f;
+          \tdirection = glm::normalize(direction);
+          \tfloat maxLife = std::max(npc._npcdata->lifePool.max, 1.f);
+          \tfloat overkill = std::clamp(dmg / maxLife, 0.f, 1.5f);
+          \tfloat speed;
+          \tif(type & DAMAGE_TYPE_FIRE) {
+          \t\tspeed = 3.5f + 3.f * overkill;
+          \t} else if(spellLike) {
+          \t\tspeed = 2.5f + 2.f * overkill;
+          \t} else if(type & DAMAGE_TYPE_METAL) {
+          \t\tspeed = 2.f + 2.f * overkill;
+          \t} else {
+          \t\tspeed = 1.5f + 2.5f * overkill;
+          \t}
+          \tblow.direction = direction;
+          \tblow.at = pos ? *pos : centre;
+          \tblow.speed = speed;
+          \tblow.valid = true;
+          \treturn blow;
+          }
+
+          """
+          if marker not in s: raise SystemExit("DAMAGE_NPC_MARKER_MISSING")
+          s = s.replace(marker, helper + marker, 1)
+          old = "\t\tARX_DAMAGES_ForceDeath(npc, source);"
+          if s.count(old) != 1: raise SystemExit("DAMAGE_FORCE_DEATH_CALL_NOT_UNIQUE")
+          s = s.replace(old, "\t\tphysics::setDeathBlow(describeDeathBlow(npc, dmg, source, spell, type, pos));\n" + old, 1)
+          p.write_text(s)
+
+          # Persist ragdoll poses as a separate SaveBlock entry; vanilla save layout remains unchanged.
+          p = Path("src/scene/ChangeLevel.cpp"); s = p.read_text()
+          if '#include "physics/Ragdoll.h"' not in s:
+              s = s.replace('#include "physics/Physics.h"',
+                            '#include "physics/Physics.h"\n#include "physics/Ragdoll.h"', 1)
+          decl = "static bool ARX_CHANGELEVEL_Push_Index(AreaId area);"
+          if "static std::string physicsSaveName(AreaId area);" not in s:
+              s = s.replace(decl, decl + "\nstatic std::string physicsSaveName(AreaId area);", 1)
+          helper_anchor = "static bool ARX_CHANGELEVEL_PushLevel(AreaId oldArea, AreaId newArea) {"
+          helper = """static std::string physicsSaveName(AreaId area) {
+          \tstd::ostringstream name;
+          \tname << "physics" << std::setfill('0') << std::setw(3) << u32(area);
+          \treturn name.str();
+          }
+
+          """
+          if "static std::string physicsSaveName(AreaId area) {" not in s:
+              if helper_anchor not in s: raise SystemExit("CHANGELEVEL_PUSHLEVEL_DEF_MISSING")
+              s = s.replace(helper_anchor, helper + helper_anchor, 1)
+          save_anchor = "\tok = ARX_CHANGELEVEL_Push_AllIO(oldArea) || ok;"
+          save_code = save_anchor + """
+
+          \tstd::string ragdolls = physics::serializeRagdolls();
+          \tif(ragdolls.empty()) {
+          \t\tg_currentSavedGame->remove(physicsSaveName(oldArea));
+          \t} else {
+          \t\tg_currentSavedGame->save(physicsSaveName(oldArea), ragdolls.data(), ragdolls.size());
+          }"""
+          if "physics::serializeRagdolls()" not in s:
+              if s.count(save_anchor) != 1: raise SystemExit("CHANGELEVEL_SAVE_ANCHOR_NOT_UNIQUE")
+              s = s.replace(save_anchor, save_code, 1)
+          restore_anchor = "\tARX_CHANGELEVEL_PopAllIO_FINISH(reloadflag, firstTime);"
+          restore_code = restore_anchor + """
+
+          \tif(!firstTime) {
+          \t\tphysics::restoreRagdolls(g_currentSavedGame->load(physicsSaveName(area)));
+          \t}"""
+          if "physics::restoreRagdolls(" not in s:
+              if s.count(restore_anchor) != 1: raise SystemExit("CHANGELEVEL_RESTORE_ANCHOR_NOT_UNIQUE")
+              s = s.replace(restore_anchor, restore_code, 1)
+          p.write_text(s)
+
+          print("RAGDOLL_DEATHBLOW_KNOCKDOWN_RECOVERY_SAVE_RESTORE=APPLIED")
+          print("RAGDOLL_COOP_MIRRORING=EXCLUDED")
+          PY
                     echo "INTEGRATION_PATCH_EXIT_CODE=0"
           git add -N .
           git diff --stat | tee ../diff-stat.txt
