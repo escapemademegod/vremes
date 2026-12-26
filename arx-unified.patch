@@ -505,41 +505,6 @@ index 279698056..f8e3d9d6b 100644
  	int autoReadyWeapon = reader.getKey(Section::Input, Key::autoReadyWeapon, Default::autoReadyWeapon);
  	input.autoReadyWeapon = AutoReadyWeapon(glm::clamp(autoReadyWeapon, 0, 2));
  	input.mouseLookToggle = reader.getKey(Section::Input, Key::mouseLookToggle, Default::mouseLookToggle);
-diff --git a/src/core/Config.h b/src/core/Config.h
-index c47f95053..47faf482e 100644
---- a/src/core/Config.h
-+++ b/src/core/Config.h
-@@ -79,6 +79,9 @@ enum ControlAction {
- 	CONTROLS_CUST_TOGGLE_FULLSCREEN,
- 	CONTROLS_CUST_CONSOLE,
- 	CONTROLS_CUST_DEBUG,
-+	CONTROLS_CUST_TAKE,
-+	CONTROLS_CUST_SPRINT,
-+	CONTROLS_CUST_TAKEALL,
- 	NUM_ACTION_KEY
- };
- 
-@@ -151,6 +154,10 @@ public:
- 		float parallaxMapping; //!< Depth in [0, 1], 0 = off
- 		float specular; //!< Strength of the highlights on shiny world surfaces in [0, 1], 0 = off
- 		float reflections; //!< Strength of the screen-space reflections in [0, 1], 0 = off
-+		float rayReflections;
-+		float rayGI;
-+		float rayVolume;
-+		float rayGroundFog;
- 		int characterSmoothing; //!< Curved character triangles: 0 = off, 1 to 3 = more triangles
- 		int objectSmoothing; //!< Curved triangles for other models: 0 = off, 1 to 3 = more triangles
- 		int shadows; //!< Dynamic shadows: 0 = off (blob shadows), 1 to 3 = more lights and sharper shadows
-@@ -221,6 +228,9 @@ public:
- 	// section 'input'
- 	struct {
- 		
-+		int jumpStyle; //!< 0 = original, 1 = smooth, 2 = modern
-+		int sprintSpeed; //!< 0 to 10
-+		bool persistentSpells;
- 		bool invertMouse;
- 		AutoReadyWeapon autoReadyWeapon;
- 		bool mouseLookToggle;
 diff --git a/src/game/Equipment.cpp b/src/game/Equipment.cpp
 index 09eea314a..e9612fb0d 100644
 --- a/src/game/Equipment.cpp
@@ -9141,7 +9106,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/src/graphics/opengl/GLShaderPipeline.cpp
-@@ -0,0 +1,810 @@
+@@ -0,0 +1,812 @@
 +/*
 + * Copyright 2026 Arx Libertatis Team (see the AUTHORS file)
 + *
@@ -9721,7 +9686,9 @@ index 0000000..0000000
 +		glUseProgram(m_program);
 +	}
 +	resetCache();
-+	m_renderer->forgetTextureBindings();
++	for(size_t i = 0; i < m_renderer->getTextureStageCount(); i++) {
++		m_renderer->GetTextureStage(i)->forgetBinding();
++	}
 +}
 +
 +void GLShaderPipeline::applyShadowPass() {
@@ -9742,7 +9709,7 @@ index 0000000..0000000
 +
 +void GLShaderPipeline::setLights(const RendererLight * lights, size_t dynamicCount, size_t count) {
 +
-+	count = std::min(count, size_t(128));
++	count = std::min(count, Renderer::MaxPixelLights);
 +	m_dynamicLightCount = std::min(dynamicCount, count);
 +	m_lights.assign(lights, lights + count);
 +
@@ -9878,7 +9845,7 @@ index 0000000..0000000
 +	GLTexture * normalMap = (m_normalStrength > 0.f) ? m_normalMap : nullptr;
 +	if(normalMap != m_glNormalMap) {
 +		glActiveTexture(GL_TEXTURE3);
-+		glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->getGLTexture() : 0);
++		glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->id() : 0);
 +		if(normalMap) {
 +			normalMap->apply(m_renderer->GetTextureStage(0));
 +		}
@@ -36531,15 +36498,14 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 0000000..0000000 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1066,5 +1066,7 @@
+@@ -1066,5 +1066,6 @@
  	src/graphics/texture/PackedTexture.cpp
  	src/graphics/texture/Texture.cpp
  	src/graphics/texture/TextureMaterial.cpp
 +	src/graphics/texture/NormalMap.cpp
  	src/graphics/texture/TextureStage.cpp
-+	src/graphics/effects/WaterRipples.cpp
- )
-@@ -1072,8 +1074,16 @@
++ )
+@@ -1072,8 +1073,15 @@
  set(GRAPHICS_OPENGL_SOURCES
  	src/graphics/opengl/GLDebug.cpp
  	src/graphics/opengl/GLTexture.cpp
@@ -36548,8 +36514,7 @@ index 0000000..0000000 100644
 +	src/graphics/opengl/GLShadowMaps.cpp
 +	src/graphics/opengl/GLPostProcess.cpp
 +	src/graphics/opengl/GLWater.cpp
-+	src/graphics/opengl/GLRipples.cpp
-+	src/graphics/opengl/GLLava.cpp
+++	src/graphics/opengl/GLLava.cpp
 +	src/graphics/opengl/GLReflect.cpp
 +	src/graphics/opengl/GLRayScene.cpp
  	src/graphics/opengl/GLVertexBuffer.cpp
@@ -36632,25 +36597,6 @@ index 0000000..0000000 100644
 +	TextureOp getAlphaOp() const { return ops[AlphaOp]; }
 +	void forgetBinding() { current = nullptr; }
  	void setTexture(Texture * pTexture) override;
-diff --git a/src/graphics/opengl/OpenGLRenderer.h b/src/graphics/opengl/OpenGLRenderer.h
-index 0000000..0000000 100644
---- a/src/graphics/opengl/OpenGLRenderer.h
-+++ b/src/graphics/opengl/OpenGLRenderer.h
-@@ -98,1 +98,3 @@
--	template <class Vertex>
-+	void forgetTextureBindings();
-+
-+	template <class Vertex>
-diff --git a/src/graphics/opengl/OpenGLRenderer.cpp b/src/graphics/opengl/OpenGLRenderer.cpp
-index 0000000..0000000 100644
---- a/src/graphics/opengl/OpenGLRenderer.cpp
-+++ b/src/graphics/opengl/OpenGLRenderer.cpp
-@@ -1150,0 +1151,5 @@
-+void OpenGLRenderer::forgetTextureBindings() {
-+	for(size_t i = 0; i < m_TextureStages.size(); i++) {
-+		GetTextureStage(i)->forgetBinding();
-+	}
-+}
 diff --git a/src/core/Config.h b/src/core/Config.h
 index 0000000..0000000 100644
 --- a/src/core/Config.h
