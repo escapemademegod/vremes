@@ -9742,7 +9742,7 @@ index 0000000..0000000
 +
 +void GLShaderPipeline::setLights(const RendererLight * lights, size_t dynamicCount, size_t count) {
 +
-+	count = std::min(count, Renderer::MaxPixelLights);
++	count = std::min(count, size_t(128));
 +	m_dynamicLightCount = std::min(dynamicCount, count);
 +	m_lights.assign(lights, lights + count);
 +
@@ -9878,7 +9878,7 @@ index 0000000..0000000
 +	GLTexture * normalMap = (m_normalStrength > 0.f) ? m_normalMap : nullptr;
 +	if(normalMap != m_glNormalMap) {
 +		glActiveTexture(GL_TEXTURE3);
-+		glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->id() : 0);
++		glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->getGLTexture() : 0);
 +		if(normalMap) {
 +			normalMap->apply(m_renderer->GetTextureStage(0));
 +		}
@@ -12806,7 +12806,7 @@ index 0000000..0000000
 +
 +void GLReflect::setMaterial(GLTexture * normalMap, const MaterialParams & material) {
 +	glActiveTexture(GL_TEXTURE3);
-+	glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->id() : 0);
++	glBindTexture(GL_TEXTURE_2D, normalMap ? normalMap->getGLTexture() : 0);
 +	glActiveTexture(GL_TEXTURE0);
 +	glUniform1i(m_uNormalMapped, normalMap ? 1 : 0);
 +	glUniform4f(m_uMaterial, material.parallax, material.gloss, material.metal, material.generated ? 1.f : 0.f);
@@ -13037,7 +13037,7 @@ index 0000000..0000000
 +static bool resampleTexture(TextureContainer * container, std::vector<u8> & out) {
 +
 +	GLTexture * texture = static_cast<GLTexture *>(container->m_pTexture);
-+	if(!texture || !texture->id()) {
++	if(!texture || !texture->getGLTexture()) {
 +		return false;
 +	}
 +	Vec2i size = texture->getStoredSize();
@@ -13046,7 +13046,7 @@ index 0000000..0000000
 +	}
 +
 +	std::vector<u8> pixels(size_t(size.x) * size_t(size.y) * 4);
-+	glBindTexture(GL_TEXTURE_2D, texture->id());
++	glBindTexture(GL_TEXTURE_2D, texture->getGLTexture());
 +	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 +	glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 +	glPixelStorei(GL_PACK_ALIGNMENT, 4);
@@ -36589,8 +36589,6 @@ index 0000000..0000000 100644
 +typedef void (*ShadowCasterDrawFunc)(const RendererLight & light);
 +
  enum BlendingFactor {
-@@ -246,0 +260,1 @@
-+	static constexpr size_t MaxPixelLights = 128;
 @@ -517,1 +531,30 @@
  	virtual void setPixelLights(const PixelLight * lights, size_t count) { ARX_UNUSED(lights), ARX_UNUSED(count); }
 +
