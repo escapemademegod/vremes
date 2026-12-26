@@ -36589,8 +36589,7 @@ index 0000000..0000000 100644
 +typedef void (*ShadowCasterDrawFunc)(const RendererLight & light);
 +
  enum BlendingFactor {
-@@ -246,1 +259,2 @@
- public:
+@@ -246,0 +260,1 @@
 +	static constexpr size_t MaxPixelLights = 128;
 @@ -517,1 +531,30 @@
  	virtual void setPixelLights(const PixelLight * lights, size_t count) { ARX_UNUSED(lights), ARX_UNUSED(count); }
