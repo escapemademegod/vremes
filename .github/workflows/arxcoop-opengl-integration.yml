@@ -1467,8 +1467,9 @@ jobs:
             async function walk(dir) {
               for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
                 const full = path.join(dir, item.name);
-                if (item.isDirectory()) await walk(full);
-                else {
+                if (item.isDirectory()) {
+                  if (item.name !== '.git') await walk(full);
+                } else {
                   const rel = path.relative(root, full).split(path.sep).join('/');
                   const content = fs.readFileSync(full).toString('base64');
                   const blob = await github.rest.git.createBlob({
