@@ -76,11 +76,11 @@ if "PhysicsInternal.h" in p.read_text() or "KindDebris" in p.read_text() or "Lay
 p = b7 / "src/physics/JoltWorld.h"
 s = p.read_text()
 if "Cloth = 10" not in s:
-    s, n = re.subn(r"(\\tWeapon = 9,[^\\n]*\\n)", r"\\1\\tCloth = 10,      // Soft-body cloth\\n", s, count=1)
+    s, n = re.subn(r"(\tWeapon = 9,[^\n]*\n)", r"\1\tCloth = 10,      // Soft-body cloth\n", s, count=1)
     if n != 1:
         raise SystemExit("JOLTWORLD_WEAPON_ENUM_ANCHOR")
 if "Debris = 11" not in s:
-    s, n = re.subn(r"(\\tCloth = 10,[^\\n]*\\n)", r"\\1\\tDebris = 11,     // A piece of a broken fixed object\\n", s, count=1)
+    s, n = re.subn(r"(\tCloth = 10,[^\n]*\n)", r"\1\tDebris = 11,     // A piece of a broken fixed object\n", s, count=1)
     if n != 1:
         raise SystemExit("JOLTWORLD_CLOTH_ENUM_ANCHOR")
 p.write_text(s)
