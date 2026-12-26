@@ -1468,6 +1468,7 @@ jobs:
             echo "## Windows MinGW-w64 GCC 13.2.0"
             echo "- Toolchain: WinLibs GCC 13.2.0, MinGW-w64 11.0.1, UCRT, POSIX threads, SEH."
             echo "- Toolchain archive SHA256: $WINLIBS_ARCHIVE_SHA256"
+            echo "- SDL2 2.30.9 configure/build: ${{ steps.sdl2.outputs.sdl2_configure_exit || 'not-run' }} / ${{ steps.sdl2.outputs.sdl2_build_exit || 'not-run' }}"
             echo "- Jolt 5.5.0 configure/build: ${{ steps.jolt.outputs.jolt_configure_exit || 'not-run' }} / ${{ steps.jolt.outputs.jolt_build_exit || 'not-run' }}"
             echo "- Windows CMake configure exit: ${{ steps.configure.outputs.exit_code || 'not-run' }}"
             echo "- Windows Ninja build exit: ${{ steps.build.outputs.exit_code || 'not-run' }}"
@@ -1530,6 +1531,8 @@ jobs:
         with:
           name: arx-windows-mingw-gcc13-${{ github.run_id }}
           path: |
+            windows-sdl2-configure.log
+            windows-sdl2-build.log
             windows-jolt-configure.log
             windows-jolt-build.log
             windows-configure.log
