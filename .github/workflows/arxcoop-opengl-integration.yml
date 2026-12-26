@@ -1319,8 +1319,8 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
-          WINBIN="$(cygpath -u "$WINLIBS_BIN")"
-          DEPS_PREFIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
+          WINBIN="$(cygpath -m "$WINLIBS_BIN")"
+          DEPS_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
           git clone --depth 1 --branch release-2.30.9 https://github.com/libsdl-org/SDL.git sdl2-source
           cmake -S sdl2-source -B sdl2-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX" \
@@ -1358,8 +1358,8 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
-          WINBIN="$(cygpath -u "$WINLIBS_BIN")"
-          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
+          WINBIN="$(cygpath -m "$WINLIBS_BIN")"
+          JOLT_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
           git clone --depth 1 --branch v5.5.0 https://github.com/jrouwe/JoltPhysics.git jolt-source
           cmake -S jolt-source/Build -B jolt-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$JOLT_PREFIX" \
@@ -1385,10 +1385,12 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
-          WINBIN="$(cygpath -u "$WINLIBS_BIN")"
-          JOLT_PREFIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
-          UCRT_PREFIX="$(cygpath -u 'C:\msys64\ucrt64')"
-          export PKG_CONFIG_PATH="$JOLT_PREFIX/lib/pkgconfig:$UCRT_PREFIX/lib/pkgconfig"
+          WINBIN="$(cygpath -m "$WINLIBS_BIN")"
+          JOLT_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
+          UCRT_PREFIX="$(cygpath -m 'C:\msys64\ucrt64')"
+          DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
+          UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
+          export PKG_CONFIG_PATH="$DEPS_PREFIX_POSIX/lib/pkgconfig:$UCRT_PREFIX_POSIX/lib/pkgconfig"
           cmake -S source-b7 -B build-windows -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
@@ -1428,7 +1430,7 @@ jobs:
             fi
             mkdir -p cache-state/windows
             cp "$exe" cache-state/windows/arx.exe
-            WINBIN="$(cygpath -u "$WINLIBS_BIN")"
+            WINBIN="$(cygpath -m "$WINLIBS_BIN")"
             "$WINBIN/objdump.exe" -f "$exe" | tee windows-binary-type.log
             sha256sum "$exe" | tee windows-binary.sha256
           fi
