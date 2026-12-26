@@ -41,6 +41,7 @@ jobs:
           git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-shaders.patch
           git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-smaa.patch
           git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-rt-adaptation.patch
+          git apply --recount --reject --whitespace=nowarn ../patch-repo/arxcoop-openglrenderer.patch
           python3 - <<'PY'
           from pathlib import Path
           p = Path("CMakeLists.txt")
