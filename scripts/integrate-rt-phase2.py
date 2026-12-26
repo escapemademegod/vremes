@@ -311,7 +311,8 @@ class RTOptionsMenuPage final : public MenuPage {
 			if(std::abs(config.video.rayReflections - v[0]) < 0.001f
 			   && std::abs(config.video.rayGI - v[1]) < 0.001f
 			   && std::abs(config.video.rayVolume - v[2]) < 0.001f
-			   && std::abs(config.video.rayGroundFog - v[3]) < 0.001f) {
+			   && std::abs(config.video.rayGroundFog - v[3]) < 0.001f
+			   && config.video.raytracing == (i == 0 ? 0 : 1)) {
 				return i;
 			}
 		}
@@ -331,7 +332,7 @@ class RTOptionsMenuPage final : public MenuPage {
 		config.video.rayGI = v[1];
 		config.video.rayVolume = v[2];
 		config.video.rayGroundFog = v[3];
-		config.video.raytracing = preset == 0 ? 0 : (preset == 1 ? 1 : 2);
+		config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows
 		if(preset > 0) {
 			config.video.pipeline = "auto";
 			config.video.postprocess = true;
@@ -396,6 +397,7 @@ public:
 				config.video.rayVolume = density[std::clamp(pos, 0, 3)];
 				config.video.postprocess = true;
 				apply();
+				refresh();
 			};
 			m_haze = cycle.get();
 			addCenter(std::move(cycle));
