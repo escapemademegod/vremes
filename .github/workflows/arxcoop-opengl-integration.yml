@@ -1615,6 +1615,40 @@ jobs:
             { print }
           ' cache-state/STATE.md > cache-state/STATE.md.tmp
           mv cache-state/STATE.md.tmp cache-state/STATE.md
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("cache-state/STATE.md")
+          s = p.read_text()
+          replacements = {
+              "| RT presets Off/Low/Medium/High/Ultra | DONE at compile level | Off zeros RT values; Mood remains independent; original b7 non-RT path retained |":
+              "| RT presets Off/Low/Medium/High/Ultra | DONE at compile level | Off selects pipeline=fixed and applyGraphicsConfig disables the shader pipeline; other presets select auto; visual equivalence still needs in-game confirmation |",
+              "| Breakables: glass cases/crypts, wooden grid, brittle walls, grave stones | DONE at compile level | generic break/shatter/fracture animation dispatch; pieces persist until level unload; object-level runtime coverage NOT_VERIFIED; not serialized across save/load |":
+              "| Breakables: glass cases/crypts, wooden grid, brittle walls, grave stones | DONE at compile level; save persistence NOT_DONE | debris persists until level unload; not serialized across save/load; persistence across save/load is runtime-only and requires implementation/validation |"
+          }
+          for old, new in replacements.items():
+              if old in s: s = s.replace(old, new)
+          rows = [
+              "| Debris persistence across level reload/save-load | NOT_DONE / RUNTIME_ONLY | Current debris lifetime ends at level unload; must implement save serialization and verify load restoration in-game. |",
+              "| Legacy blur-disc shadow removal | NOT_VERIFIED / RUNTIME_ONLY | CI compile cannot prove visual removal; inspect representative outdoor/interior scenes and confirm no blob/blur-disc shadows remain. |"
+          ]
+          for row in rows:
+              if row.split("|")[1].strip() not in s:
+                  s += "\\n" + row
+          p.write_text(s)
+          PY
+          cat > cache-state/RESUME.md <<EOF
+          # Resume integration
+          - Repository: escapemademegod/vremes
+          - Read this file and STATE.md first; verify every entry with sha256sum -c manifest.sha256 before work.
+          - Cache branch: cache/unified-rt-state
+          - Integration branch: build/arxcoop-opengl-physics-integration
+          - Workflow: .github/workflows/arxcoop-opengl-integration.yml
+          - Latest workflow run: $GITHUB_RUN_ID
+          - Linux evidence artifact: unified-rt-integration-$GITHUB_RUN_ID (Actions run page)
+          - Windows artifact: arx-windows-mingw-gcc13-$GITHUB_RUN_ID (only if Windows build exit is 0)
+          - Next: finish Windows MinGW configure/build/link; verify PE32+ x86-64 and SHA256; then implement debris save/load persistence and perform visual shadow/off runtime checks.
+          - Never put ELF/EXE/ZIP binaries in this Git cache; store only metadata and hashes here.
+          EOF
           cd cache-state
           find . -type f ! -name manifest.sha256 ! -path './.git/*' -print0 | sort -z | xargs -0 sha256sum > manifest.sha256
           sha256sum -c manifest.sha256
