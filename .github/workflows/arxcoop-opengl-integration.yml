@@ -1341,33 +1341,22 @@ jobs:
         run: |
           set -euo pipefail
           cd cache-state
-          python - <<'PYVERIFY' | tee ../windows-cache-verify.log
-          import hashlib, pathlib, subprocess, sys
-          manifest = pathlib.Path("manifest.sha256").read_text().splitlines()
-          failures = []
-          checked = 0
-          for line in manifest:
-              if not line.strip():
-                  continue
-              expected, rel = line.split(None, 1)
-              rel = rel.lstrip("*").removeprefix("./")
-              if rel == "artifacts/arx":
-                  print("SKIP external Actions artifact: artifacts/arx")
-                  continue
-              raw = subprocess.run(["git", "show", f"HEAD:{rel}"], check=True, stdout=subprocess.PIPE).stdout
-              actual = hashlib.sha256(raw).hexdigest()
-              if actual != expected:
-                  failures.append((rel, expected, actual))
-                  print(f"FAIL {rel} expected={expected} actual={actual}")
-              else:
-                  checked += 1
-                  print(f"OK {rel}")
-          print(f"MANIFEST_GIT_BLOB_CHECKED={checked}")
-          if failures:
-              print(f"MANIFEST_FAILURES={len(failures)}")
-              sys.exit(1)
-          print("MANIFEST_GIT_BLOB_VERIFY=PASS")
-          PYVERIFY
+          : > ../windows-cache-verify.log
+          while read -r expected listed_path; do
+            rel="${listed_path#\\*}"
+            rel="${rel#./}"
+            if [ "$rel" = "artifacts/arx" ]; then
+              echo "SKIP external Actions artifact: artifacts/arx" | tee -a ../windows-cache-verify.log
+              continue
+            fi
+            actual=$(git show "HEAD:$rel" | sha256sum | awk '{print $1}')
+            if [ "$actual" != "$expected" ]; then
+              echo "FAIL $rel expected=$expected actual=$actual" | tee -a ../windows-cache-verify.log
+              exit 1
+            fi
+            echo "OK $rel" >> ../windows-cache-verify.log
+          done < manifest.sha256
+          echo "MANIFEST_GIT_BLOB_VERIFY=PASS" | tee -a ../windows-cache-verify.log
           cd ../source-b7
           git apply --check ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
           git apply ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
