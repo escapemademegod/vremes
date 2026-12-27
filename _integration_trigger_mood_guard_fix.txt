@@ -1,0 +1,1 @@
+Run #81: update phase-two guard to allow intentional pipeline=auto for non-normal Mood and RT mode while requiring Off to choose fixed and initialize Off correctly.
