@@ -1,0 +1,1 @@
+Run #78: cache manifest STATE.md hash repaired. Workflow now installs pcre2/graphite2/brotli and Python, captures configure/build exit codes with set +e, validates build.ninja, and gates ZIP packaging on an actual arx.exe.
