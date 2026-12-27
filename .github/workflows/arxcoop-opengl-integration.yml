@@ -1633,7 +1633,7 @@ jobs:
           ]
           for row in rows:
               if row.split("|")[1].strip() not in s:
-                  s += "\\n" + row
+                  s += "\n" + row
           p.write_text(s)
           PY
           cat > cache-state/RESUME.md <<EOF
