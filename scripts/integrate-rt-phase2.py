@@ -338,10 +338,8 @@ class RTOptionsMenuPage final : public MenuPage {
 		config.video.rayVolume = v[2];
 		config.video.rayGroundFog = v[3];
 		config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows
-		if(preset > 0) {
-			config.video.pipeline = "auto";
-			config.video.postprocess = true;
-		}
+		config.video.pipeline = preset == 0 ? "fixed" : "auto";
+		config.video.postprocess = preset != 0;
 		apply();
 	}
 
@@ -361,7 +359,9 @@ public:
 			cycle->addEntry("High");
 			cycle->addEntry("Ultra");
 			cycle->addEntry("Custom");
-			cycle->setValue(detectPreset());
+			int preset = detectPreset();
+			cycle->setValue(preset);
+			if(preset == 0) applyPreset(0);
 			cycle->valueChanged = [this](int pos, std::string_view) {
 				if(pos < 5) {
 					applyPreset(pos);
