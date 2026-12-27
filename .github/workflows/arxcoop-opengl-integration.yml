@@ -1322,6 +1322,9 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-freetype
+            mingw-w64-ucrt-x86_64-pcre2
+            mingw-w64-ucrt-x86_64-graphite2
+            mingw-w64-ucrt-x86_64-brotli
             mingw-w64-ucrt-x86_64-openal
             mingw-w64-ucrt-x86_64-libepoxy
             mingw-w64-ucrt-x86_64-glm
@@ -1472,6 +1475,10 @@ jobs:
             -DBUILD_IO_LIBRARY=OFF -DICON_TYPE=none \
             2>&1 | tee windows-configure.log
           rc=$?
+          if [ "$rc" -eq 0 ] && [ ! -f build-windows/build.ninja ]; then
+            echo "CMAKE_CONFIGURE_REPORTED_SUCCESS_WITHOUT_BUILD_NINJA"
+            rc=1
+          fi
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
           echo "$rc" > windows-configure.exit
           echo "WINDOWS_CONFIGURE_EXIT_CODE=$rc"
