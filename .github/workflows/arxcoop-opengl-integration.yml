@@ -159,6 +159,22 @@ jobs:
             fi
           done
 
+          # Off must select b7's original fixed-function renderer, not merely zero RT controls.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/gui/Menu.cpp")
+          s = p.read_text()
+          old = 'config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows'
+          new = old + '\\n\\t\\tconfig.video.pipeline = preset == 0 ? "fixed" : "auto";'
+          if s.count(old) != 1:
+              raise SystemExit(f"RT_OFF_PIPELINE_ANCHOR_COUNT={s.count(old)}")
+          s = s.replace(old, new, 1)
+          p.write_text(s)
+          if 'config.video.pipeline = preset == 0 ? "fixed" : "auto";' not in s:
+              raise SystemExit("RT_OFF_FIXED_PIPELINE_NOT_SET")
+          print("RT_OFF_ORIGINAL_FIXED_PIPELINE=PASS")
+          PY
+
           python3 - <<'PY'
           from pathlib import Path
           p = Path("CMakeLists.txt")
