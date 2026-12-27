@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: arx-integration-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   integrate-build-cache:
     runs-on: ubuntu-24.04
@@ -1127,7 +1131,7 @@ jobs:
           if [ "${INTEGRATE_EXIT:-}" = "0" ] && [ "${CONFIGURE_EXIT:-}" = "0" ] && [ "${BUILD_EXIT:-}" = "0" ]; then
             stage="OpenGL RT + breakables + RT options: Linux configure/build PASS"
             blocker="No Linux compile blocker. Windows MinGW-w64 build pending; CI has no game data for level/runtime/visual validation."
-            next="Build the same final diff with MinGW-w64 GCC 13; run an EXE help smoke test. Level/RT/Cloth/Ragdoll runtime needs licensed game data not present in CI."
+            next="Build the same final diff with MSYS2 UCRT64; run an EXE help smoke test. Level/RT/Cloth/Ragdoll runtime needs licensed game data not present in CI."
             status="Core RT + breakables + Mood + presets + Options RT DONE at compile level; Windows/runtime NOT_VERIFIED"
             phase2_status="DONE at compile level"
             old_b7_status="DONE: complete Linux build/link PASS; no b7 source files deleted"
@@ -1185,7 +1189,7 @@ jobs:
           | Old b7 non-RT features | $old_b7_status | no source deletions; preserved-b7-files.txt lists core game, renderer, GUI, animation and physics files; runtime NOT_VERIFIED |
           | D3D11 RT | DONE (removed) | no D3D11 RT files, symbols or build-graph entries |
           | Coop / mirroring | DONE (excluded) | no coop module, Puppets, SpellBar, Spray or mirroring calls |
-          | Windows MinGW-w64 EXE | NOT_DONE (pending Windows job) | GCC 13.2.0 / MinGW-w64 job runs only after Linux build PASS |
+          | Windows MinGW-w64 EXE | NOT_DONE (pending Windows job) | MSYS2 UCRT64 GCC/G++ with all dependencies built/linked under the same ABI |
           | Runtime level / RT / Cloth / Ragdoll | NOT_VERIFIED | CI has no licensed game data or level save; Windows --help smoke is not a level test |
 
           - Linux binary: full file is in the Actions artifact only (GitHub git-blob 100 MB limit); SHA256 and byte size are in artifacts/arx.sha256 and artifacts/arx.size, both verified by manifest.sha256
@@ -1278,7 +1282,7 @@ jobs:
 
 
   windows-mingw:
-    name: Windows MinGW-w64 GCC 13.2.0
+    name: Windows MSYS2 UCRT64 GCC
     needs: integrate-build-cache
     if: needs.integrate-build-cache.result == 'success'
     runs-on: windows-latest
@@ -1318,6 +1322,7 @@ jobs:
           msystem: UCRT64
           update: true
           install: >-
+            mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
@@ -1411,48 +1416,36 @@ jobs:
           echo "WINDOWS_PATCH_APPLY=PASS"
           echo "WINDOWS_D3D11_COOP_SCAN=PASS"
 
-      - name: Download and verify MinGW-w64 GCC 13.2.0 (UCRT, POSIX, SEH)
-        shell: pwsh
+      - name: Verify single MSYS2 UCRT64 toolchain
+        shell: msys2 {0}
         run: |
-          $ErrorActionPreference = "Stop"
-          $url = "https://github.com/brechtsanders/winlibs_mingw/releases/download/13.2.0posix-17.0.5-11.0.1-ucrt-r3/winlibs-x86_64-posix-seh-gcc-13.2.0-llvm-17.0.5-mingw-w64ucrt-11.0.1-r3.zip"
-          $archive = Join-Path $env:RUNNER_TEMP "winlibs-gcc13.zip"
-          Invoke-WebRequest -Uri $url -OutFile $archive
-          Invoke-WebRequest -Uri "$url.sha256" -OutFile "$archive.sha256"
-          $expected = ((Get-Content "$archive.sha256" -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
-          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if($expected -ne $actual) { throw "WINLIBS_SHA256_MISMATCH expected=$expected actual=$actual" }
-          $toolRoot = Join-Path $env:RUNNER_TEMP "winlibs-gcc13"
-          New-Item -ItemType Directory -Force -Path $toolRoot | Out-Null
-          Expand-Archive -Path $archive -DestinationPath $toolRoot -Force
-          $bin = Join-Path $toolRoot "mingw64\bin"
-          if(!(Test-Path (Join-Path $bin "g++.exe"))) {
-            $compiler = Get-ChildItem -Path $toolRoot -Filter g++.exe -Recurse | Select-Object -First 1
-            if(!$compiler) { throw "WINLIBS_GXX_NOT_FOUND" }
-            $bin = $compiler.DirectoryName
-          }
-          $version = (& (Join-Path $bin "g++.exe") --version | Select-Object -First 1)
-          if($version -notmatch "13\.2\.0") { throw "EXPECTED_GCC_13_2_0_GOT=$version" }
-          "WINLIBS_BIN=$bin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "WINLIBS_ARCHIVE_SHA256=$actual" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "WINLIBS_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "WINLIBS_SHA256=$actual"
-          Write-Host "GCC_VERSION=$version"
+          set -euo pipefail
+          test "${MSYSTEM}" = "UCRT64"
+          test -x "$MINGW_PREFIX/bin/gcc.exe"
+          test -x "$MINGW_PREFIX/bin/g++.exe"
+          test -x "$MINGW_PREFIX/bin/windres.exe"
+          test -x "$MINGW_PREFIX/bin/objdump.exe"
+          export PATH="$MINGW_PREFIX/bin:/usr/bin:$PATH"
+          gcc --version | head -n 1 | tee windows-toolchain-version.txt
+          g++ --version | head -n 1
+          echo "WINDOWS_TOOLCHAIN=MSYS2_UCRT64_ONLY"
+          echo "WINDOWS_TOOLCHAIN_PREFIX=$MINGW_PREFIX"
+          echo "WINDOWS_TOOLCHAIN_BIN=$MINGW_PREFIX/bin"
 
-      - name: Build SDL2 2.30.9 with GCC 13
+      - name: Build SDL2 2.30.9 with MSYS2 UCRT64 GCC
         id: sdl2
         shell: msys2 {0}
         continue-on-error: true
         run: |
           set -uo pipefail
           set +e
-          WINBIN="$(cygpath -m "$WINLIBS_BIN")"
+          TOOLBIN="$(cygpath -m "$MINGW_PREFIX/bin")"
           DEPS_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
           git clone --depth 1 --branch release-2.30.9 https://github.com/libsdl-org/SDL.git sdl2-source
           cmake -S sdl2-source -B sdl2-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$DEPS_PREFIX" \
-            -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
-            -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" \
+            -DCMAKE_C_COMPILER="$TOOLBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$TOOLBIN/g++.exe" \
+            -DCMAKE_RC_COMPILER="$TOOLBIN/windres.exe" \
             -DSDL_SHARED=ON -DSDL_STATIC=ON -DSDL_TEST=OFF -DSDL_TESTS=OFF \
             2>&1 | tee windows-sdl2-configure.log
           rc=$?
@@ -1463,20 +1456,20 @@ jobs:
           echo "sdl2_build_exit=$rc" >> "$GITHUB_OUTPUT"
           exit 0
 
-      - name: Build pinned Jolt 5.5.0 with GCC 13
+      - name: Build pinned Jolt 5.5.0 with MSYS2 UCRT64 GCC
         id: jolt
         shell: msys2 {0}
         continue-on-error: true
         run: |
           set -uo pipefail
           set +e
-          WINBIN="$(cygpath -m "$WINLIBS_BIN")"
+          TOOLBIN="$(cygpath -m "$MINGW_PREFIX/bin")"
           JOLT_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
           git clone --depth 1 --branch v5.5.0 https://github.com/jrouwe/JoltPhysics.git jolt-source
           cmake -S jolt-source/Build -B jolt-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$JOLT_PREFIX" \
-            -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
-            -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" -DCMAKE_AR="$WINBIN/ar.exe" \
+            -DCMAKE_C_COMPILER="$TOOLBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$TOOLBIN/g++.exe" \
+            -DCMAKE_RC_COMPILER="$TOOLBIN/windres.exe" -DCMAKE_AR="$TOOLBIN/ar.exe" \
             -DINTERPROCEDURAL_OPTIMIZATION=OFF -DENABLE_ALL_WARNINGS=OFF \
             -DTARGET_HELLO_WORLD=OFF -DTARGET_UNIT_TESTS=OFF \
             -DTARGET_PERFORMANCE_TEST=OFF -DTARGET_SAMPLES=OFF -DTARGET_VIEWER=OFF \
@@ -1490,7 +1483,7 @@ jobs:
           echo "jolt_build_exit=$rc" >> "$GITHUB_OUTPUT"
           exit 0
 
-      - name: Configure b7 MinGW-w64 GCC 13.2.0
+      - name: Configure b7 with MSYS2 UCRT64 GCC
         id: configure
         if: steps.jolt.outputs.jolt_build_exit == '0' && steps.sdl2.outputs.sdl2_build_exit == '0'
         shell: msys2 {0}
@@ -1498,19 +1491,18 @@ jobs:
         run: |
           set -uo pipefail
           set +e
-          WINBIN="$(cygpath -m "$WINLIBS_BIN")"
+          TOOLBIN="$(cygpath -m "$MINGW_PREFIX/bin")"
           JOLT_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
-          UCRT_PREFIX="$(cygpath -m 'C:\msys64\ucrt64')"
+          UCRT_PREFIX="$(cygpath -m "$MINGW_PREFIX")"
           DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
-          UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
-          UCRT_LIB="$(cygpath -m 'C:\msys64\ucrt64\lib')"
+          UCRT_PREFIX_POSIX="$MINGW_PREFIX"
+          export PATH="$MINGW_PREFIX/bin:/usr/bin:$PATH"
           export PKG_CONFIG_PATH="$DEPS_PREFIX_POSIX/lib/pkgconfig:$UCRT_PREFIX_POSIX/lib/pkgconfig"
           cmake -S source-b7 -B build-windows -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
-            -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" -DCMAKE_AR="$WINBIN/ar.exe" \
-            -DCMAKE_STRIP="$WINBIN/strip.exe" \
-            "-DCMAKE_EXE_LINKER_FLAGS=-L$UCRT_LIB" "-DCMAKE_SHARED_LINKER_FLAGS=-L$UCRT_LIB" \
+            -DCMAKE_C_COMPILER="$TOOLBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$TOOLBIN/g++.exe" \
+            -DCMAKE_RC_COMPILER="$TOOLBIN/windres.exe" -DCMAKE_AR="$TOOLBIN/ar.exe" \
+            -DCMAKE_STRIP="$TOOLBIN/strip.exe" \
             -DCMAKE_PREFIX_PATH="$UCRT_PREFIX;$JOLT_PREFIX" -DJolt_DIR="$JOLT_PREFIX/lib/cmake/Jolt" -DSDL2_DIR="$JOLT_PREFIX/lib/cmake/SDL2" \
             -DBoost_NO_BOOST_CMAKE=OFF -DUNITY_BUILD=OFF -DUSE_LTO=OFF \
             -DUSE_OPENGL=ON -DUSE_D3D11=OFF -DUSE_OPENXR=OFF -DUSE_DLSS=OFF \
@@ -1529,7 +1521,7 @@ jobs:
 
       - name: Build Windows arx.exe
         id: build
-        if: steps.configure.outcome == 'success' && steps.configure.outputs.exit_code == '0'
+        if: steps.configure.outcome == 'success'
         shell: msys2 {0}
         continue-on-error: true
         run: |
@@ -1550,16 +1542,14 @@ jobs:
             fi
             mkdir -p windows-dist cache-state/windows
             cp "$exe" windows-dist/arx.exe
-            WINBIN="$(cygpath -m "$WINLIBS_BIN")"
-            WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
-            "$WINBIN_POSIX/objdump.exe" -f "$exe" | tee windows-binary-type.log
+            TOOLBIN_POSIX="$MINGW_PREFIX/bin"
+            "$TOOLBIN_POSIX/objdump.exe" -f "$exe" | tee windows-binary-type.log
             grep -Eq 'file format pei-x86-64' windows-binary-type.log || { echo "NOT_PE32_PLUS_X86_64"; echo 78 > windows-build.exit; exit 78; }
             grep -Eq 'architecture: i386:x86-64' windows-binary-type.log || { echo "NOT_X86_64_ARCHITECTURE"; echo 79 > windows-build.exit; exit 79; }
             echo "PE32_PLUS_X86_64=PASS"
             DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
-            UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
-            for dll in $("$WINBIN_POSIX/objdump.exe" -p "$exe" | sed -n 's/.*DLL Name: //p'); do
-              for root in "$WINBIN_POSIX" "$DEPS_PREFIX_POSIX/bin" "$UCRT_PREFIX_POSIX/bin"; do
+            for dll in $("$TOOLBIN_POSIX/objdump.exe" -p "$exe" | sed -n 's/.*DLL Name: //p'); do
+              for root in "$TOOLBIN_POSIX" "$DEPS_PREFIX_POSIX/bin"; do
                 candidate="$(find "$root" -maxdepth 1 -type f -iname "$dll" -print -quit 2>/dev/null || true)"
                 if [ -n "$candidate" ]; then cp -n "$candidate" windows-dist/; break; fi
               done
@@ -1591,10 +1581,8 @@ jobs:
         run: |
           set -uo pipefail
           exe="windows-dist/arx.exe"
-          WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
           DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
-          UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
-          export PATH="$PWD/windows-dist:$DEPS_PREFIX_POSIX/bin:$UCRT_PREFIX_POSIX/bin:$WINBIN_POSIX:$PATH"
+          export PATH="$PWD/windows-dist:$DEPS_PREFIX_POSIX/bin:$MINGW_PREFIX/bin:/usr/bin:$PATH"
           set +e
           "$exe" --help > windows-runtime.log 2>&1
           rc=$?
@@ -1617,8 +1605,8 @@ jobs:
           cp -f windows-jolt-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 windows-binary-size.txt windows-bundle.sha256 windows-bundle-size.txt cache-state/windows/ 2>/dev/null || :
           cp -f windows-configure.exit windows-build.exit cache-state/windows/ 2>/dev/null || :
-          printf '%s\n' "$WINLIBS_VERSION" > cache-state/windows/gcc-version.txt
-          printf '%s\n' "$WINLIBS_ARCHIVE_SHA256" > cache-state/windows/toolchain.sha256
+          gcc --version | head -n 1 > cache-state/windows/gcc-version.txt
+          printf '%s\n' "MSYS2 UCRT64: $MINGW_PREFIX" > cache-state/windows/toolchain.txt
           if [ "${{ steps.build.outputs.exit_code || 'not-run' }}" = "0" ] && [ -s windows-dist/arx.exe ]; then
             exe_size="$(stat -c '%s' windows-dist/arx.exe)"
             exe_sha="$(sha256sum windows-dist/arx.exe | awk '{print $1}')"
@@ -1626,13 +1614,13 @@ jobs:
               echo "name=arx.exe"
               echo "size_bytes=$exe_size"
               echo "sha256=$exe_sha"
-              echo "artifact_name=arx-windows-mingw-gcc13-$GITHUB_RUN_ID"
+              echo "artifact_name=arx-windows-msys2-ucrt64-$GITHUB_RUN_ID"
               echo "run_id=$GITHUB_RUN_ID"
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
               echo "name=arx-windows-bundle.zip"
               echo "size_bytes=$(stat -c '%s' arx-windows-bundle.zip)"
               echo "sha256=$(sha256sum arx-windows-bundle.zip | awk '{print $1}')"
-              echo "artifact_name=arx-windows-mingw-gcc13-$GITHUB_RUN_ID"
+              echo "artifact_name=arx-windows-msys2-ucrt64-$GITHUB_RUN_ID"
               echo "run_id=$GITHUB_RUN_ID"
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
             } > cache-state/windows/binary-artifact.manifest
@@ -1641,16 +1629,16 @@ jobs:
               echo "name=$(basename "$f")" >> cache-state/windows/binary-artifact.manifest
               echo "size_bytes=$(stat -c '%s' "$f")" >> cache-state/windows/binary-artifact.manifest
               echo "sha256=$(sha256sum "$f" | awk '{print $1}')" >> cache-state/windows/binary-artifact.manifest
-              echo "artifact_name=arx-windows-mingw-gcc13-$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
+              echo "artifact_name=arx-windows-msys2-ucrt64-$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
               echo "run_id=$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
             done
           fi
           {
             echo
-            echo "## Windows MinGW-w64 GCC 13.2.0"
-            echo "- Toolchain: WinLibs GCC 13.2.0, MinGW-w64 11.0.1, UCRT, POSIX threads, SEH."
-            echo "- Toolchain archive SHA256: $WINLIBS_ARCHIVE_SHA256"
+            echo "## Windows MSYS2 UCRT64 build"
+            echo "- Toolchain: single MSYS2 UCRT64 GCC/G++/binutils toolchain; all SDL2/Jolt/third-party libraries use the same UCRT64 ABI."
+            echo "- Compiler: $(gcc --version | head -n 1)"
             echo "- SDL2 2.30.9 configure/build: ${{ steps.sdl2.outputs.sdl2_configure_exit || 'not-run' }} / ${{ steps.sdl2.outputs.sdl2_build_exit || 'not-run' }}"
             echo "- Jolt 5.5.0 configure/build: ${{ steps.jolt.outputs.jolt_configure_exit || 'not-run' }} / ${{ steps.jolt.outputs.jolt_build_exit || 'not-run' }}"
             echo "- Windows CMake configure exit: ${{ steps.configure.outputs.exit_code || 'not-run' }}"
@@ -1667,7 +1655,7 @@ jobs:
           win_status="1"
           if [ "$win_configure_exit" = "0" ] && [ "$win_build_exit" = "0" ] && [ -s windows-dist/arx.exe ]; then win_status="0"; fi
           if [ "$win_status" = "0" ]; then
-            win_row_status="DONE: MinGW-w64 GCC 13.2.0 configure/build/link PASS"
+            win_row_status="DONE: single MSYS2 UCRT64 configure/build/link PASS"
             win_row_evidence="arx.exe + imported runtime DLLs in Actions artifact; cache stores binary metadata only; runtime help smoke only, no level test"
           else
             win_row_status="NOT_DONE: MinGW configure/build did not pass"
@@ -1762,7 +1750,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: arx-windows-mingw-gcc13-${{ github.run_id }}
+          name: arx-windows-msys2-ucrt64-${{ github.run_id }}
           path: |
             windows-cache-verify.log
             windows-sdl2-configure.log

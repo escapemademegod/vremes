@@ -1,0 +1,1 @@
+Use the single MSYS2 UCRT64 toolchain for Windows configure, SDL2, Jolt, build and DLL staging. Build arx.exe and publish PE32+ evidence.
