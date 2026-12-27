@@ -1,0 +1,257 @@
+[arx.exe]
+  BUNDLED SDL2.dll
+  SYSTEM ADVAPI32.dll
+  BUNDLED libbrotlidec.dll
+  BUNDLED libharfbuzz-0.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-environment-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-time-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  SYSTEM ole32.dll
+  BUNDLED libwinpthread-1.dll
+  SYSTEM SHELL32.dll
+  SYSTEM USER32.dll
+  SYSTEM VERSION.dll
+  BUNDLED libopenal-1.dll
+[libbrotlidec.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  COPIED libbrotlicommon.dll <- /ucrt64/bin/libbrotlicommon.dll
+[libharfbuzz-0.dll]
+  SYSTEM DWrite.dll
+  COPIED libgcc_s_seh-1.dll <- /ucrt64/bin/libgcc_s_seh-1.dll
+  SYSTEM GDI32.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-environment-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  SYSTEM RPCRT4.dll
+  SYSTEM USER32.dll
+  SYSTEM USP10.dll
+  COPIED libfreetype-6.dll <- /ucrt64/bin/libfreetype-6.dll
+  COPIED libglib-2.0-0.dll <- /ucrt64/bin/libglib-2.0-0.dll
+  COPIED libgraphite2.dll <- /ucrt64/bin/libgraphite2.dll
+[libopenal-1.dll]
+  SYSTEM AVRT.dll
+  BUNDLED libgcc_s_seh-1.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-environment-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  SYSTEM ole32.dll
+  BUNDLED libwinpthread-1.dll
+  SYSTEM SHELL32.dll
+  COPIED libstdc++-6.dll <- /ucrt64/bin/libstdc++-6.dll
+  SYSTEM USER32.dll
+  SYSTEM WINMM.dll
+[libwinpthread-1.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  SYSTEM api-ms-win-core-synch-l1-2-0.dll
+[SDL2.dll]
+  SYSTEM ADVAPI32.dll
+  SYSTEM GDI32.dll
+  SYSTEM IMM32.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  SYSTEM ole32.dll
+  SYSTEM OLEAUT32.dll
+  SYSTEM SETUPAPI.dll
+  SYSTEM SHELL32.dll
+  SYSTEM USER32.dll
+  SYSTEM VERSION.dll
+  SYSTEM WINMM.dll
+[libbrotlicommon.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+[libgcc_s_seh-1.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  BUNDLED libwinpthread-1.dll
+[libfreetype-6.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-environment-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  BUNDLED libbrotlidec.dll
+  COPIED libbz2-1.dll <- /ucrt64/bin/libbz2-1.dll
+  BUNDLED libharfbuzz-0.dll
+  COPIED libpng16-16.dll <- /ucrt64/bin/libpng16-16.dll
+  COPIED zlib1.dll <- /ucrt64/bin/zlib1.dll
+[libglib-2.0-0.dll]
+  SYSTEM ADVAPI32.dll
+  COPIED libintl-8.dll <- /ucrt64/bin/libintl-8.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-environment-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-process-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-time-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  SYSTEM ole32.dll
+  SYSTEM SHELL32.dll
+  SYSTEM USER32.dll
+  SYSTEM WS2_32.dll
+  COPIED libpcre2-8-0.dll <- /ucrt64/bin/libpcre2-8-0.dll
+[libgraphite2.dll]
+  BUNDLED libgcc_s_seh-1.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  BUNDLED libstdc++-6.dll
+[libstdc++-6.dll]
+  BUNDLED libgcc_s_seh-1.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-environment-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-time-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  BUNDLED libwinpthread-1.dll
+[libbz2-1.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+[libpng16-16.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-time-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+  BUNDLED zlib1.dll
+[zlib1.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-time-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+[libintl-8.dll]
+  SYSTEM ADVAPI32.dll
+  COPIED libiconv-2.dll <- /ucrt64/bin/libiconv-2.dll
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-environment-l1-1-0.dll
+  SYSTEM api-ms-win-crt-filesystem-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-math-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+[libpcre2-8-0.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+[libiconv-2.dll]
+  SYSTEM KERNEL32.dll
+  SYSTEM api-ms-win-crt-convert-l1-1-0.dll
+  SYSTEM api-ms-win-crt-heap-l1-1-0.dll
+  SYSTEM api-ms-win-crt-locale-l1-1-0.dll
+  SYSTEM api-ms-win-crt-private-l1-1-0.dll
+  SYSTEM api-ms-win-crt-runtime-l1-1-0.dll
+  SYSTEM api-ms-win-crt-stdio-l1-1-0.dll
+  SYSTEM api-ms-win-crt-string-l1-1-0.dll
+  SYSTEM api-ms-win-crt-utility-l1-1-0.dll
+RECURSIVE_PE_IMPORT_CLOSURE=PASS

@@ -1,0 +1,100 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0000000..0000000 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1066,5 +1066,7 @@
+ 	src/graphics/texture/PackedTexture.cpp
+ 	src/graphics/texture/Texture.cpp
+ 	src/graphics/texture/TextureMaterial.cpp
++	src/graphics/texture/NormalMap.cpp
+ 	src/graphics/texture/TextureStage.cpp
++	src/graphics/effects/WaterRipples.cpp
+ )
+@@ -1072,8 +1074,16 @@
+ set(GRAPHICS_OPENGL_SOURCES
+ 	src/graphics/opengl/GLDebug.cpp
+ 	src/graphics/opengl/GLTexture.cpp
+ 	src/graphics/opengl/GLTextureStage.cpp
++	src/graphics/opengl/GLShaderPipeline.cpp
++	src/graphics/opengl/GLShadowMaps.cpp
++	src/graphics/opengl/GLPostProcess.cpp
++	src/graphics/opengl/GLWater.cpp
++	src/graphics/opengl/GLRipples.cpp
++	src/graphics/opengl/GLLava.cpp
++	src/graphics/opengl/GLReflect.cpp
++	src/graphics/opengl/GLRayScene.cpp
+ 	src/graphics/opengl/GLVertexBuffer.cpp
+ 	src/graphics/opengl/OpenGLRenderer.cpp
+@@ -1268,5 +1278,6 @@
+ 	src/scene/Object.cpp
+ 	src/scene/Rooms.cpp
+ 	src/scene/Scene.cpp
++	src/scene/RayScene.cpp
+ 	src/scene/Tiles.cpp
+diff --git a/src/graphics/Renderer.h b/src/graphics/Renderer.h
+index 0000000..0000000 100644
+--- a/src/graphics/Renderer.h
++++ b/src/graphics/Renderer.h
+@@ -29,2 +29,3 @@
+ #include "graphics/Color.h"
++#include "graphics/texture/Material.h"
+ #include "graphics/texture/TextureStage.h"
+@@ -41,3 +42,15 @@
+ template <class Vertex> class VertexBuffer;
+ 
++//! Point light consumed by the OpenGL shader pipeline.
++struct RendererLight {
++	Vec3f pos = Vec3f(0.f);
++	float fallstart = 0.f;
++	float fallend = 0.f;
++	Color3f color;
++	int owner = -1;
++	bool inView = true;
++};
++
++typedef void (*ShadowCasterDrawFunc)(const RendererLight & light);
++
+ enum BlendingFactor {
+@@ -517,1 +531,30 @@
+ 	virtual void setPixelLights(const PixelLight * lights, size_t count) { ARX_UNUSED(lights), ARX_UNUSED(count); }
++
++	//! OpenGL shader pipeline controls and scene passes imported from ArxCoop.
++	virtual void reloadShaders() { }
++	virtual bool setShaderPipeline(bool enable, bool verbose = false) { ARX_UNUSED(enable), ARX_UNUSED(verbose); return false; }
++	[[nodiscard]] virtual bool useShaders() const { return false; }
++	[[nodiscard]] virtual bool hasPixelLighting() const { return false; }
++	virtual void setPixelLights(const RendererLight * lights, size_t dynamicCount, size_t count) {
++		ARX_UNUSED(lights), ARX_UNUSED(dynamicCount), ARX_UNUSED(count);
++	}
++	virtual void renderShadowMaps(ShadowCasterDrawFunc drawCasters) { ARX_UNUSED(drawCasters); }
++	virtual void applyGraphicsConfig() { }
++	virtual void setNormalMap(Texture * normalMap, const MaterialParams & material) {
++		ARX_UNUSED(normalMap), ARX_UNUSED(material);
++	}
++	virtual void beginSoftParticles() { }
++	virtual bool beginWater(float time, const Vec3f & cameraPos) { ARX_UNUSED(time), ARX_UNUSED(cameraPos); return false; }
++	virtual void endWater() { }
++	virtual bool beginLava(float time, const Vec3f & cameraPos) { ARX_UNUSED(time), ARX_UNUSED(cameraPos); return false; }
++	virtual void setLavaHaze(bool haze, float raise) { ARX_UNUSED(haze), ARX_UNUSED(raise); }
++	virtual void endLava() { }
++	virtual bool beginReflections() { return false; }
++	virtual void setReflectionMaterial(Texture * normalMap, const MaterialParams & material) {
++		ARX_UNUSED(normalMap), ARX_UNUSED(material);
++	}
++	virtual void endReflections() { }
++	[[nodiscard]] virtual bool reflectionsDrawAllMaterials() const { return false; }
++	[[nodiscard]] virtual bool tracedShadows() const { return false; }
++	[[nodiscard]] virtual bool hasRayTracing() const { return false; }
+ 
+ 	//! A point light that casts dynamic shadows, with the same falloff as a \ref PixelLight
+diff --git a/src/graphics/opengl/GLTextureStage.h b/src/graphics/opengl/GLTextureStage.h
+index 0000000..0000000 100644
+--- a/src/graphics/opengl/GLTextureStage.h
++++ b/src/graphics/opengl/GLTextureStage.h
+@@ -39,1 +39,5 @@
+ 	Texture * getTexture() const override;
++	bool hasTexture() const { return tex != nullptr; }
++	TextureOp getColorOp() const { return ops[ColorOp]; }
++	TextureOp getAlphaOp() const { return ops[AlphaOp]; }
++	void forgetBinding() { current = nullptr; }
+ 	void setTexture(Texture * pTexture) override;

@@ -1,0 +1,14 @@
+# Resume integration
+- Repository: escapemademegod/vremes
+- Read STATE.md first; verify every entry with sha256sum -c manifest.sha256.
+- Cache branch: cache/unified-rt-state
+- Integration branch: build/arxcoop-opengl-physics-integration
+- Latest Windows packaging workflow run: 52109641651
+- Final package artifact: ArxFatalis_Unified_RT_Windows-52109641651
+- Final package artifact ID: 17976684956
+- Package ZIP SHA256: e3c3808a080eebc239b9a9bcee859a70bd7a98575ba81c107c6e3ef8f919e5ae
+- EXE SHA256: afc8326d191ae2901278249ae8e02bae1f98c9246f52fc84b25005a28cdf2ec6
+- DLL dependency closure: PASS (recursive objdump -p); runtime --help result: success (app/ and Windows System32 only).
+- Remaining: gameplay level/RT/Cloth/Ragdoll validation, debris save/load persistence, RT Off visual equivalence, legacy blur-disc shadow inspection.
+- Never reintroduce D3D11 RT or coop; keep exactly one JPH::PhysicsSystem.
+- Never store EXE/ZIP binaries in this Git cache; store metadata, hashes, logs and source patches only.

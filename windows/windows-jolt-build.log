@@ -1,0 +1,449 @@
+[1/136] Building CXX object CMakeFiles/Jolt.dir/cmake_pch.hxx.gch
+[2/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/Color.cpp.obj
+[3/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/AABBTree/AABBTreeBuilder.cpp.obj
+[4/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/IssueReporting.cpp.obj
+[5/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/Factory.cpp.obj
+[6/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/JobSystemSingleThreaded.cpp.obj
+[7/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/JobSystemWithBarrier.cpp.obj
+[8/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/JobSystemThreadPool.cpp.obj
+[9/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/Memory.cpp.obj
+[10/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/LinearCurve.cpp.obj
+[11/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/Profiler.cpp.obj
+[12/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/RTTI.cpp.obj
+[13/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/Semaphore.cpp.obj
+[14/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/TickCounter.cpp.obj
+[15/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Core/StringTools.cpp.obj
+[16/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Geometry/ConvexHullBuilder2D.cpp.obj
+[17/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Geometry/Indexify.cpp.obj
+[18/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Geometry/OrientedBox.cpp.obj
+[19/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Math/Vec3.cpp.obj
+[20/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/SerializableObject.cpp.obj
+[21/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Geometry/ConvexHullBuilder.cpp.obj
+[22/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Body/BodyCreationSettings.cpp.obj
+[23/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Body/Body.cpp.obj
+[24/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Body/BodyManager.cpp.obj
+[25/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Body/MassProperties.cpp.obj
+[26/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Body/MotionProperties.cpp.obj
+[27/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Body/BodyInterface.cpp.obj
+[28/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Character/Character.cpp.obj
+[29/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Character/CharacterBase.cpp.obj
+[30/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/BroadPhase/BroadPhase.cpp.obj
+[31/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/BroadPhase/BroadPhaseBruteForce.cpp.obj
+[32/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/BroadPhase/BroadPhaseQuadTree.cpp.obj
+[33/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Character/CharacterVirtual.cpp.obj
+[34/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/BroadPhase/QuadTree.cpp.obj
+[35/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/CastSphereVsTriangles.cpp.obj
+[36/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/CastConvexVsTriangles.cpp.obj
+[37/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/CollideSphereVsTriangles.cpp.obj
+[38/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/CollideConvexVsTriangles.cpp.obj
+[39/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/CollisionGroup.cpp.obj
+[40/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/CollisionDispatch.cpp.obj
+[41/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/GroupFilter.cpp.obj
+[42/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/EstimateCollisionResponse.cpp.obj
+[43/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/GroupFilterTable.cpp.obj
+[44/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/ManifoldBetweenTwoFaces.cpp.obj
+[45/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/NarrowPhaseStats.cpp.obj
+[46/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/PhysicsMaterial.cpp.obj
+[47/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/PhysicsMaterialSimple.cpp.obj
+[48/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/NarrowPhaseQuery.cpp.obj
+[49/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/BoxShape.cpp.obj
+[50/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/CapsuleShape.cpp.obj
+[51/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/CompoundShape.cpp.obj
+[52/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/ConvexHullShape.cpp.obj
+[53/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/CylinderShape.cpp.obj
+[54/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/DecoratedShape.cpp.obj
+[55/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/EmptyShape.cpp.obj
+[56/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/ConvexShape.cpp.obj
+[57/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/MeshShape.cpp.obj
+[58/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/HeightFieldShape.cpp.obj
+[59/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.cpp.obj
+[60/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/MutableCompoundShape.cpp.obj
+[61/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/PlaneShape.cpp.obj
+[62/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/ScaledShape.cpp.obj
+[63/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/RotatedTranslatedShape.cpp.obj
+[64/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/SphereShape.cpp.obj
+[65/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/Shape.cpp.obj
+[66/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/TaperedCapsuleShape.cpp.obj
+[67/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/StaticCompoundShape.cpp.obj
+[68/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/TaperedCylinderShape.cpp.obj
+[69/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/TransformedShape.cpp.obj
+[70/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Collision/Shape/TriangleShape.cpp.obj
+[71/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/Constraint.cpp.obj
+[72/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/ConstraintManager.cpp.obj
+[73/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/ConeConstraint.cpp.obj
+[74/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/DistanceConstraint.cpp.obj
+[75/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/FixedConstraint.cpp.obj
+[76/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/GearConstraint.cpp.obj
+[77/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/HingeConstraint.cpp.obj
+[78/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/MotorSettings.cpp.obj
+[79/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/ContactConstraintManager.cpp.obj
+[80/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/PathConstraintPath.cpp.obj
+[81/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/PathConstraintPathHermite.cpp.obj
+[82/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/PointConstraint.cpp.obj
+[83/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/PathConstraint.cpp.obj
+[84/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/PulleyConstraint.cpp.obj
+[85/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/RackAndPinionConstraint.cpp.obj
+[86/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/SliderConstraint.cpp.obj
+[87/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/SpringSettings.cpp.obj
+[88/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/SixDOFConstraint.cpp.obj
+[89/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/TwoBodyConstraint.cpp.obj
+[90/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/DeterminismLog.cpp.obj
+[91/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/IslandBuilder.cpp.obj
+[92/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Constraints/SwingTwistConstraint.cpp.obj
+[93/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/LargeIslandSplitter.cpp.obj
+[94/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/PhysicsScene.cpp.obj
+[95/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/PhysicsUpdateContext.cpp.obj
+[96/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/PhysicsSystem.cpp.obj
+[97/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/SoftBody/SoftBodyCreationSettings.cpp.obj
+[98/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Ragdoll/Ragdoll.cpp.obj
+[99/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/SoftBody/SoftBodyShape.cpp.obj
+[100/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp.obj
+[101/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/StateRecorderImpl.cpp.obj
+[102/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/MotorcycleController.cpp.obj
+[103/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/TrackedVehicleController.cpp.obj
+[104/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleAntiRollBar.cpp.obj
+[105/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleCollisionTester.cpp.obj
+[106/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/SoftBody/SoftBodySharedSettings.cpp.obj
+[107/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleController.cpp.obj
+[108/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleDifferential.cpp.obj
+[109/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleEngine.cpp.obj
+[110/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleTrack.cpp.obj
+[111/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleConstraint.cpp.obj
+[112/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/VehicleTransmission.cpp.obj
+[113/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/Wheel.cpp.obj
+[114/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/RegisterTypes.cpp.obj
+[115/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Renderer/DebugRenderer.cpp.obj
+[116/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Renderer/DebugRendererPlayback.cpp.obj
+[117/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Physics/Vehicle/WheeledVehicleController.cpp.obj
+[118/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Renderer/DebugRendererRecorder.cpp.obj
+[119/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Renderer/DebugRendererSimple.cpp.obj
+[120/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Skeleton/Skeleton.cpp.obj
+[121/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Skeleton/SkeletalAnimation.cpp.obj
+[122/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Skeleton/SkeletonPose.cpp.obj
+[123/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/Skeleton/SkeletonMapper.cpp.obj
+[124/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/TriangleSplitter/TriangleSplitter.cpp.obj
+[125/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/TriangleSplitter/TriangleSplitterBinning.cpp.obj
+[126/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/TriangleSplitter/TriangleSplitterMean.cpp.obj
+[127/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/ObjectStream.cpp.obj
+[128/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/ObjectStreamBinaryIn.cpp.obj
+[129/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/ObjectStreamBinaryOut.cpp.obj
+[130/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/ObjectStreamOut.cpp.obj
+[131/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/ObjectStreamIn.cpp.obj
+[132/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/ObjectStreamTextIn.cpp.obj
+[133/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/ObjectStreamTextOut.cpp.obj
+[134/136] Building CXX object CMakeFiles/Jolt.dir/D_/a/vremes/vremes/jolt-source/Jolt/ObjectStream/TypeDeclarations.cpp.obj
+[135/136] Linking CXX static library libJolt.a
+[135/136] Install the project...
+-- Install configuration: "Release"
+-- Installing: D:/a/_temp/deps-install/lib/libJolt.a
+-- Installing: D:/a/_temp/deps-install/include/Jolt/AABBTree/AABBTreeBuilder.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/AABBTree/AABBTreeToBuffer.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/AABBTree/NodeCodec/NodeCodecQuadTreeHalfFloat.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/AABBTree/TriangleCodec/TriangleCodecIndexed8BitPackSOA4Flags.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ConfigurationString.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/ARMNeon.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Array.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Atomics.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/BinaryHeap.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/ByteBuffer.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Color.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Core.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Factory.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/FixedSizeFreeList.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/FixedSizeFreeList.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/FPControlWord.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/FPException.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/FPFlushDenormals.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/HashCombine.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/HashTable.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/InsertionSort.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/IssueReporting.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/JobSystem.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/JobSystem.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/JobSystemSingleThreaded.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/JobSystemThreadPool.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/JobSystemWithBarrier.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/LinearCurve.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/LockFreeHashMap.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/LockFreeHashMap.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Memory.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Mutex.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/MutexArray.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/NonCopyable.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Profiler.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Profiler.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/QuickSort.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Reference.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Result.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/RTTI.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/ScopeExit.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/Semaphore.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/StaticArray.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/STLAlignedAllocator.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/STLAllocator.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/STLLocalAllocator.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/STLTempAllocator.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/StreamIn.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/StreamOut.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/StreamUtils.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/StreamWrapper.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/StridedPtr.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/StringTools.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/TempAllocator.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/TickCounter.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/UnorderedMap.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Core/UnorderedSet.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/AABox.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/AABox4.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/ClipPoly.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/ClosestPoint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/ConvexHullBuilder.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/ConvexHullBuilder2D.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/ConvexSupport.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/Ellipse.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/EPAConvexHullBuilder.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/EPAPenetrationDepth.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/GJKClosestPoint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/IndexedTriangle.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/Indexify.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/MortonCode.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/OrientedBox.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/Plane.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/RayAABox.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/RayCapsule.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/RayCylinder.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/RaySphere.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/RayTriangle.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/Sphere.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Geometry/Triangle.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Jolt.cmake
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Jolt.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/BVec16.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/BVec16.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/DMat44.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/DMat44.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Double3.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/DVec3.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/DVec3.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/DynMatrix.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/EigenValueSymmetric.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/FindRoot.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Float2.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Float3.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Float4.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/GaussianElimination.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/HalfFloat.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Mat44.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Mat44.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Math.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/MathTypes.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Matrix.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Quat.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Quat.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Real.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Swizzle.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Trigonometry.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/UVec4.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/UVec4.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Vec3.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Vec3.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Vec4.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Vec4.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Math/Vector.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStream.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/SerializableAttribute.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/SerializableAttributeEnum.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/SerializableAttributeTyped.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/SerializableObject.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/TypeDeclarations.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/AllowedDOFs.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/Body.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/Body.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyAccess.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyActivationListener.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyCreationSettings.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyFilter.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyID.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyInterface.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyLock.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyLockInterface.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyLockMulti.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyManager.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyPair.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/BodyType.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/MassProperties.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/MotionProperties.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/MotionProperties.inl
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/MotionQuality.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Body/MotionType.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Character/Character.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Character/CharacterBase.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Character/CharacterID.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Character/CharacterVirtual.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/AABoxCast.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ActiveEdgeMode.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ActiveEdges.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BackFaceMode.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/BroadPhase.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/BroadPhaseBruteForce.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceMask.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/BroadPhaseQuadTree.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/BroadPhaseQuery.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterMask.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterTable.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/BroadPhase/QuadTree.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CastConvexVsTriangles.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CastResult.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CastSphereVsTriangles.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollectFacesMode.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollideConvexVsTriangles.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollidePointResult.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollideShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollideShapeVsShapePerLeaf.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollideSoftBodyVertexIterator.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollideSoftBodyVerticesVsTriangles.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollideSphereVsTriangles.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollisionCollector.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollisionCollectorImpl.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollisionDispatch.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/CollisionGroup.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ContactListener.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/EstimateCollisionResponse.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/GroupFilter.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/GroupFilterTable.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/InternalEdgeRemovingCollector.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ManifoldBetweenTwoFaces.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/NarrowPhaseQuery.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/NarrowPhaseStats.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ObjectLayer.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ObjectLayerPairFilterMask.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ObjectLayerPairFilterTable.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/PhysicsMaterial.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/PhysicsMaterialSimple.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/RayCast.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/BoxShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/CapsuleShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/CompoundShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/CompoundShapeVisitors.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/ConvexHullShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/ConvexShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/CylinderShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/DecoratedShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/EmptyShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/GetTrianglesContext.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/HeightFieldShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/MeshShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/MutableCompoundShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/PlaneShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/PolyhedronSubmergedVolumeCalculator.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/ScaledShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/ScaleHelpers.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/Shape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/SphereShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/StaticCompoundShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/SubShapeID.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/SubShapeIDPair.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/TaperedCapsuleShape.gliffy
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/TaperedCapsuleShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/TaperedCylinderShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/Shape/TriangleShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ShapeCast.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/ShapeFilter.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/SimShapeFilter.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/SimShapeFilterWrapper.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/SortReverseAndStore.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Collision/TransformedShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/CalculateSolverSteps.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConeConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/Constraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintManager.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/AngleConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/AxisConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/DualAxisConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/GearConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/HingeRotationConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/IndependentAxisConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/PointConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/RackAndPinionConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/RotationEulerConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/RotationQuatConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/SpringPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ConstraintPart/SwingTwistConstraintPart.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/ContactConstraintManager.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/DistanceConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/FixedConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/GearConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/HingeConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/MotorSettings.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/PathConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/PathConstraintPath.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/PathConstraintPathHermite.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/PointConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/PulleyConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/RackAndPinionConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/SixDOFConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/SliderConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/SpringSettings.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/SwingTwistConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Constraints/TwoBodyConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/DeterminismLog.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/EActivation.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/EPhysicsUpdateError.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/IslandBuilder.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/LargeIslandSplitter.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/PhysicsLock.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/PhysicsScene.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/PhysicsSettings.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/PhysicsStepListener.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/PhysicsSystem.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/PhysicsUpdateContext.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Ragdoll/Ragdoll.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodyContactListener.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodyCreationSettings.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodyManifold.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodyMotionProperties.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodyShape.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodySharedSettings.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodyUpdateContext.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/SoftBody/SoftBodyVertex.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/StateRecorder.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/StateRecorderImpl.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/MotorcycleController.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/TrackedVehicleController.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleAntiRollBar.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleCollisionTester.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleConstraint.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleController.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleDifferential.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleEngine.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleTrack.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/VehicleTransmission.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/Wheel.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Physics/Vehicle/WheeledVehicleController.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/RegisterTypes.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Renderer/DebugRenderer.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Renderer/DebugRendererPlayback.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Renderer/DebugRendererRecorder.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Renderer/DebugRendererSimple.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Skeleton/SkeletalAnimation.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Skeleton/Skeleton.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Skeleton/SkeletonMapper.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Skeleton/SkeletonPose.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/TriangleSplitter/TriangleSplitter.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/TriangleSplitter/TriangleSplitterBinning.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/TriangleSplitter/TriangleSplitterMean.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/GetPrimitiveTypeOfType.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStreamBinaryIn.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStreamBinaryOut.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStreamIn.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStreamOut.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStreamTextIn.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStreamTextOut.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/ObjectStream/ObjectStreamTypes.h
+-- Installing: D:/a/_temp/deps-install/include/Jolt/Jolt.natvis
+-- Installing: D:/a/_temp/deps-install/lib/cmake/Jolt/JoltConfig.cmake
+-- Installing: D:/a/_temp/deps-install/lib/cmake/Jolt/JoltConfig-release.cmake

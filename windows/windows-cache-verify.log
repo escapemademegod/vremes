@@ -1,0 +1,38 @@
+OK .gitattributes
+OK STATE.md
+OK artifacts/arx.sha256
+OK artifacts/arx.size
+OK build.exit
+OK build.log
+OK changed-files.txt
+OK configure.exit
+OK configure.log
+OK diff-stat.txt
+OK integration-final.patch
+OK integration.log
+OK logs/build.tail.log
+OK logs/configure.tail.log
+OK logs/integration.tail.log
+OK name-status.txt
+OK patches/arx-unified.patch
+OK patches/arxcoop-openglrenderer.patch
+OK patches/arxcoop-rt-adaptation.patch
+OK patches/arxcoop-rt-code.patch
+OK patches/arxcoop-rt-shaders.patch
+OK patches/arxcoop-rt-smaa.patch
+OK patches/integrate-rt-phase2.py
+OK preserved-b7-files.txt
+OK source-cache.tar.gz
+MANIFEST_GIT_BLOB_VERIFY=PASS
+../cache-state/integration-final.patch:4008: trailing whitespace.
+	
+../cache-state/integration-final.patch:4014: trailing whitespace.
+	
+../cache-state/integration-final.patch:4032: trailing whitespace.
+	
+../cache-state/integration-final.patch:4034: trailing whitespace.
+	
+../cache-state/integration-final.patch:4057: trailing whitespace.
+	
+warning: squelched 15093 whitespace errors
+warning: 15098 lines add whitespace errors.

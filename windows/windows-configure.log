@@ -1,0 +1,297 @@
+-- The C compiler identification is GNU 16.2.0
+-- The CXX compiler identification is GNU 16.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: D:/a/_temp/msys64/ucrt64/bin/gcc.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: D:/a/_temp/msys64/ucrt64/bin/g++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for _LIBCPP_VERSION
+-- Looking for _LIBCPP_VERSION - not found
+-- Checking linker flag: -fuse-ld=lld - unsupported
+-- Checking linker flag: -fuse-ld=gold - unsupported
+-- Checking linker flag: -Wl,--gc-sections
+-- Checking linker flag: -Wl,--icf=all - unsupported
+-- Checking compiler flag: -fmerge-all-constants
+-- Checking compiler flag: -fomit-frame-pointer
+-- Checking compiler flag: -Wall
+-- Checking compiler flag: -Wextra
+-- Checking compiler flag: -Warray-bounds=2
+-- Checking compiler flag: -Wcast-qual
+-- Checking compiler flag: -Wcatch-value=3
+-- Checking compiler flag: -Wdocumentation - unsupported
+-- Checking compiler flag: -Wdouble-promotion
+-- Checking compiler flag: -Wduplicated-cond
+-- Checking compiler flag: -Wextra-semi
+-- Checking compiler flag: -Wformat=2
+-- Checking compiler flag: -Wheader-guard
+-- Checking compiler flag: -Winit-self
+-- Checking compiler flag: -Wkeyword-macro
+-- Checking compiler flag: -Wlogical-op
+-- Checking compiler flag: -Wmissing-declarations
+-- Checking compiler flag: -Wnoexcept
+-- Checking compiler flag: -Woverflow
+-- Checking compiler flag: -Woverloaded-virtual
+-- Checking compiler flag: -Wpessimizing-move
+-- Checking compiler flag: -Wpointer-arith
+-- Checking compiler flag: -Wredundant-decls
+-- Checking compiler flag: -Wreserved-id-macro - unsupported
+-- Checking compiler flag: -Wshift-overflow
+-- Checking compiler flag: -Wstrict-null-sentinel
+-- Checking compiler flag: -Wstringop-overflow=2
+-- Checking compiler flag: -Wundef
+-- Checking compiler flag: -Wunused-const-variable=1
+-- Checking compiler flag: -Wunused-macros
+-- Checking compiler flag: -Wvla
+-- Checking compiler flag: -Wliteral-conversion - unsupported
+-- Checking compiler flag: -Wbool-conversion - unsupported
+-- Checking compiler flag: -Wfloat-conversion
+-- Checking compiler flag: -Wstring-conversion - unsupported
+-- Checking compiler flag: -Wenum-conversion
+-- Checking compiler flag: -Wheader-hygiene - unsupported
+-- Checking compiler flag: -Wsuggest-override
+-- Checking compiler flag: -Wsign-promo
+-- Checking compiler flag: -Wold-style-cast
+-- Checking compiler flag: -Wshadow
+-- Checking compiler flag: -Wduplicated-branches
+-- Checking linker flag: -Wl,--no-undefined
+-- Checking compiler flag: -Wmaybe-uninitialized
+-- Checking compiler flag: -Wno-maybe-uninitialized
+-- Checking compiler flag: -Wdangling-reference
+-- Checking compiler flag: -Wno-dangling-reference
+-- Checking compiler flag: -Wp,-U_GLIBCXX_ASSERTIONS
+-- Checking compiler flag: -fno-rtti
+-- Checking linker flag: -Wl,--as-needed
+-- Checking compiler flag: -ffast-math
+-- Found Python: D:/a/_temp/msys64/ucrt64/bin/python3.14.exe (found version "3.14.11") found components: Interpreter
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found ZLIB: D:/a/_temp/msys64/ucrt64/lib/libz.a (found version "1.4")
+-- Checking ZLIB: D:/a/_temp/msys64/ucrt64/lib/libz.a
+-- Found Freetype: D:/a/_temp/msys64/ucrt64/lib/libfreetype.a (found version "2.15.0")
+-- Checking for module 'freetype2'
+--   Found freetype2, version 26.7.20
+-- FreeType: linking BZip2
+-- Found BZip2: D:/a/_temp/msys64/ucrt64/lib/libbz2.a (found version "1.0.8")
+-- Looking for BZ2_bzCompressInit
+-- Looking for BZ2_bzCompressInit - found
+-- FreeType: linking libpng
+-- Found PNG: D:/a/_temp/msys64/ucrt64/lib/libpng.a (found version "1.6.59")
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "m"
+
+
+-- FreeType: linking ZLIB
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "harfbuzz"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "m"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "usp10"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "gdi32"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "rpcrt4"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "user32"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "dwrite"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "glib-2.0"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "intl"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "ws2_32"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "ole32"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "winmm"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "shlwapi"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "uuid"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "m"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "pcre2-8"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "graphite2"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "brotlidec"
+
+
+CMake Warning at CMakeLists.txt:401 (message):
+  FreeType: linking unknown library "brotlicommon"
+
+
+-- Checking Freetype: D:/a/_temp/msys64/ucrt64/lib/libfreetype.a;D:/a/_temp/msys64/ucrt64/lib/libbz2.a;D:/a/_temp/msys64/ucrt64/lib/libpng.a;D:/a/_temp/msys64/ucrt64/lib/libz.a;D:/a/_temp/msys64/ucrt64/lib/libz.a;-lm;D:/a/_temp/msys64/ucrt64/lib/libz.a;-lharfbuzz;-lm;-lusp10;-lgdi32;-lrpcrt4;-luser32;-ldwrite;-lglib-2.0;-lintl;-lws2_32;-lole32;-lwinmm;-lshlwapi;-luuid;-lm;-lpcre2-8;-lgraphite2;-lbrotlidec;-lbrotlicommon
+-- Found Epoxy: D:/a/_temp/msys64/ucrt64/lib/libepoxy.a
+-- Checking Epoxy: D:/a/_temp/msys64/ucrt64/lib/libepoxy.a
+-- Found OpenAL: D:/a/_temp/msys64/ucrt64/lib/libopenal.dll.a
+-- Found OpenALEFX: D:/a/_temp/msys64/ucrt64/include/AL
+-- Checking OpenAL: D:/a/_temp/msys64/ucrt64/lib/libopenal.dll.a
+-- Found SDL2: D:/a/_temp/deps-install/lib/libSDL2.dll.a (found version "2.30.9")
+-- Checking SDL2: D:/a/_temp/deps-install/lib/libSDL2.dll.a
+-- Found GLM: D:/a/_temp/msys64/ucrt64/include/glm (found suitable version "1.0.3.0", minimum required is "0.9.9.7")
+-- Checking compiler flag: -std=c++20
+-- Checking compiler flag: -pedantic
+-- Checking C++17 feature: std::fstream(wchar*)
+-- Checking C++17 feature: std::from_chars(int)
+-- Checking C++20 feature: noexcept = default
+-- Checking compiler flag: -fmacro-prefix-map=D:/a/vremes/vremes/source-b7/=
+-- Checking compiler flag: -fmacro-prefix-map=D:/a/vremes/vremes/build-windows/=build/
+-- Checking linker flag: -static-libstdc++
+-- Checking linker flag: -static-libgcc
+-- Checking compiler flag: -fvisibility=hidden
+-- Checking compiler flag: -fvisibility-inlines-hidden
+-- Looking for __GLIBC__
+-- Looking for __GLIBC__ - not found
+-- Checking compiler builtin: __attribute__((always_inline))
+-- Checking compiler builtin: __attribute__((format(printf, i, j)))
+-- Checking compiler builtin: __builtin_trap
+-- Checking compiler builtin: __builtin_unreachable
+-- Checking compiler builtin: __builtin_expect
+-- Checking compiler builtin: __attribute__((optimize("-fno-finite-math-only")))
+-- Looking for dlsym
+-- Looking for dlsym - not found
+-- Looking for nanosleep
+-- Looking for nanosleep - found
+-- Looking for pthread_setname_np
+-- Looking for pthread_setname_np - found
+-- Looking for prctl
+-- Looking for prctl - not found
+-- Looking for uname
+-- Looking for uname - not found
+-- Looking for getrusage
+-- Looking for getrusage - not found
+-- Looking for getexecname
+-- Looking for getexecname - not found
+-- Looking for setenv
+-- Looking for setenv - not found
+-- Looking for unsetenv
+-- Looking for unsetenv - not found
+-- Looking for __get_cpuid
+-- Looking for __get_cpuid - found
+-- Looking for __get_cpuid_max
+-- Looking for __get_cpuid_max - found
+-- Looking for include file xmmintrin.h
+-- Looking for include file xmmintrin.h - found
+-- Looking for include file pmmintrin.h
+-- Looking for include file pmmintrin.h - found
+-- Checking compiler builtin: __builtin_ia32_fxsave
+-- Looking for open
+-- Looking for open - found
+-- Looking for O_CLOEXEC
+-- Looking for O_CLOEXEC - not found
+-- Looking for fcntl
+-- Looking for fcntl - not found
+-- Looking for chdir
+-- Looking for chdir - found
+-- Looking for fork
+-- Looking for fork - not found
+-- Looking for readlink
+-- Looking for readlink - not found
+-- Looking for dup2
+-- Looking for dup2 - found
+-- Looking for pipe2
+-- Looking for pipe2 - not found
+-- Looking for pipe
+-- Looking for pipe - not found
+-- Looking for read
+-- Looking for read - found
+-- Looking for close
+-- Looking for close - found
+-- Looking for setpgid
+-- Looking for setpgid - not found
+-- Looking for execvp
+-- Looking for execvp - found
+-- Looking for posix_spawnp
+-- Looking for posix_spawnp - not found
+-- Looking for waitpid
+-- Looking for waitpid - not found
+-- Looking for sched_getscheduler
+-- Looking for sched_getscheduler - found
+-- Looking for kill
+-- Looking for kill - not found
+-- Looking for backtrace
+-- Looking for backtrace - not found
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for getpid
+-- Looking for getpid - found
+-- Looking for getgid
+-- Looking for getgid - not found
+-- Looking for getuid
+-- Looking for getuid - not found
+-- Looking for sysconf
+-- Looking for sysconf - not found
+-- Looking for confstr
+-- Looking for confstr - not found
+-- Looking for sigaction
+-- Looking for sigaction - not found
+-- Looking for setrlimit
+-- Looking for setrlimit - not found
+-- Checking compiler builtin: __builtin_bswap16
+-- Checking compiler builtin: __builtin_bswap32
+-- Checking compiler builtin: __builtin_bswap64
+-- Looking for ALC_SOFT_HRTF
+-- Looking for ALC_SOFT_HRTF - found
+
+Configuration:
+ - Build type: Release
+ - Filesystem backend: Win32
+ - Renderer: OpenGL (libepoxy), OpenGL ES (libepoxy)
+ - Audio features: EFX, HRTF
+ - Windowing: SDL 2
+ - Features: physics (Jolt)
+ - Tools: (none)
+
+-- Configuring done (43.0s)
+-- Generating done (0.1s)
+CMake Warning (unused-cli):
+  Manually-specified variables were not used by the project:
+
+    Boost_NO_BOOST_CMAKE
+    SDL2_DIR
+
+
+-- Build files have been written to: D:/a/vremes/vremes/build-windows

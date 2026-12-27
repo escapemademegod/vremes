@@ -1,0 +1,19 @@
+Usage: arx [options]
+
+Arx Libertatis VR Options:
+  --benchmark[=TIMELIMIT]  Log loading times and framerates
+  --debug-gl[=MODE]        Enable OpenGL debug output
+  --loadlevel LEVELID      Load a specific level
+  --loadsave SAVEFILE      Load a specific savegame file
+  --loadslot SAVESLOT      Load a specific savegame slot
+  --noclip                 Start the game with noclipping enabled
+  --override-gl OVERRIDES  Override OpenGL version and extensions
+  --skiplogo               Skip logos at startup
+  -c --config-dir DIR      Where to store config files
+  -d --data-dir DIR        Where to find the data files (can be repeated)
+  -g --debug LEVELS        Log level settings
+  -h --help                Show supported options
+  -l --list-dirs           List the searched user and data directories
+  -n --no-data-dir         Don't automatically detect data directories
+  -u --user-dir DIR        Where to store user-specific files
+

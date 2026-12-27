@@ -1,0 +1,8 @@
+PRESENT src/graphics/d3d11/D3D11Renderer.cpp
+PRESENT src/game/Entity.cpp
+PRESENT src/physics/PhysicsWorld.cpp
+PRESENT src/animation/AnimationRender.cpp
+PRESENT src/gui/MainMenu.cpp
+PRESENT src/graphics/opengl/OpenGLRenderer.cpp
+PRESENT src/core/Config.cpp
+PRESENT src/scene/Scene.cpp
