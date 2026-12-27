@@ -1494,6 +1494,7 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
+          set +e
           WINBIN="$(cygpath -m "$WINLIBS_BIN")"
           JOLT_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
           UCRT_PREFIX="$(cygpath -m 'C:\msys64\ucrt64')"
