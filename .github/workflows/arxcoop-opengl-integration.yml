@@ -164,7 +164,7 @@ jobs:
           from pathlib import Path
           p = Path("src/gui/MainMenu.cpp")
           s = p.read_text()
-          old = 'config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows'
+          old = 'config.video.raytracing = preset == 0 ? 0 : 1;'
           new = old + chr(10) + chr(9) * 2 + 'config.video.pipeline = preset == 0 ? "fixed" : "auto";'
           if s.count(old) != 1:
               raise SystemExit(f"RT_OFF_PIPELINE_ANCHOR_COUNT={s.count(old)}")
