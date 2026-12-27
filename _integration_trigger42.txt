@@ -1,0 +1,1 @@
+Fix final phase-two compiler error: capture RTOptionsMenuPage this in Volumetric haze callback that calls refresh(). Retry full Linux build; on PASS run Windows MinGW-w64 GCC13 job.
