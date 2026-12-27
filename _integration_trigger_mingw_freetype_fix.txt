@@ -1,0 +1,1 @@
+Run #77: add MSYS2 UCRT64 pcre2/graphite2/brotli dependencies, capture CMake/Ninja exit codes with set +e, require build.ninja and arx.exe before packaging, install Python for cache STATE/manifest generation.
