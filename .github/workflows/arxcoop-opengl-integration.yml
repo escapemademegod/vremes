@@ -1335,6 +1335,7 @@ jobs:
             mingw-w64-ucrt-x86_64-libxml2
             mingw-w64-ucrt-x86_64-fluidsynth
             mingw-w64-ucrt-x86_64-libsamplerate
+            git
 
       - name: Verify cache manifest and apply final integration diff
         shell: msys2 {0}
