@@ -164,13 +164,12 @@ jobs:
           from pathlib import Path
           p = Path("src/gui/MainMenu.cpp")
           s = p.read_text()
-          import re
-          pattern = r'config\\.video\\.raytracing\\s*=\\s*preset\\s*==\\s*0\\s*\\?\\s*0\\s*:\\s*1\\s*;'
-          replacement = lambda m: m.group(0) + chr(10) + chr(9) * 2 + 'config.video.pipeline = preset == 0 ? "fixed" : "auto";'
-          s, n = re.subn(pattern, replacement, s, count=1)
-          if n != 1:
-              lines = [line for line in s.splitlines() if "raytracing" in line and "preset" in line]
-              raise SystemExit(f"RT_OFF_PIPELINE_ANCHOR_COUNT={n}; candidates={lines}")
+          candidates = [line for line in s.splitlines() if "config.video.raytracing" in line and "preset" in line and "? 0 : 1;" in line]
+          if len(candidates) != 1:
+              raise SystemExit(f"RT_OFF_PIPELINE_ANCHOR_COUNT={len(candidates)}; candidates={candidates}")
+          old = candidates[0]
+          new = old + chr(10) + chr(9) * 2 + 'config.video.pipeline = preset == 0 ? "fixed" : "auto";'
+          s = s.replace(old, new, 1)
           p.write_text(s)
           if 'config.video.pipeline = preset == 0 ? "fixed" : "auto";' not in s:
               raise SystemExit("RT_OFF_FIXED_PIPELINE_NOT_SET")
