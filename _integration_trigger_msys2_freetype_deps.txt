@@ -1,0 +1,1 @@
+Run #83: add UCRT64 GLib2, HarfBuzz, Gettext dependencies required by static FreeType pkg-config link; propagate configure/build nonzero exit codes through continue-on-error steps and gate build/package/runtime on outcome success.
