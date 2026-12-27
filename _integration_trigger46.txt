@@ -1,0 +1,1 @@
+Run 70: restore YAML indentation in previous cache validation and fix raw Git blob manifest path marker parsing on Windows.
