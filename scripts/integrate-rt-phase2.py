@@ -493,11 +493,14 @@ private:
 };
 
 '''
-    # Preserve all legacy b7 non-RT settings: RT controls must not force pipeline/postprocess.
-    page = page.replace('config.video.pipeline = "auto";\n', "")
-    page = page.replace('config.video.postprocess = true;\n', "")
-    page = page.replace("\t\tif(preset > 0) {\n\t\t\t\n\t\t}\n", "")
-    page = page.replace("\t\t\t\tif(pos > 0) {\n\t\t\t\t\t\n\t\t\t\t}\n", "")
+    # Off restores the original fixed-function path; Mood and RT mode may
+    # independently enable the shader path when their own controls require it.
+    if 'config.video.pipeline = preset == 0 ? "fixed" : "auto";' not in page:
+        raise SystemExit("RT_OPTIONS_PRESET_PIPELINE_CONTROL_MISSING")
+    if 'if(config.video.darkness > 0.f)' not in page or 'config.video.pipeline = "auto";' not in page:
+        raise SystemExit("RT_OPTIONS_MOOD_PIPELINE_OVERRIDE_MISSING")
+    if 'if(pos > 0)' not in page or 'config.video.postprocess = true;' not in page:
+        raise SystemExit("RT_OPTIONS_RAY_MODE_PIPELINE_OVERRIDE_MISSING")
     page = page.replace(
         'config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows\n',
         'config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows\n\t\tif(preset == 0) config.video.volumetricLight = 0.f;\n')
