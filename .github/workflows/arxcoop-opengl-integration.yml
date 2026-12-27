@@ -1324,6 +1324,22 @@ jobs:
             mingw-w64-ucrt-x86_64-fluidsynth
             mingw-w64-ucrt-x86_64-libsamplerate
 
+      - name: Verify cache manifest and apply final integration diff
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cd cache-state
+          sha256sum -c manifest.sha256 2>&1 | tee windows-cache-verify.log
+          cd ../source-b7
+          git apply --check ../cache-state/integration-final.patch 2>&1 | tee -a windows-cache-verify.log
+          git apply ../cache-state/integration-final.patch 2>&1 | tee -a windows-cache-verify.log
+          if grep -Eq 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\.hlsl|coop::|Puppets|SpellBar|spraysDraw|puppetsUpdate' ../cache-state/integration-final.patch; then
+            echo "WINDOWS_PATCH_CONTAINS_FORBIDDEN_BACKEND_OR_COOP"
+            exit 71
+          fi
+          echo "WINDOWS_PATCH_APPLY=PASS"
+          echo "WINDOWS_D3D11_COOP_SCAN=PASS"
+
       - name: Download and verify MinGW-w64 GCC 13.2.0 (UCRT, POSIX, SEH)
         shell: pwsh
         run: |
@@ -1374,22 +1390,6 @@ jobs:
           rc=$?
           echo "sdl2_build_exit=$rc" >> "$GITHUB_OUTPUT"
           exit 0
-
-      - name: Verify cache manifest and apply final integration diff
-        shell: msys2 {0}
-        run: |
-          set -euo pipefail
-          cd cache-state
-          sha256sum -c manifest.sha256
-          cd ../source-b7
-          git apply --check ../cache-state/integration-final.patch
-          git apply ../cache-state/integration-final.patch
-          if grep -Eq 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\.hlsl|coop::|Puppets|SpellBar|spraysDraw|puppetsUpdate' ../cache-state/integration-final.patch; then
-            echo "WINDOWS_PATCH_CONTAINS_FORBIDDEN_BACKEND_OR_COOP"
-            exit 71
-          fi
-          echo "WINDOWS_PATCH_APPLY=PASS"
-          echo "WINDOWS_D3D11_COOP_SCAN=PASS"
 
       - name: Build pinned Jolt 5.5.0 with GCC 13
         id: jolt
@@ -1512,6 +1512,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p cache-state/windows
+          cp -f windows-cache-verify.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-sdl2-configure.log windows-sdl2-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-configure.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-build.log cache-state/windows/ 2>/dev/null || :
@@ -1541,7 +1542,7 @@ jobs:
             win_row_evidence="arx.exe + imported runtime DLLs cached; runtime help smoke only, no level test"
           else
             win_row_status="NOT_DONE: MinGW configure/build did not pass"
-            win_row_evidence="Exact blocker and exit codes in windows-configure.log / windows-build.log"
+            win_row_evidence="Exact blocker and exit codes in windows-cache-verify.log / windows-configure.log / windows-build.log"
           fi
           awk -v s="$win_row_status" -v e="$win_row_evidence" '
             index($0, "| Windows MinGW-w64 EXE |") == 1 { print "| Windows MinGW-w64 EXE | " s " | " e " |"; next }
@@ -1600,6 +1601,7 @@ jobs:
         with:
           name: arx-windows-mingw-gcc13-${{ github.run_id }}
           path: |
+            windows-cache-verify.log
             windows-sdl2-configure.log
             windows-sdl2-build.log
             windows-jolt-configure.log
