@@ -1505,7 +1505,7 @@ jobs:
             for dll in $("$WINBIN_POSIX/objdump.exe" -p "$exe" | sed -n 's/.*DLL Name: //p'); do
               for root in "$WINBIN_POSIX" "$DEPS_PREFIX_POSIX/bin" "$UCRT_PREFIX_POSIX/bin"; do
                 candidate="$(find "$root" -maxdepth 1 -type f -iname "$dll" -print -quit 2>/dev/null || true)"
-                if [ -n "$candidate" ]; then cp -n "$candidate" cache-state/windows/; break; fi
+                if [ -n "$candidate" ]; then cp -n "$candidate" windows-dist/; break; fi
               done
             done
             sha256sum windows-dist/arx.exe windows-dist/*.dll 2>/dev/null | tee windows-binary.sha256
@@ -1540,6 +1540,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p cache-state/windows
+          rm -f cache-state/windows/arx.exe cache-state/windows/*.dll
           cp -f windows-cache-verify.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-sdl2-configure.log windows-sdl2-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-configure.log cache-state/windows/ 2>/dev/null || :
@@ -1559,6 +1560,15 @@ jobs:
               echo "run_id=$GITHUB_RUN_ID"
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
             } > cache-state/windows/binary-artifact.manifest
+            for f in windows-dist/*.dll; do
+              [ -f "$f" ] || continue
+              echo "name=$(basename "$f")" >> cache-state/windows/binary-artifact.manifest
+              echo "size_bytes=$(stat -c '%s' "$f")" >> cache-state/windows/binary-artifact.manifest
+              echo "sha256=$(sha256sum "$f" | awk '{print $1}')" >> cache-state/windows/binary-artifact.manifest
+              echo "artifact_name=arx-windows-mingw-gcc13-$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
+              echo "run_id=$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
+              echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
+            done
           fi
           {
             echo
