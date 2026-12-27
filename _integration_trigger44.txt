@@ -1,0 +1,1 @@
+Run 66: fix previous cache manifest path parser (strip sha256sum '*' marker) so Linux rerun proceeds to full build and Windows raw Git-blob verification.
