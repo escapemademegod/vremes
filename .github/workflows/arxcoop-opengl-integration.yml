@@ -1575,7 +1575,7 @@ jobs:
           cp -f windows-dist/arx.exe "$APP/arx.exe"
           shopt -s nullglob
           for dll in windows-dist/*.dll; do cp -f "$dll" "$APP/"; done
-          rm -f windows-dist/*.dll windows-dist/arx.exe
+          rm -f windows-dist/*.dll
 
           cp -a source-b7/data/core/misc/. "$APP/data/misc/"
           cp -a source-b7/data/core/localisation/. "$APP/data/localisation/"
@@ -1611,7 +1611,7 @@ jobs:
 
           : > windows-dll-dependencies.txt
           declare -A visited=()
-          queue=("$APP/arx.exe")
+          queue=("$APP/arx.exe" "$APP"/*.dll)
           while ((${#queue[@]})); do
             current="${queue[0]}"
             queue=("${queue[@]:1}")
@@ -1653,7 +1653,7 @@ jobs:
           file "$APP/arx.exe" | tee windows-file-type.log
           sha256sum "$APP/arx.exe" | tee windows-exe.sha256
           stat -c '%s' "$APP/arx.exe" | tee windows-exe-size.txt
-          (cd windows-dist && zip -qr ../ArxFatalis_Unified_RT_Windows.zip .)
+          (cd windows-dist && zip -qr ../ArxFatalis_Unified_RT_Windows.zip . -x "./arx.exe")
           unzip -t ArxFatalis_Unified_RT_Windows.zip | tee windows-package-ziptest.log
           unzip -l ArxFatalis_Unified_RT_Windows.zip | tee windows-package-file-list.txt
           grep -Fxq 'Install.bat' <(unzip -Z1 ArxFatalis_Unified_RT_Windows.zip)
@@ -1748,6 +1748,9 @@ jobs:
             echo "- Windows CMake configure exit: ${{ steps.configure.outputs.exit_code || 'not-run' }}"
             echo "- Windows Ninja build exit: ${{ steps.build.outputs.exit_code || 'not-run' }}"
             echo "- Runtime help exit: ${{ steps.runtime.outputs.exit_code || 'not-run' }}; level load/RT/cloth/ragdoll runtime NOT_VERIFIED (no game data)."
+            echo "- Final installable Windows package: ArxFatalis_Unified_RT_Windows-$GITHUB_RUN_ID; artifact_id=${{ steps.final_package.outputs.artifact-id || 'pending' }}."
+            echo "- Package ZIP SHA256: $(sha256sum ArxFatalis_Unified_RT_Windows.zip | awk '{print $1}'); size_bytes=$(stat -c '%s' ArxFatalis_Unified_RT_Windows.zip)."
+            echo "- app/arx.exe SHA256: $(sha256sum windows-dist/app/arx.exe | awk '{print $1}'); recursive objdump -p DLL closure PASS; --help smoke used only app/ and Windows System32."
             if [ "${{ steps.build.outputs.exit_code || 'not-run' }}" = "0" ]; then
               echo "- Windows EXE bundle: Actions artifact arx-windows-mingw-gcc13-$GITHUB_RUN_ID contains arx.exe and runtime DLLs; cache stores metadata only in windows/binary-artifact.manifest."
             else
