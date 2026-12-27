@@ -397,7 +397,7 @@ public:
 			cycle->addEntry("Thick");
 			cycle->setValue(config.video.rayVolume >= 0.85f ? 3 : config.video.rayVolume >= 0.55f ? 2
 			               : config.video.rayVolume > 0.f ? 1 : 0);
-			cycle->valueChanged = [](int pos, std::string_view) {
+			cycle->valueChanged = [this](int pos, std::string_view) {
 				const float density[] = { 0.f, 0.33f, 0.66f, 1.f };
 				config.video.rayVolume = density[std::clamp(pos, 0, 3)];
 				config.video.postprocess = true;
