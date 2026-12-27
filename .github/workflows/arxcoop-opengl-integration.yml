@@ -1473,12 +1473,14 @@ jobs:
           UCRT_PREFIX="$(cygpath -m 'C:\msys64\ucrt64')"
           DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
           UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
+          UCRT_LIB="$(cygpath -m 'C:\msys64\ucrt64\lib')"
           export PKG_CONFIG_PATH="$DEPS_PREFIX_POSIX/lib/pkgconfig:$UCRT_PREFIX_POSIX/lib/pkgconfig"
           cmake -S source-b7 -B build-windows -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER="$WINBIN/gcc.exe" -DCMAKE_CXX_COMPILER="$WINBIN/g++.exe" \
             -DCMAKE_RC_COMPILER="$WINBIN/windres.exe" -DCMAKE_AR="$WINBIN/ar.exe" \
             -DCMAKE_STRIP="$WINBIN/strip.exe" \
+            "-DCMAKE_EXE_LINKER_FLAGS=-L$UCRT_LIB" "-DCMAKE_SHARED_LINKER_FLAGS=-L$UCRT_LIB" \
             -DCMAKE_PREFIX_PATH="$UCRT_PREFIX;$JOLT_PREFIX" -DJolt_DIR="$JOLT_PREFIX/lib/cmake/Jolt" -DSDL2_DIR="$JOLT_PREFIX/lib/cmake/SDL2" \
             -DBoost_NO_BOOST_CMAKE=OFF -DUNITY_BUILD=OFF -DUSE_LTO=OFF \
             -DUSE_OPENGL=ON -DUSE_D3D11=OFF -DUSE_OPENXR=OFF -DUSE_DLSS=OFF \
