@@ -1355,6 +1355,9 @@ jobs:
             mingw-w64-ucrt-x86_64-python
             python
             git
+            zip
+            unzip
+            file
 
       - name: Verify cache manifest and apply final integration diff
         shell: msys2 {0}
@@ -1559,38 +1562,127 @@ jobs:
           fi
           exit "$rc"
 
-      - name: Package Windows EXE bundle and hash ZIP
-        if: steps.build.outcome == 'success' && hashFiles('windows-dist/arx.exe') != ''
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          if (-not (Test-Path "windows-dist/arx.exe")) { throw "arx.exe missing before packaging" }
-          Compress-Archive -Path "windows-dist/*" -DestinationPath "arx-windows-bundle.zip" -Force
-          $zip = Get-Item "arx-windows-bundle.zip"
-          $hash = (Get-FileHash "arx-windows-bundle.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  arx-windows-bundle.zip" | Set-Content "windows-bundle.sha256" -NoNewline
-          $zip.Length | Set-Content "windows-bundle-size.txt" -NoNewline
-          Write-Host "WINDOWS_BUNDLE_SIZE=$($zip.Length)"
-          Write-Host "WINDOWS_BUNDLE_SHA256=$hash"
-
-      - name: Runtime smoke check (help/version only; no game data)
-        id: runtime
+      - name: Assemble installable Windows mod and audit recursive DLL imports
+        id: package
         if: steps.build.outcome == 'success' && hashFiles('windows-dist/arx.exe') != ''
         shell: msys2 {0}
-        continue-on-error: true
         run: |
-          set -uo pipefail
-          exe="windows-dist/arx.exe"
-          DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
-          export PATH="$PWD/windows-dist:$DEPS_PREFIX_POSIX/bin:$MINGW_PREFIX/bin:/usr/bin:$PATH"
+          set -euo pipefail
+          TOOLBIN="$MINGW_PREFIX/bin"
+          DEPS_PREFIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
+          APP="$PWD/windows-dist/app"
+          mkdir -p "$APP/data/misc" "$APP/data/localisation" "$APP/data/openal/hrtf" "$APP/licenses/third-party"
+          cp -f windows-dist/arx.exe "$APP/arx.exe"
+          shopt -s nullglob
+          for dll in windows-dist/*.dll; do cp -f "$dll" "$APP/"; done
+          rm -f windows-dist/*.dll windows-dist/arx.exe
+
+          cp -a source-b7/data/core/misc/. "$APP/data/misc/"
+          cp -a source-b7/data/core/localisation/. "$APP/data/localisation/"
+          HRTF="$(find "$MINGW_PREFIX/share/openal" -type f -iname 'Default HRTF.mhr' -print -quit 2>/dev/null || true)"
+          if [ -z "$HRTF" ]; then echo "MISSING_OPENAL_DEFAULT_HRTF_IN_MSYS2_PACKAGE"; exit 61; fi
+          cp -f "$HRTF" "$APP/data/openal/hrtf/Default HRTF.mhr"
+
+          cp -f patch-repo/packaging/Install.bat windows-dist/Install.bat
+          cp -f patch-repo/packaging/install.ps1 windows-dist/install.ps1
+          cp -f patch-repo/packaging/README_RU.txt windows-dist/README_RU.txt
+
+          cp -f source-b7/COPYING "$APP/licenses/COPYING.txt"
+          cp -f source-b7/LICENSE "$APP/licenses/LICENSE.txt"
+          cp -f source-b7/AUTHORS "$APP/licenses/AUTHORS.txt"
+          cp -f source-b7/LICENSE.DejaVu "$APP/licenses/arx-libertatis.LICENSE.DejaVu"
+          cp -f source-b7/LICENSE.fast_float "$APP/licenses/arx-libertatis.LICENSE.fast_float"
+          cp -f source-b7/LICENSE.stb "$APP/licenses/arx-libertatis.LICENSE.stb"
+          cp -f source-b7/thirdparty/fast_float/LICENSE-APACHE "$APP/licenses/third-party/fast_float-LICENSE-APACHE.txt"
+          cp -f source-b7/thirdparty/fast_float/LICENSE-MIT "$APP/licenses/third-party/fast_float-LICENSE-MIT.txt"
+          cp -f jolt-source/LICENSE "$APP/licenses/third-party/Jolt-5.5.0-LICENSE.txt"
+          if [ -f sdl2-source/LICENSE.txt ]; then cp -f sdl2-source/LICENSE.txt "$APP/licenses/third-party/SDL2-LICENSE.txt"; fi
+          if [ -d "$MINGW_PREFIX/share/licenses" ]; then
+            mkdir -p "$APP/licenses/msys2-runtime"
+            cp -a "$MINGW_PREFIX/share/licenses/." "$APP/licenses/msys2-runtime/"
+          fi
+
+          test -s "$APP/arx.exe"
+          test -s "$APP/data/misc/dejavusansmono.ttf"
+          test -s "$APP/data/misc/icons.ttf"
+          test -s "$APP/data/localisation/xtext_russian_001_arxlibertatis.ini"
+          test -s "$APP/data/openal/hrtf/Default HRTF.mhr"
+          test -s "$APP/licenses/LICENSE.txt"
+
+          : > windows-dll-dependencies.txt
+          declare -A visited=()
+          queue=("$APP/arx.exe")
+          while ((${#queue[@]})); do
+            current="${queue[0]}"
+            queue=("${queue[@]:1}")
+            current_key="$(basename "$current" | tr '[:upper:]' '[:lower:]')"
+            [[ -n "${visited[$current_key]+x}" ]] && continue
+            visited["$current_key"]=1
+            echo "[$(basename "$current")]" | tee -a windows-dll-dependencies.txt
+            while IFS= read -r dll; do
+              [ -n "$dll" ] || continue
+              dll_key="$(printf '%s' "$dll" | tr '[:upper:]' '[:lower:]')"
+              case "$dll_key" in
+                api-ms-win-*|ext-ms-win-*) echo "  SYSTEM $dll" >> windows-dll-dependencies.txt; continue ;;
+              esac
+              present="$(find "$APP" -maxdepth 1 -type f -iname "$dll" -print -quit)"
+              if [ -n "$present" ]; then echo "  BUNDLED $dll" >> windows-dll-dependencies.txt; continue; fi
+              candidate=""
+              for root in "$MINGW_PREFIX/bin" "$DEPS_PREFIX/bin"; do
+                candidate="$(find "$root" -maxdepth 1 -type f -iname "$dll" -print -quit 2>/dev/null || true)"
+                [ -n "$candidate" ] && break
+              done
+              if [ -n "$candidate" ]; then
+                cp -f "$candidate" "$APP/"
+                echo "  COPIED $dll <- $candidate" | tee -a windows-dll-dependencies.txt
+                queue+=("$APP/$(basename "$candidate")")
+                continue
+              fi
+              sysdir="$(cygpath -u "$WINDIR/System32")"
+              system_file="$(find "$sysdir" -maxdepth 1 -type f -iname "$dll" -print -quit 2>/dev/null || true)"
+              if [ -n "$system_file" ]; then echo "  SYSTEM $dll" >> windows-dll-dependencies.txt; continue; fi
+              echo "UNRESOLVED_PE_IMPORT=$dll imported_by=$current" | tee -a windows-dll-dependencies.txt
+              exit 62
+            done < <("$TOOLBIN/objdump.exe" -p "$current" | sed -n 's/.*DLL Name: //p')
+          done
+          echo "RECURSIVE_PE_IMPORT_CLOSURE=PASS" | tee -a windows-dll-dependencies.txt
+
+          "$TOOLBIN/objdump.exe" -f "$APP/arx.exe" | tee windows-binary-type.log
+          grep -Eq 'file format pei-x86-64' windows-binary-type.log
+          grep -Eq 'architecture: i386:x86-64' windows-binary-type.log
+          file "$APP/arx.exe" | tee windows-file-type.log
+          sha256sum "$APP/arx.exe" | tee windows-exe.sha256
+          stat -c '%s' "$APP/arx.exe" | tee windows-exe-size.txt
+          (cd windows-dist && zip -qr ../ArxFatalis_Unified_RT_Windows.zip .)
+          unzip -t ArxFatalis_Unified_RT_Windows.zip | tee windows-package-ziptest.log
+          unzip -l ArxFatalis_Unified_RT_Windows.zip | tee windows-package-file-list.txt
+          grep -Fxq 'Install.bat' <(unzip -Z1 ArxFatalis_Unified_RT_Windows.zip)
+          grep -Fxq 'install.ps1' <(unzip -Z1 ArxFatalis_Unified_RT_Windows.zip)
+          grep -Fxq 'README_RU.txt' <(unzip -Z1 ArxFatalis_Unified_RT_Windows.zip)
+          grep -Fxq 'app/arx.exe' <(unzip -Z1 ArxFatalis_Unified_RT_Windows.zip)
+          grep -Fxq 'app/data/openal/hrtf/Default HRTF.mhr' <(unzip -Z1 ArxFatalis_Unified_RT_Windows.zip)
+          sha256sum ArxFatalis_Unified_RT_Windows.zip | tee windows-package.sha256
+          stat -c '%s' ArxFatalis_Unified_RT_Windows.zip | tee windows-package-size.txt
+          echo "WINDOWS_MOD_PACKAGE=PASS"
+
+      - name: Runtime smoke check with bundled DLLs only
+        id: runtime
+        if: steps.package.outcome == 'success'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          exe="$PWD/windows-dist/app/arx.exe"
+          SYS="$(cygpath -u "$WINDIR/System32")"
+          export PATH="$PWD/windows-dist/app:$SYS"
           set +e
           "$exe" --help > windows-runtime.log 2>&1
           rc=$?
           set -e
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
           echo "WINDOWS_RUNTIME_HELP_EXIT_CODE=$rc"
+          echo "DLL_SEARCH_PATH=package/app + Windows System32 only"
           echo "LEVEL_LOAD=NOT_TESTED_NO_GAME_DATA"
-          exit 0
+          test "$rc" -eq 0
 
       - name: Preserve Windows build evidence and refresh cache manifest
         if: always()
@@ -1603,7 +1695,7 @@ jobs:
           cp -f windows-sdl2-configure.log windows-sdl2-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-configure.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-build.log cache-state/windows/ 2>/dev/null || :
-          cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 windows-binary-size.txt windows-bundle.sha256 windows-bundle-size.txt cache-state/windows/ 2>/dev/null || :
+          cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 windows-binary-size.txt windows-bundle.sha256 windows-bundle-size.txt windows-dll-dependencies.txt windows-file-type.log windows-exe.sha256 windows-exe-size.txt windows-package-ziptest.log windows-package-file-list.txt windows-package.sha256 windows-package-size.txt cache-state/windows/ 2>/dev/null || :
           cp -f windows-configure.exit windows-build.exit cache-state/windows/ 2>/dev/null || :
           gcc --version | head -n 1 > cache-state/windows/gcc-version.txt
           printf '%s\n' "MSYS2 UCRT64: $MINGW_PREFIX" > cache-state/windows/toolchain.txt
@@ -1633,6 +1725,18 @@ jobs:
               echo "run_id=$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
             done
+          fi
+          if [ -s ArxFatalis_Unified_RT_Windows.zip ] && [ -s windows-package.sha256 ]; then
+            cp -f windows-dll-dependencies.txt windows-package-file-list.txt windows-package.sha256 windows-package-size.txt windows-exe.sha256 windows-exe-size.txt cache-state/windows/
+            {
+              echo "name=ArxFatalis_Unified_RT_Windows.zip"
+              echo "size_bytes=$(stat -c '%s' ArxFatalis_Unified_RT_Windows.zip)"
+              echo "sha256=$(sha256sum ArxFatalis_Unified_RT_Windows.zip | awk '{print $1}')"
+              echo "artifact_name=ArxFatalis_Unified_RT_Windows-$GITHUB_RUN_ID"
+              echo "artifact_id=${{ steps.final_package.outputs.artifact-id || 'pending' }}"
+              echo "run_id=$GITHUB_RUN_ID"
+              echo "exe_sha256=$(sha256sum windows-dist/app/arx.exe | awk '{print $1}')"
+            } >> cache-state/windows/binary-artifact.manifest
           fi
           {
             echo
@@ -1690,15 +1794,18 @@ jobs:
           cat > cache-state/RESUME.md <<EOF
           # Resume integration
           - Repository: escapemademegod/vremes
-          - Read this file and STATE.md first; verify every entry with sha256sum -c manifest.sha256 before work.
+          - Read STATE.md first; verify every entry with sha256sum -c manifest.sha256.
           - Cache branch: cache/unified-rt-state
           - Integration branch: build/arxcoop-opengl-physics-integration
-          - Workflow: .github/workflows/arxcoop-opengl-integration.yml
-          - Latest workflow run: $GITHUB_RUN_ID
-          - Linux evidence artifact: unified-rt-integration-$GITHUB_RUN_ID (Actions run page)
-          - Windows artifact: arx-windows-mingw-gcc13-$GITHUB_RUN_ID (only if Windows build exit is 0)
-          - Next: finish Windows MinGW configure/build/link; verify PE32+ x86-64 and SHA256; then implement debris save/load persistence and perform visual shadow/off runtime checks.
-          - Never put ELF/EXE/ZIP binaries in this Git cache; store only metadata and hashes here.
+          - Latest Windows packaging workflow run: $GITHUB_RUN_ID
+          - Final package artifact: ArxFatalis_Unified_RT_Windows-$GITHUB_RUN_ID
+          - Final package artifact ID: ${{ steps.final_package.outputs.artifact-id || 'pending' }}
+          - Package ZIP SHA256: $(sha256sum ArxFatalis_Unified_RT_Windows.zip | awk '{print $1}')
+          - EXE SHA256: $(sha256sum windows-dist/app/arx.exe | awk '{print $1}')
+          - DLL dependency closure: recursive objdump -p PASS; runtime --help tested with app/ and Windows System32 only.
+          - Remaining: gameplay level/RT/Cloth/Ragdoll validation, debris save/load persistence, RT Off visual equivalence, legacy blur-disc shadow inspection.
+          - Never reintroduce D3D11 RT or coop; keep exactly one JPH::PhysicsSystem.
+          - Never store EXE/ZIP binaries in this Git cache; store metadata, hashes, logs and source patches only.
           EOF
           cd cache-state
           find . -type f ! -name manifest.sha256 ! -path './.git/*' -print0 | sort -z | xargs -0 sha256sum > manifest.sha256
@@ -1746,11 +1853,30 @@ jobs:
             core.info('CACHE_COMMIT_SHA=' + commit.data.sha);
             core.info('CACHE_COMMIT_PARENTS=0');
 
-      - name: Upload Windows MinGW evidence
+      - name: Upload final Windows mod package
+        id: final_package
+        if: steps.package.outcome == 'success' && steps.runtime.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArxFatalis_Unified_RT_Windows-${{ github.run_id }}
+          path: |
+            ArxFatalis_Unified_RT_Windows.zip
+            windows-package.sha256
+            windows-package-size.txt
+            windows-exe.sha256
+            windows-exe-size.txt
+            windows-package-file-list.txt
+            windows-package-ziptest.log
+            windows-dll-dependencies.txt
+            windows-runtime.log
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Windows build evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: arx-windows-msys2-ucrt64-${{ github.run_id }}
+          name: arx-windows-msys2-evidence-${{ github.run_id }}
           path: |
             windows-cache-verify.log
             windows-sdl2-configure.log
@@ -1761,13 +1887,13 @@ jobs:
             windows-build.log
             windows-runtime.log
             windows-binary-type.log
+            windows-file-type.log
             windows-binary.sha256
             windows-binary-size.txt
-            windows-bundle.sha256
-            windows-bundle-size.txt
-            arx-windows-bundle.zip
+            windows-package.sha256
+            windows-package-size.txt
+            windows-dll-dependencies.txt
             cache-state/windows/
-            windows-dist/
           if-no-files-found: warn
           retention-days: 30
 
