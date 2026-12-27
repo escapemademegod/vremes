@@ -1725,13 +1725,7 @@ jobs:
               echo "name=arx.exe"
               echo "size_bytes=$exe_size"
               echo "sha256=$exe_sha"
-              echo "artifact_name=arx-windows-msys2-ucrt64-$GITHUB_RUN_ID"
-              echo "run_id=$GITHUB_RUN_ID"
-              echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
-              echo "name=arx-windows-bundle.zip"
-              echo "size_bytes=$(stat -c '%s' arx-windows-bundle.zip)"
-              echo "sha256=$(sha256sum arx-windows-bundle.zip | awk '{print $1}')"
-              echo "artifact_name=arx-windows-msys2-ucrt64-$GITHUB_RUN_ID"
+              echo "artifact_name=ArxFatalis_Unified_RT_Windows-$GITHUB_RUN_ID"
               echo "run_id=$GITHUB_RUN_ID"
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
             } > cache-state/windows/binary-artifact.manifest
@@ -1740,7 +1734,7 @@ jobs:
               echo "name=$(basename "$f")" >> cache-state/windows/binary-artifact.manifest
               echo "size_bytes=$(stat -c '%s' "$f")" >> cache-state/windows/binary-artifact.manifest
               echo "sha256=$(sha256sum "$f" | awk '{print $1}')" >> cache-state/windows/binary-artifact.manifest
-              echo "artifact_name=arx-windows-msys2-ucrt64-$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
+              echo "artifact_name=ArxFatalis_Unified_RT_Windows-$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
               echo "run_id=$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID" >> cache-state/windows/binary-artifact.manifest
             done
