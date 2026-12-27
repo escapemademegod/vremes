@@ -1516,6 +1516,9 @@ jobs:
             WINBIN="$(cygpath -m "$WINLIBS_BIN")"
             WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
             "$WINBIN_POSIX/objdump.exe" -f "$exe" | tee windows-binary-type.log
+            grep -Eq 'file format pei-x86-64' windows-binary-type.log || { echo "NOT_PE32_PLUS_X86_64"; exit 78; }
+            grep -Eq 'architecture: i386:x86-64' windows-binary-type.log || { echo "NOT_X86_64_ARCHITECTURE"; exit 79; }
+            echo "PE32_PLUS_X86_64=PASS"
             DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
             UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
             for dll in $("$WINBIN_POSIX/objdump.exe" -p "$exe" | sed -n 's/.*DLL Name: //p'); do
@@ -1528,6 +1531,20 @@ jobs:
             stat -c '%s' windows-dist/arx.exe | tee windows-binary-size.txt
           fi
           exit 0
+
+      - name: Package Windows EXE bundle and hash ZIP
+        if: steps.build.outputs.exit_code == '0'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not (Test-Path "windows-dist/arx.exe")) { throw "arx.exe missing before packaging" }
+          Compress-Archive -Path "windows-dist/*" -DestinationPath "arx-windows-bundle.zip" -Force
+          $zip = Get-Item "arx-windows-bundle.zip"
+          $hash = (Get-FileHash "arx-windows-bundle.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  arx-windows-bundle.zip" | Set-Content "windows-bundle.sha256" -NoNewline
+          $zip.Length | Set-Content "windows-bundle-size.txt" -NoNewline
+          Write-Host "WINDOWS_BUNDLE_SIZE=$($zip.Length)"
+          Write-Host "WINDOWS_BUNDLE_SHA256=$hash"
 
       - name: Runtime smoke check (help/version only; no game data)
         id: runtime
@@ -1561,7 +1578,7 @@ jobs:
           cp -f windows-sdl2-configure.log windows-sdl2-build.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-configure.log cache-state/windows/ 2>/dev/null || :
           cp -f windows-jolt-build.log cache-state/windows/ 2>/dev/null || :
-          cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 windows-binary-size.txt cache-state/windows/ 2>/dev/null || :
+          cp -f windows-configure.log windows-build.log windows-runtime.log windows-binary-type.log windows-binary.sha256 windows-binary-size.txt windows-bundle.sha256 windows-bundle-size.txt cache-state/windows/ 2>/dev/null || :
           cp -f windows-configure.exit windows-build.exit cache-state/windows/ 2>/dev/null || :
           printf '%s\n' "$WINLIBS_VERSION" > cache-state/windows/gcc-version.txt
           printf '%s\n' "$WINLIBS_ARCHIVE_SHA256" > cache-state/windows/toolchain.sha256
@@ -1572,6 +1589,12 @@ jobs:
               echo "name=arx.exe"
               echo "size_bytes=$exe_size"
               echo "sha256=$exe_sha"
+              echo "artifact_name=arx-windows-mingw-gcc13-$GITHUB_RUN_ID"
+              echo "run_id=$GITHUB_RUN_ID"
+              echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
+              echo "name=arx-windows-bundle.zip"
+              echo "size_bytes=$(stat -c '%s' arx-windows-bundle.zip)"
+              echo "sha256=$(sha256sum arx-windows-bundle.zip | awk '{print $1}')"
               echo "artifact_name=arx-windows-mingw-gcc13-$GITHUB_RUN_ID"
               echo "run_id=$GITHUB_RUN_ID"
               echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
@@ -1712,6 +1735,9 @@ jobs:
             windows-binary-type.log
             windows-binary.sha256
             windows-binary-size.txt
+            windows-bundle.sha256
+            windows-bundle-size.txt
+            arx-windows-bundle.zip
             cache-state/windows/
             windows-dist/
           if-no-files-found: warn
