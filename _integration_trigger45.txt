@@ -1,0 +1,1 @@
+Run 67: corrected exact shell escaping in cache manifest parser; verify previous manifest and continue integration Linux+Windows builds.
