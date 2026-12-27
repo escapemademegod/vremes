@@ -1367,6 +1367,32 @@ jobs:
           done < manifest.sha256
           echo "MANIFEST_GIT_BLOB_VERIFY=PASS" | tee -a ../windows-cache-verify.log
           cd ../source-b7
+          git config core.autocrlf false
+          git config core.eol lf
+          git reset --hard HEAD
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          root = Path(".")
+          files = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\\0")
+          normalized = 0
+          for raw in files:
+              if not raw:
+                  continue
+              path = root / raw.decode("utf-8", "surrogateescape")
+              try:
+                  data = path.read_bytes()
+              except OSError:
+                  continue
+              if b"\\0" not in data and b"\\r\\n" in data:
+                  path.write_bytes(data.replace(b"\\r\\n", b"\\n"))
+                  normalized += 1
+          patch = Path("../cache-state/integration-final.patch")
+          pdata = patch.read_bytes()
+          if b"\\r\\n" in pdata:
+              patch.write_bytes(pdata.replace(b"\\r\\n", b"\\n"))
+          print(f"WINDOWS_SOURCE_LF_NORMALIZED={normalized}")
+          PY
           git apply --check ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
           git apply ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
           if grep -Eq 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\.hlsl|coop::|Puppets|SpellBar|spraysDraw|puppetsUpdate' ../cache-state/integration-final.patch; then
