@@ -1374,7 +1374,10 @@ jobs:
           from pathlib import Path
           import subprocess
           root = Path(".")
-          files = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\\0")
+          nul = bytes([0])
+          crlf = bytes([13, 10])
+          lf = bytes([10])
+          files = subprocess.check_output(["git", "ls-files", "-z"]).split(nul)
           normalized = 0
           for raw in files:
               if not raw:
@@ -1384,13 +1387,13 @@ jobs:
                   data = path.read_bytes()
               except OSError:
                   continue
-              if b"\\0" not in data and b"\\r\\n" in data:
-                  path.write_bytes(data.replace(b"\\r\\n", b"\\n"))
+              if nul not in data and crlf in data:
+                  path.write_bytes(data.replace(crlf, lf))
                   normalized += 1
           patch = Path("../cache-state/integration-final.patch")
           pdata = patch.read_bytes()
-          if b"\\r\\n" in pdata:
-              patch.write_bytes(pdata.replace(b"\\r\\n", b"\\n"))
+          if crlf in pdata:
+              patch.write_bytes(pdata.replace(crlf, lf))
           print(f"WINDOWS_SOURCE_LF_NORMALIZED={normalized}")
           PY
           git apply --check ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
