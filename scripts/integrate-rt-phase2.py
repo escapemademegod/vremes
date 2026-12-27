@@ -582,7 +582,7 @@ checks = {
     "rt-ground-fog-shader": "u_groundFog" in (b7 / "src/graphics/opengl/GLShaderSources.h").read_text(),
     "rt-options-labels": all(x in (b7 / "src/gui/MainMenu.cpp").read_text() for x in ["Off", "Low", "Medium", "High", "Ultra", "Normal", "Dark", "Pitch dark", "Volumetric haze", "Dense", "Thick", "Light shafts", "Reflections + shadows", "Ray reflections", "Ray GI", "Ray ground fog"]),
     "mood-independent-of-presets": "config.video.darkness" not in (b7 / "src/gui/MainMenu.cpp").read_text().split("static void applyPreset", 1)[1].split("public:", 1)[0],
-    "off-does-not-force-fixed-pipeline": 'config.video.pipeline = "fixed"' not in (b7 / "src/gui/MainMenu.cpp").read_text(),
+    "off-selects-original-fixed-pipeline": 'config.video.pipeline = preset == 0 ? "fixed" : "auto";' in (b7 / "src/gui/MainMenu.cpp").read_text() and "if(preset == 0) applyPreset(0);" in (b7 / "src/gui/MainMenu.cpp").read_text(),
     "breakables-persist-until-level-unload": "RestBeforeRemoval = GameDuration::max()" in (b7 / "src/physics/Debris.cpp").read_text() and "MaxLifetime = GameDuration::max()" in (b7 / "src/physics/Debris.cpp").read_text(),
     "single-jolt-system": sum(p.read_text().count("JPH::PhysicsSystem system;") for p in (b7 / "src/physics").rglob("*.cpp")) == 1
        and sum(p.read_text().count("new JPH::PhysicsSystem") + p.read_text().count("make_unique<JPH::PhysicsSystem>") for p in (b7 / "src/physics").rglob("*.cpp")) == 0
