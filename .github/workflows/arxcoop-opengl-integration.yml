@@ -1099,7 +1099,7 @@ jobs:
           if [ -f cache-payload/artifacts/arx ]; then
             linux_binary_sha=$(sha256sum cache-payload/artifacts/arx | awk '{print $1}')
             linux_binary_size=$(stat -c '%s' cache-payload/artifacts/arx)
-            printf '%s  artifacts/arx\n "$linux_binary_sha" > cache-payload/artifacts/arx.sha256
+            printf '%s  artifacts/arx\n' "$linux_binary_sha" > cache-payload/artifacts/arx.sha256
             printf '%s\n' "$linux_binary_size" > cache-payload/artifacts/arx.size
             rm -f cache-payload/artifacts/arx
             echo "LINUX_BINARY_HASH_METADATA_CACHED=PASS"
