@@ -1096,6 +1096,14 @@ jobs:
           [ -f configure.exit ] && cp configure.exit cache-payload/configure.exit || :
           [ -f build.exit ] && cp build.exit cache-payload/build.exit || :
           [ -d artifacts ] && cp -a artifacts cache-payload/ || :
+          if [ -f cache-payload/artifacts/arx ]; then
+            linux_binary_sha=$(sha256sum cache-payload/artifacts/arx | awk '{print $1}')
+            linux_binary_size=$(stat -c '%s' cache-payload/artifacts/arx)
+            printf '%s  artifacts/arx\\n' "$linux_binary_sha" > cache-payload/artifacts/arx.sha256
+            printf '%s\\n' "$linux_binary_size" > cache-payload/artifacts/arx.size
+            rm -f cache-payload/artifacts/arx
+            echo "LINUX_BINARY_HASH_METADATA_CACHED=PASS"
+          fi
           if [ -d source-b7 ]; then
             raw_size=$(du -sb source-b7 | awk '{print $1}')
             if [ "$raw_size" -gt 250000000 ]; then
@@ -1180,7 +1188,7 @@ jobs:
           | Windows MinGW-w64 EXE | NOT_DONE (pending Windows job) | GCC 13.2.0 / MinGW-w64 job runs only after Linux build PASS |
           | Runtime level / RT / Cloth / Ragdoll | NOT_VERIFIED | CI has no licensed game data or level save; Windows --help smoke is not a level test |
 
-          - Linux binary: attached to Actions artifact when build succeeds; SHA256 recorded in manifest.sha256
+          - Linux binary: full file is in the Actions artifact only (GitHub git-blob 100 MB limit); SHA256 and byte size are in artifacts/arx.sha256 and artifacts/arx.size, both verified by manifest.sha256
           - Source cache archive: $source_cache_status
           - Next step: $next
           - Exact blocker: $blocker
