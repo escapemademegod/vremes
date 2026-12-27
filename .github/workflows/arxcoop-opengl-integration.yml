@@ -1442,6 +1442,7 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
+          set +e
           WINBIN="$(cygpath -m "$WINLIBS_BIN")"
           DEPS_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
           git clone --depth 1 --branch release-2.30.9 https://github.com/libsdl-org/SDL.git sdl2-source
@@ -1541,15 +1542,15 @@ jobs:
               echo "WINDOWS_ARX_EXE_NOT_FOUND"
               echo "exit_code=127" >> "$GITHUB_OUTPUT"
               echo "127" > windows-build.exit
-              exit 0
+              exit 127
             fi
             mkdir -p windows-dist cache-state/windows
             cp "$exe" windows-dist/arx.exe
             WINBIN="$(cygpath -m "$WINLIBS_BIN")"
             WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
             "$WINBIN_POSIX/objdump.exe" -f "$exe" | tee windows-binary-type.log
-            grep -Eq 'file format pei-x86-64' windows-binary-type.log || { echo "NOT_PE32_PLUS_X86_64"; exit 78; }
-            grep -Eq 'architecture: i386:x86-64' windows-binary-type.log || { echo "NOT_X86_64_ARCHITECTURE"; exit 79; }
+            grep -Eq 'file format pei-x86-64' windows-binary-type.log || { echo "NOT_PE32_PLUS_X86_64"; echo 78 > windows-build.exit; exit 78; }
+            grep -Eq 'architecture: i386:x86-64' windows-binary-type.log || { echo "NOT_X86_64_ARCHITECTURE"; echo 79 > windows-build.exit; exit 79; }
             echo "PE32_PLUS_X86_64=PASS"
             DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
             UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
