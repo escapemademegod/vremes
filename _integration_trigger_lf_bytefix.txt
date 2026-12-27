@@ -1,0 +1,1 @@
+Run #82: LF normalizer uses explicit bytes([0]), bytes([13,10]), bytes([10]) to split git ls-files NUL records and normalize CRLF without embedded-NUL path errors.
