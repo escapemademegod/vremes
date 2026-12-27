@@ -1305,6 +1305,14 @@ jobs:
           path: source-b7
           persist-credentials: false
 
+      - name: Checkout packaging scripts
+        uses: actions/checkout@v4
+        with:
+          repository: escapemademegod/vremes
+          ref: build/arxcoop-opengl-physics-integration
+          path: patch-repo
+          persist-credentials: false
+
       - name: Disable Windows checkout newline conversion
         shell: pwsh
         run: |
