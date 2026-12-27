@@ -1085,7 +1085,7 @@ jobs:
           mkdir -p cache-payload/logs cache-payload/patches
           [ -f integration.log ] && tail -n 300 integration.log > cache-payload/logs/integration.tail.log || : > cache-payload/logs/integration.tail.log
           [ -f integration.log ] && cp integration.log cache-payload/integration.log || :
-          cp patch-main/arx-unified.patch cache-payload/patches/
+          cp cache-prev/patches/arx-unified.patch cache-payload/patches/
           cp patch-repo/arxcoop-rt-code.patch patch-repo/arxcoop-rt-shaders.patch patch-repo/arxcoop-rt-smaa.patch patch-repo/arxcoop-rt-adaptation.patch patch-repo/arxcoop-openglrenderer.patch cache-payload/patches/
           cp patch-repo/scripts/integrate-rt-phase2.py cache-payload/patches/
           [ -f configure.log ] && tail -n 250 configure.log > cache-payload/logs/configure.tail.log || : > cache-payload/logs/configure.tail.log
@@ -1123,7 +1123,7 @@ jobs:
               fi
             fi
           fi
-          patch_sha=$(sha256sum patch-main/arx-unified.patch | awk '{print $1}')
+          patch_sha=$(sha256sum cache-prev/patches/arx-unified.patch | awk '{print $1}')
           b7_sha=0b7babcac0e24231b1473eb0f2868bd8881c6875
           coop_sha=7a2a7a46918518de2275fa56970b60362a08127a
           CONFIGURE_EXIT="${CONFIGURE_EXIT:-$(cat configure.exit 2>/dev/null || true)}"
