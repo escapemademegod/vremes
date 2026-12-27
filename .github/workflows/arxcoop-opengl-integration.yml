@@ -127,7 +127,7 @@ jobs:
           p = Path("src/core/Config.h")
           s = p.read_text()
           anchor = "\t\tfloat rayGroundFog;\n"
-          additions = """\t\tstd::string pipeline = "auto";
+          additions = """\t\tstd::string pipeline = "fixed";
           \t\tint raytracing = 0;
           \t\tstd::string postDebug;
           \t\tbool postprocess = true;
