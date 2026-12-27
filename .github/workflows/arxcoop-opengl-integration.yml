@@ -85,7 +85,7 @@ jobs:
           trap 'rc=$?; echo "exit_code=$rc" >> "$GITHUB_OUTPUT"' EXIT
           exec > >(tee -a integration.log) 2>&1
           cd source-b7
-          cp ../patch-main/arx-unified.patch .
+          cp ../cache-prev/patches/arx-unified.patch .
           echo "EXPECTED_PATCH_SHA256=04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5"
           sha256sum arx-unified.patch
           echo "04e8c63eed595b6237b59a2ea9bb865ea6592b46593396f626a2291ff01a73a5  arx-unified.patch" | sha256sum -c -
