@@ -1195,7 +1195,8 @@ jobs:
           EOF
           (
             cd cache-payload
-            find . -type f ! -name manifest.sha256 -print0 | sort -z | xargs -0 -r sha256sum > manifest.sha256
+            printf '* -text\\n' > .gitattributes
+          find . -type f ! -name manifest.sha256 -print0 | sort -z | xargs -0 -r sha256sum > manifest.sha256
           )
           rm -rf cache-git
           mkdir cache-git
@@ -1299,6 +1300,17 @@ jobs:
           ref: 0b7babcac0e24231b1473eb0f2868bd8881c6875
           path: source-b7
           persist-credentials: false
+
+      - name: Disable Windows checkout newline conversion
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          git -C cache-state config core.autocrlf false
+          git -C cache-state reset --hard HEAD
+          git -C source-b7 config core.autocrlf false
+          git -C source-b7 reset --hard HEAD
+          Write-Host "CACHE_CORE_AUTOCRLF=$(git -C cache-state config core.autocrlf)"
+          Write-Host "SOURCE_CORE_AUTOCRLF=$(git -C source-b7 config core.autocrlf)"
 
       - name: Setup MSYS2 UCRT64 build dependencies
         uses: msys2/setup-msys2@v2
@@ -1617,7 +1629,7 @@ jobs:
           retention-days: 30
 
       - name: Fail job if Windows build did not pass
-        if: always() && steps.build.outputs.exit_code != '0'
+        if: always() && steps.build.outcome != 'success'
         shell: pwsh
         run: |
           throw "Windows MinGW build did not pass. See cache/unified-rt-state/STATE.md and windows logs."
