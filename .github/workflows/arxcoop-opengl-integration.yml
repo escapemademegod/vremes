@@ -1811,6 +1811,8 @@ jobs:
           PY
           package_sha="$(sha256sum ArxFatalis_Unified_RT_Windows.zip 2>/dev/null | awk '{print $1}' || echo NOT_BUILT)"
           exe_sha="$(sha256sum windows-dist/app/arx.exe 2>/dev/null | awk '{print $1}' || echo NOT_BUILT)"
+          dll_audit_status="NOT_PASS"
+          grep -q 'RECURSIVE_PE_IMPORT_CLOSURE=PASS' windows-dll-dependencies.txt 2>/dev/null && dll_audit_status="PASS" || :
           cat > cache-state/RESUME.md <<EOF
           # Resume integration
           - Repository: escapemademegod/vremes
@@ -1822,7 +1824,7 @@ jobs:
           - Final package artifact ID: ${{ steps.final_package.outputs.artifact-id || 'pending' }}
           - Package ZIP SHA256: $package_sha
           - EXE SHA256: $exe_sha
-          - DLL dependency closure: recursive objdump -p PASS; runtime --help tested with app/ and Windows System32 only.
+          - DLL dependency closure: $dll_audit_status (recursive objdump -p); runtime --help result: ${{ steps.runtime.outcome }} (app/ and Windows System32 only).
           - Remaining: gameplay level/RT/Cloth/Ragdoll validation, debris save/load persistence, RT Off visual equivalence, legacy blur-disc shadow inspection.
           - Never reintroduce D3D11 RT or coop; keep exactly one JPH::PhysicsSystem.
           - Never store EXE/ZIP binaries in this Git cache; store metadata, hashes, logs and source patches only.
