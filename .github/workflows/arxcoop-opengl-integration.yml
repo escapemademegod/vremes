@@ -162,7 +162,7 @@ jobs:
           # Off must select b7's original fixed-function renderer, not merely zero RT controls.
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("src/gui/Menu.cpp")
+          p = Path("src/gui/MainMenu.cpp")
           s = p.read_text()
           old = 'config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows'
           new = old + chr(10) + chr(9) * 2 + 'config.video.pipeline = preset == 0 ? "fixed" : "auto";'
@@ -1108,7 +1108,7 @@ jobs:
           cp patch-repo/scripts/integrate-rt-phase2.py cache-payload/patches/
           [ -f configure.log ] && tail -n 250 configure.log > cache-payload/logs/configure.tail.log || : > cache-payload/logs/configure.tail.log
           [ -f build.log ] && tail -n 350 build.log > cache-payload/logs/build.tail.log || : > cache-payload/logs/build.tail.log
-          [ -f integration-final.patch ] && cp integration-final.patch cache-payload/ || :
+          if [ -f integration-final.patch ]; then cp integration-final.patch cache-payload/; elif [ -s cache-prev/integration-final.patch ]; then cp cache-prev/integration-final.patch cache-payload/; fi
           [ -f changed-files.txt ] && cp changed-files.txt cache-payload/ || :
           [ -f name-status.txt ] && cp name-status.txt cache-payload/ || :
           [ -f preserved-b7-files.txt ] && cp preserved-b7-files.txt cache-payload/ || :
