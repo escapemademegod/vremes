@@ -522,8 +522,12 @@ private:
     page = page.replace(
         'if(m_rayGroundFog) m_rayGroundFog->setEnabled(config.video.rayVolume > 0.f);',
         'if(m_rayGroundFog) m_rayGroundFog->setEnabled(config.video.postprocess && config.video.rayVolume > 0.f);')
-    if 'config.video.pipeline = "auto";' in page or 'config.video.postprocess = true;' in page:
-        raise SystemExit("RT_OPTIONS_MUTATES_LEGACY_PIPELINE_OR_POSTPROCESS")
+    if 'config.video.pipeline = preset == 0 ? "fixed" : "auto";' not in page:
+        raise SystemExit("RT_OPTIONS_PRESET_PIPELINE_CONTROL_MISSING")
+    if 'if(config.video.darkness > 0.f)' not in page or 'config.video.pipeline = "auto";' not in page:
+        raise SystemExit("RT_OPTIONS_MOOD_PIPELINE_OVERRIDE_MISSING")
+    if 'if(pos > 0)' not in page or 'config.video.postprocess = true;' not in page:
+        raise SystemExit("RT_OPTIONS_RAY_MODE_PIPELINE_OVERRIDE_MISSING")
     if 'm_mood->setEnabled(config.video.postprocess)' not in page or 'm_haze->setEnabled(config.video.postprocess)' not in page:
         raise SystemExit("RT_OPTIONS_POSTPROCESS_GATING_MISSING")
     marker = "class LocalizationMenuPage final : public MenuPage {"
