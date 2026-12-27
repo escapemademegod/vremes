@@ -1495,8 +1495,8 @@ jobs:
               echo "127" > windows-build.exit
               exit 0
             fi
-            mkdir -p cache-state/windows
-            cp "$exe" cache-state/windows/arx.exe
+            mkdir -p windows-dist cache-state/windows
+            cp "$exe" windows-dist/arx.exe
             WINBIN="$(cygpath -m "$WINLIBS_BIN")"
             WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
             "$WINBIN_POSIX/objdump.exe" -f "$exe" | tee windows-binary-type.log
@@ -1508,8 +1508,8 @@ jobs:
                 if [ -n "$candidate" ]; then cp -n "$candidate" cache-state/windows/; break; fi
               done
             done
-            sha256sum cache-state/windows/arx.exe cache-state/windows/*.dll 2>/dev/null | tee windows-binary.sha256
-            stat -c '%s' cache-state/windows/arx.exe | tee windows-binary-size.txt
+            sha256sum windows-dist/arx.exe windows-dist/*.dll 2>/dev/null | tee windows-binary.sha256
+            stat -c '%s' windows-dist/arx.exe | tee windows-binary-size.txt
           fi
           exit 0
 
@@ -1520,11 +1520,11 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
-          exe="cache-state/windows/arx.exe"
+          exe="windows-dist/arx.exe"
           WINBIN_POSIX="$(cygpath -u "$WINLIBS_BIN")"
           DEPS_PREFIX_POSIX="$(cygpath -u "$RUNNER_TEMP/deps-install")"
           UCRT_PREFIX_POSIX="$(cygpath -u 'C:\msys64\ucrt64')"
-          export PATH="$PWD/cache-state/windows:$DEPS_PREFIX_POSIX/bin:$UCRT_PREFIX_POSIX/bin:$WINBIN_POSIX:$PATH"
+          export PATH="$PWD/windows-dist:$DEPS_PREFIX_POSIX/bin:$UCRT_PREFIX_POSIX/bin:$WINBIN_POSIX:$PATH"
           set +e
           "$exe" --help > windows-runtime.log 2>&1
           rc=$?
@@ -1548,6 +1548,18 @@ jobs:
           cp -f windows-configure.exit windows-build.exit cache-state/windows/ 2>/dev/null || :
           printf '%s\n' "$WINLIBS_VERSION" > cache-state/windows/gcc-version.txt
           printf '%s\n' "$WINLIBS_ARCHIVE_SHA256" > cache-state/windows/toolchain.sha256
+          if [ "${{ steps.build.outputs.exit_code || 'not-run' }}" = "0" ] && [ -s windows-dist/arx.exe ]; then
+            exe_size="$(stat -c '%s' windows-dist/arx.exe)"
+            exe_sha="$(sha256sum windows-dist/arx.exe | awk '{print $1}')"
+            {
+              echo "name=arx.exe"
+              echo "size_bytes=$exe_size"
+              echo "sha256=$exe_sha"
+              echo "artifact_name=arx-windows-mingw-gcc13-$GITHUB_RUN_ID"
+              echo "run_id=$GITHUB_RUN_ID"
+              echo "run_url=https://github.com/escapemademegod/vremes/actions/runs/$GITHUB_RUN_ID"
+            } > cache-state/windows/binary-artifact.manifest
+          fi
           {
             echo
             echo "## Windows MinGW-w64 GCC 13.2.0"
@@ -1641,6 +1653,7 @@ jobs:
             windows-binary.sha256
             windows-binary-size.txt
             cache-state/windows/
+            windows-dist/
           if-no-files-found: warn
           retention-days: 30
 
