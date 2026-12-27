@@ -977,6 +977,11 @@ jobs:
             exit 73
           fi
           echo "FINAL_PATCH_D3D11_RT_FREE=PASS"
+          if grep -Eq 'coop::|Puppets|SpellBar|spraysDraw|puppetsUpdate' ../integration-final.patch; then
+            echo "FINAL_PATCH_CONTAINS_COOP_CODE"
+            exit 76
+          fi
+          echo "FINAL_PATCH_COOP_FREE=PASS"
           sha256sum ../integration-final.patch
           echo "exit_code=0" >> "$GITHUB_OUTPUT"
 
