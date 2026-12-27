@@ -159,29 +159,6 @@ jobs:
             fi
           done
 
-          # Off must select b7's original fixed-function renderer, not merely zero RT controls.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("src/gui/MainMenu.cpp")
-          s = p.read_text()
-          candidates = [line for line in s.splitlines() if "config.video.raytracing" in line and "preset" in line and "? 0 : 1;" in line]
-          if len(candidates) != 1:
-              raise SystemExit(f"RT_OFF_PIPELINE_ANCHOR_COUNT={len(candidates)}; candidates={candidates}")
-          old = candidates[0]
-          new = old + chr(10) + chr(9) * 2 + 'config.video.pipeline = preset == 0 ? "fixed" : "auto";'
-          s = s.replace(old, new, 1)
-          p.write_text(s)
-          if 'config.video.pipeline = preset == 0 ? "fixed" : "auto";' not in s:
-              raise SystemExit("RT_OFF_FIXED_PIPELINE_NOT_SET")
-          init_old = "cycle->setValue(detectPreset());"
-          init_new = "int preset = detectPreset();\\n\\t\\t\\tcycle->setValue(preset);\\n\\t\\t\\tif(preset == 0) applyPreset(0);"
-          if s.count(init_old) != 1:
-              raise SystemExit(f"RT_OFF_INIT_ANCHOR_COUNT={s.count(init_old)}")
-          s = s.replace(init_old, init_new.replace("\\\\n", chr(10)).replace("\\\\t", chr(9)), 1)
-          p.write_text(s)
-          print("RT_OFF_ORIGINAL_FIXED_PIPELINE=PASS")
-          PY
-
           python3 - <<'PY'
           from pathlib import Path
           p = Path("CMakeLists.txt")
