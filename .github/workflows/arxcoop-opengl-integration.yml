@@ -1329,10 +1329,10 @@ jobs:
         run: |
           set -euo pipefail
           cd cache-state
-          sha256sum -c manifest.sha256 2>&1 | tee windows-cache-verify.log
+          sha256sum -c manifest.sha256 2>&1 | tee ../windows-cache-verify.log
           cd ../source-b7
-          git apply --check ../cache-state/integration-final.patch 2>&1 | tee -a windows-cache-verify.log
-          git apply ../cache-state/integration-final.patch 2>&1 | tee -a windows-cache-verify.log
+          git apply --check ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
+          git apply ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
           if grep -Eq 'D3D11RayTracer|D3D11RayTracingShader|D3D11RayVolumeShader|raytracing\.hlsl|coop::|Puppets|SpellBar|spraysDraw|puppetsUpdate' ../cache-state/integration-final.patch; then
             echo "WINDOWS_PATCH_CONTAINS_FORBIDDEN_BACKEND_OR_COOP"
             exit 71
