@@ -1,0 +1,1 @@
+Run 65: Windows cache verification now hashes raw Git blobs; large Linux ELF is stored as external Actions artifact with hash/size metadata only. Retry Windows MinGW GCC13 build.
