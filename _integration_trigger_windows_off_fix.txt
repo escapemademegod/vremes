@@ -1,0 +1,1 @@
+Trigger Windows MinGW retry after run 72. Includes UCRT64 linker search path fix, fixed-function RT Off selection, PE32+ assertion, and hashed ZIP packaging.
