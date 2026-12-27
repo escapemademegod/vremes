@@ -381,7 +381,15 @@ public:
 			cycle->setValue(std::clamp(int(config.video.darkness * 2.f + 0.5f), 0, 2));
 			cycle->valueChanged = [](int pos, std::string_view) {
 				config.video.darkness = float(std::clamp(pos, 0, 2)) * 0.5f;
-				config.video.postprocess = true;
+				if(config.video.darkness > 0.f) {
+					config.video.pipeline = "auto";
+					config.video.postprocess = true;
+				} else if(detectPreset() == 0) {
+					config.video.pipeline = "fixed";
+					config.video.postprocess = false;
+				} else {
+					config.video.postprocess = true;
+				}
 				apply();
 			};
 			m_mood = cycle.get();
