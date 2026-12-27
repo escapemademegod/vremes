@@ -1,0 +1,1 @@
+Run #80: Windows checkout normalizes tracked text and integration-final.patch to LF before git apply. Phase2 generator retains Mood/RT-mode shader overrides while Off stays fixed; validation checks all three paths.
