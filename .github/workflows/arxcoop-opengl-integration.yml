@@ -1684,6 +1684,25 @@ jobs:
           echo "LEVEL_LOAD=NOT_TESTED_NO_GAME_DATA"
           test "$rc" -eq 0
 
+      - name: Upload final Windows mod package
+        id: final_package
+        if: steps.package.outcome == 'success' && steps.runtime.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArxFatalis_Unified_RT_Windows-${{ github.run_id }}
+          path: |
+            ArxFatalis_Unified_RT_Windows.zip
+            windows-package.sha256
+            windows-package-size.txt
+            windows-exe.sha256
+            windows-exe-size.txt
+            windows-package-file-list.txt
+            windows-package-ziptest.log
+            windows-dll-dependencies.txt
+            windows-runtime.log
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Preserve Windows build evidence and refresh cache manifest
         if: always()
         shell: msys2 {0}
@@ -1752,7 +1771,7 @@ jobs:
             echo "- Package ZIP SHA256: $(sha256sum ArxFatalis_Unified_RT_Windows.zip | awk '{print $1}'); size_bytes=$(stat -c '%s' ArxFatalis_Unified_RT_Windows.zip)."
             echo "- app/arx.exe SHA256: $(sha256sum windows-dist/app/arx.exe | awk '{print $1}'); recursive objdump -p DLL closure PASS; --help smoke used only app/ and Windows System32."
             if [ "${{ steps.build.outputs.exit_code || 'not-run' }}" = "0" ]; then
-              echo "- Windows EXE bundle: Actions artifact arx-windows-mingw-gcc13-$GITHUB_RUN_ID contains arx.exe and runtime DLLs; cache stores metadata only in windows/binary-artifact.manifest."
+              echo "- Installable Windows package: ArxFatalis_Unified_RT_Windows-$GITHUB_RUN_ID; artifact_id=${{ steps.final_package.outputs.artifact-id || 'pending' }}; ZIP hash/size and recursive DLL audit are recorded in cache."
             else
               echo "- Windows EXE: NOT_BUILT; see windows-build.log and windows-configure.log."
             fi
@@ -1794,6 +1813,8 @@ jobs:
                   s += "\n" + row
           p.write_text(s)
           PY
+          package_sha="$(sha256sum ArxFatalis_Unified_RT_Windows.zip 2>/dev/null | awk '{print $1}' || echo NOT_BUILT)"
+          exe_sha="$(sha256sum windows-dist/app/arx.exe 2>/dev/null | awk '{print $1}' || echo NOT_BUILT)"
           cat > cache-state/RESUME.md <<EOF
           # Resume integration
           - Repository: escapemademegod/vremes
@@ -1803,8 +1824,8 @@ jobs:
           - Latest Windows packaging workflow run: $GITHUB_RUN_ID
           - Final package artifact: ArxFatalis_Unified_RT_Windows-$GITHUB_RUN_ID
           - Final package artifact ID: ${{ steps.final_package.outputs.artifact-id || 'pending' }}
-          - Package ZIP SHA256: $(sha256sum ArxFatalis_Unified_RT_Windows.zip | awk '{print $1}')
-          - EXE SHA256: $(sha256sum windows-dist/app/arx.exe | awk '{print $1}')
+          - Package ZIP SHA256: $package_sha
+          - EXE SHA256: $exe_sha
           - DLL dependency closure: recursive objdump -p PASS; runtime --help tested with app/ and Windows System32 only.
           - Remaining: gameplay level/RT/Cloth/Ragdoll validation, debris save/load persistence, RT Off visual equivalence, legacy blur-disc shadow inspection.
           - Never reintroduce D3D11 RT or coop; keep exactly one JPH::PhysicsSystem.
@@ -1855,25 +1876,6 @@ jobs:
             });
             core.info('CACHE_COMMIT_SHA=' + commit.data.sha);
             core.info('CACHE_COMMIT_PARENTS=0');
-
-      - name: Upload final Windows mod package
-        id: final_package
-        if: steps.package.outcome == 'success' && steps.runtime.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ArxFatalis_Unified_RT_Windows-${{ github.run_id }}
-          path: |
-            ArxFatalis_Unified_RT_Windows.zip
-            windows-package.sha256
-            windows-package-size.txt
-            windows-exe.sha256
-            windows-exe-size.txt
-            windows-package-file-list.txt
-            windows-package-ziptest.log
-            windows-dll-dependencies.txt
-            windows-runtime.log
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Upload Windows build evidence
         if: always()
