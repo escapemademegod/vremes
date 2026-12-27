@@ -1195,7 +1195,7 @@ jobs:
           EOF
           (
             cd cache-payload
-            printf '* -text\\n' > .gitattributes
+            printf '* -text\n' > .gitattributes
           find . -type f ! -name manifest.sha256 -print0 | sort -z | xargs -0 -r sha256sum > manifest.sha256
           )
           rm -rf cache-git
