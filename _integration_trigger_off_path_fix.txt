@@ -1,0 +1,1 @@
+Retry after run 73: RT options page is src/gui/MainMenu.cpp (not Menu.cpp). Preserve last successful integration-final.patch in cache on failed integration runs.
