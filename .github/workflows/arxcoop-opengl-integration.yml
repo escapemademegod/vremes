@@ -38,7 +38,7 @@ jobs:
           test -s cache-prev/manifest.sha256
           cat cache-prev/STATE.md
           (cd cache-prev && sha256sum -c --ignore-missing manifest.sha256)
-          missing="$(cd cache-prev && awk '{print $2}' manifest.sha256 | while read -r f; do f="${f#\\*}"; f="${f#./}"; [ -f "$f" ] || echo "$f"; done)"
+missing="$(cd cache-prev && awk '{print $2}' manifest.sha256 | while read -r f; do f="${f#\\*}"; f="${f#./}"; [ -f "$f" ] || echo "$f"; done)"
           if [ -n "$missing" ] && [ "$missing" != "artifacts/arx" ]; then
             echo "UNEXPECTED_MISSING_CACHE_FILES=$missing"
             exit 51
