@@ -1,0 +1,1 @@
+Run #79: phase-two validation now expects RT Off to select pipeline=fixed and apply preset 0 at initialization; Mood remains independently effective. No change to runtime-only debris/shadow validation status.
