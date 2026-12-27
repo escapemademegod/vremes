@@ -1341,6 +1341,9 @@ jobs:
             mingw-w64-ucrt-x86_64-pcre2
             mingw-w64-ucrt-x86_64-graphite2
             mingw-w64-ucrt-x86_64-brotli
+            mingw-w64-ucrt-x86_64-glib2
+            mingw-w64-ucrt-x86_64-harfbuzz
+            mingw-w64-ucrt-x86_64-gettext
             mingw-w64-ucrt-x86_64-python
             python
             git
@@ -1517,11 +1520,11 @@ jobs:
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
           echo "$rc" > windows-configure.exit
           echo "WINDOWS_CONFIGURE_EXIT_CODE=$rc"
-          exit 0
+          exit "$rc"
 
       - name: Build Windows arx.exe
         id: build
-        if: steps.configure.outputs.exit_code == '0'
+        if: steps.configure.outcome == 'success' && steps.configure.outputs.exit_code == '0'
         shell: msys2 {0}
         continue-on-error: true
         run: |
@@ -1559,10 +1562,10 @@ jobs:
             sha256sum windows-dist/arx.exe windows-dist/*.dll 2>/dev/null | tee windows-binary.sha256
             stat -c '%s' windows-dist/arx.exe | tee windows-binary-size.txt
           fi
-          exit 0
+          exit "$rc"
 
       - name: Package Windows EXE bundle and hash ZIP
-        if: steps.build.outputs.exit_code == '0' && hashFiles('windows-dist/arx.exe') != ''
+        if: steps.build.outcome == 'success' && hashFiles('windows-dist/arx.exe') != ''
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -1577,7 +1580,7 @@ jobs:
 
       - name: Runtime smoke check (help/version only; no game data)
         id: runtime
-        if: steps.build.outputs.exit_code == '0'
+        if: steps.build.outcome == 'success' && hashFiles('windows-dist/arx.exe') != ''
         shell: msys2 {0}
         continue-on-error: true
         run: |
