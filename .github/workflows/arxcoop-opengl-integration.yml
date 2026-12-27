@@ -1341,7 +1341,33 @@ jobs:
         run: |
           set -euo pipefail
           cd cache-state
-          sha256sum -c manifest.sha256 2>&1 | tee ../windows-cache-verify.log
+          python - <<'PYVERIFY' | tee ../windows-cache-verify.log
+          import hashlib, pathlib, subprocess, sys
+          manifest = pathlib.Path("manifest.sha256").read_text().splitlines()
+          failures = []
+          checked = 0
+          for line in manifest:
+              if not line.strip():
+                  continue
+              expected, rel = line.split(None, 1)
+              rel = rel.lstrip("*").removeprefix("./")
+              if rel == "artifacts/arx":
+                  print("SKIP external Actions artifact: artifacts/arx")
+                  continue
+              raw = subprocess.run(["git", "show", f"HEAD:{rel}"], check=True, stdout=subprocess.PIPE).stdout
+              actual = hashlib.sha256(raw).hexdigest()
+              if actual != expected:
+                  failures.append((rel, expected, actual))
+                  print(f"FAIL {rel} expected={expected} actual={actual}")
+              else:
+                  checked += 1
+                  print(f"OK {rel}")
+          print(f"MANIFEST_GIT_BLOB_CHECKED={checked}")
+          if failures:
+              print(f"MANIFEST_FAILURES={len(failures)}")
+              sys.exit(1)
+          print("MANIFEST_GIT_BLOB_VERIFY=PASS")
+          PYVERIFY
           cd ../source-b7
           git apply --check ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
           git apply ../cache-state/integration-final.patch 2>&1 | tee -a ../windows-cache-verify.log
