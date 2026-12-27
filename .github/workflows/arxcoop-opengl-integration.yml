@@ -1338,6 +1338,11 @@ jobs:
             mingw-w64-ucrt-x86_64-libxml2
             mingw-w64-ucrt-x86_64-fluidsynth
             mingw-w64-ucrt-x86_64-libsamplerate
+            mingw-w64-ucrt-x86_64-pcre2
+            mingw-w64-ucrt-x86_64-graphite2
+            mingw-w64-ucrt-x86_64-brotli
+            mingw-w64-ucrt-x86_64-python
+            python
             git
 
       - name: Verify cache manifest and apply final integration diff
@@ -1428,6 +1433,7 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
+          set +e
           WINBIN="$(cygpath -m "$WINLIBS_BIN")"
           JOLT_PREFIX="$(cygpath -m "$RUNNER_TEMP/deps-install")"
           git clone --depth 1 --branch v5.5.0 https://github.com/jrouwe/JoltPhysics.git jolt-source
@@ -1491,6 +1497,7 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
+          set +e
           ninja -C build-windows -v 2>&1 | tee windows-build.log
           rc=$?
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
@@ -1526,7 +1533,7 @@ jobs:
           exit 0
 
       - name: Package Windows EXE bundle and hash ZIP
-        if: steps.build.outputs.exit_code == '0'
+        if: steps.build.outputs.exit_code == '0' && hashFiles('windows-dist/arx.exe') != ''
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -1618,7 +1625,10 @@ jobs:
               echo "- Windows EXE: NOT_BUILT; see windows-build.log and windows-configure.log."
             fi
           } >> cache-state/STATE.md
-          win_status="${{ steps.build.outputs.exit_code || 'not-run' }}"
+          win_configure_exit="$(cat windows-configure.exit 2>/dev/null || echo not-run)"
+          win_build_exit="$(cat windows-build.exit 2>/dev/null || echo not-run)"
+          win_status="1"
+          if [ "$win_configure_exit" = "0" ] && [ "$win_build_exit" = "0" ] && [ -s windows-dist/arx.exe ]; then win_status="0"; fi
           if [ "$win_status" = "0" ]; then
             win_row_status="DONE: MinGW-w64 GCC 13.2.0 configure/build/link PASS"
             win_row_evidence="arx.exe + imported runtime DLLs in Actions artifact; cache stores binary metadata only; runtime help smoke only, no level test"
