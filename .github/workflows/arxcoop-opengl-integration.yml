@@ -1118,8 +1118,8 @@ jobs:
           BUILD_EXIT="${BUILD_EXIT:-$(cat build.exit 2>/dev/null || true)}"
           if [ "${INTEGRATE_EXIT:-}" = "0" ] && [ "${CONFIGURE_EXIT:-}" = "0" ] && [ "${BUILD_EXIT:-}" = "0" ]; then
             stage="OpenGL RT + breakables + RT options: Linux configure/build PASS"
-            blocker="No Linux compile blocker. Windows MinGW-w64 build and runtime/visual validation remain."
-            next="Build the same final diff with MinGW-w64 GCC 13, then attempt runtime launch with the available game data."
+            blocker="No Linux compile blocker. Windows MinGW-w64 build pending; CI has no game data for level/runtime/visual validation."
+            next="Build the same final diff with MinGW-w64 GCC 13; run an EXE help smoke test. Level/RT/Cloth/Ragdoll runtime needs licensed game data not present in CI."
             status="Core RT + breakables + Mood + presets + Options RT DONE at compile level; Windows/runtime NOT_VERIFIED"
             phase2_status="DONE at compile level"
             old_b7_status="DONE: complete Linux build/link PASS; no b7 source files deleted"
@@ -1174,7 +1174,7 @@ jobs:
           | Cloth | $phase2_status | Cloth.cpp/.h uses existing b7 physics::detail::system() |
           | Ragdoll DeathBlow / knockdown / recovery / save-restore | $phase2_status | b7 Ragdoll + local impulse/recovery/save sidecar; runtime NOT_VERIFIED |
           | Exactly one JPH::PhysicsSystem | CHECKED BY SCRIPT | one b7 instance; Debris uses detail::system(); no second allocation |
-          | Old b7 non-RT features | $old_b7_status | no b7 source deletions; build/link status above; runtime NOT_VERIFIED |
+          | Old b7 non-RT features | $old_b7_status | no source deletions; preserved-b7-files.txt lists core game, renderer, GUI, animation and physics files; runtime NOT_VERIFIED |
           | D3D11 RT | DONE (removed) | no D3D11 RT files, symbols or build-graph entries |
           | Coop / mirroring | DONE (excluded) | no coop module, Puppets, SpellBar, Spray or mirroring calls |
           | Windows MinGW-w64 EXE | NOT_DONE (pending Windows job) | GCC 13.2.0 / MinGW-w64 job runs only after Linux build PASS |
