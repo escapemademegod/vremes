@@ -485,6 +485,36 @@ private:
 };
 
 '''
+    # Preserve all legacy b7 non-RT settings: RT controls must not force pipeline/postprocess.
+    page = page.replace('config.video.pipeline = "auto";\n', "")
+    page = page.replace('config.video.postprocess = true;\n', "")
+    page = page.replace("\t\tif(preset > 0) {\n\t\t\t\n\t\t}\n", "")
+    page = page.replace("\t\t\t\tif(pos > 0) {\n\t\t\t\t\t\n\t\t\t\t}\n", "")
+    page = page.replace(
+        'config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows\n',
+        'config.video.raytracing = preset == 0 ? 0 : 1; // the separate Ray tracing selector controls shadows\n\t\tif(preset == 0) config.video.volumetricLight = 0.f;\n')
+    page = page.replace(
+        '&& config.video.raytracing == (i == 0 ? 0 : 1)) {',
+        '&& config.video.raytracing == (i == 0 ? 0 : 1)\n\t\t\t   && (i != 0 || config.video.volumetricLight < 0.001f)) {')
+    page = page.replace(
+        'if(m_mood) m_mood->setValue(std::clamp(int(config.video.darkness * 2.f + 0.5f), 0, 2));',
+        'if(m_mood) { m_mood->setValue(std::clamp(int(config.video.darkness * 2.f + 0.5f), 0, 2)); m_mood->setEnabled(config.video.postprocess); }')
+    page = page.replace(
+        'if(m_haze) m_haze->setValue(config.video.rayVolume >= 0.85f ? 3 : config.video.rayVolume >= 0.55f ? 2 : config.video.rayVolume > 0.f ? 1 : 0);',
+        'if(m_haze) { m_haze->setValue(config.video.rayVolume >= 0.85f ? 3 : config.video.rayVolume >= 0.55f ? 2 : config.video.rayVolume > 0.f ? 1 : 0); m_haze->setEnabled(config.video.postprocess); }')
+    page = page.replace(
+        'if(m_lightShafts) m_lightShafts->setValue(std::clamp(int(config.video.volumetricLight * 5.f + 0.5f), 0, 10));',
+        'if(m_lightShafts) { m_lightShafts->setValue(std::clamp(int(config.video.volumetricLight * 5.f + 0.5f), 0, 10)); m_lightShafts->setEnabled(config.video.postprocess); }')
+    page = page.replace(
+        'slider->valueChanged = [](int value) {\n\t\t\t\tconfig.video.volumetricLight = float(value) * 0.2f;\n\t\t\t\tapply();\n\t\t\t};',
+        'slider->valueChanged = [this](int value) {\n\t\t\t\tconfig.video.volumetricLight = float(value) * 0.2f;\n\t\t\t\tapply();\n\t\t\t\trefresh();\n\t\t\t};')
+    page = page.replace(
+        'if(m_rayGroundFog) m_rayGroundFog->setEnabled(config.video.rayVolume > 0.f);',
+        'if(m_rayGroundFog) m_rayGroundFog->setEnabled(config.video.postprocess && config.video.rayVolume > 0.f);')
+    if 'config.video.pipeline = "auto";' in page or 'config.video.postprocess = true;' in page:
+        raise SystemExit("RT_OPTIONS_MUTATES_LEGACY_PIPELINE_OR_POSTPROCESS")
+    if 'm_mood->setEnabled(config.video.postprocess)' not in page or 'm_haze->setEnabled(config.video.postprocess)' not in page:
+        raise SystemExit("RT_OPTIONS_POSTPROCESS_GATING_MISSING")
     marker = "class LocalizationMenuPage final : public MenuPage {"
     if s.count(marker) != 1:
         raise SystemExit("MAINMENU_LOCALIZATION_PAGE_ANCHOR")
