@@ -1581,7 +1581,7 @@ jobs:
             echo "- Windows Ninja build exit: ${{ steps.build.outputs.exit_code || 'not-run' }}"
             echo "- Runtime help exit: ${{ steps.runtime.outputs.exit_code || 'not-run' }}; level load/RT/cloth/ragdoll runtime NOT_VERIFIED (no game data)."
             if [ "${{ steps.build.outputs.exit_code || 'not-run' }}" = "0" ]; then
-              echo "- Windows EXE bundle: cache-state/windows/arx.exe plus imported runtime DLLs; SHA256 recorded in windows-binary.sha256."
+              echo "- Windows EXE bundle: Actions artifact arx-windows-mingw-gcc13-$GITHUB_RUN_ID contains arx.exe and runtime DLLs; cache stores metadata only in windows/binary-artifact.manifest."
             else
               echo "- Windows EXE: NOT_BUILT; see windows-build.log and windows-configure.log."
             fi
@@ -1589,7 +1589,7 @@ jobs:
           win_status="${{ steps.build.outputs.exit_code || 'not-run' }}"
           if [ "$win_status" = "0" ]; then
             win_row_status="DONE: MinGW-w64 GCC 13.2.0 configure/build/link PASS"
-            win_row_evidence="arx.exe + imported runtime DLLs cached; runtime help smoke only, no level test"
+            win_row_evidence="arx.exe + imported runtime DLLs in Actions artifact; cache stores binary metadata only; runtime help smoke only, no level test"
           else
             win_row_status="NOT_DONE: MinGW configure/build did not pass"
             win_row_evidence="Exact blocker and exit codes in windows-cache-verify.log / windows-configure.log / windows-build.log"
